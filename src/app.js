@@ -1,0 +1,1334 @@
+'use strict'
+const $ = (id) => document.getElementById(id),
+  { mag, phase, source, pins, unit, limits } = EL
+const paths = {
+  book: 'M3 5Q8 3 12 6Q17 3 21 5V20Q16 18 12 21Q7 18 3 20Z M12 6V21',
+  plus: 'M5 12H19M12 5V19',
+  minus: 'M5 12H19',
+  folder: 'M3 18V5H10L12 8H21V11H6L3 19H19L21 11',
+  save: 'M4 3H16L21 8V21H4Z M8 3V10H16V3 M8 21V15H17V21',
+  grid: 'M3 3H10V10H3Z M14 3H21V10H14Z M3 14H10V21H3Z M14 14H21V21H14Z',
+  sliders: 'M3 6H8M12 6H21 M3 17H14M18 17H21 M8 3H12V9H8Z M14 14H18V20H14Z',
+  undo: 'M9 5L3 11L9 17M3 11H14Q21 11 21 19',
+  redo: 'M15 5L21 11L15 17M21 11H10Q3 11 3 19',
+  reset: 'M4 4V10H10 M4 10A8 8 0 1 1 5 17',
+  pulse: 'M2 12H7L10 4L14 20L17 12H22',
+  meter: 'M3 18A10 10 0 1 1 21 18Z M12 15L17 9M6 12H7M12 7V8',
+  wire: 'M3 15H8V20H3ZM16 4H21V9H16Z M8 17H12V6H16',
+  pointer: 'M5 3L20 12L13 14L10 21Z',
+  fit: 'M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15 M9 12H15 M12 9V15',
+  expand: 'M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15',
+  help: 'M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M9 9C9 5 16 5 15 9Q15 11 12 12V13M12 17V17.2',
+  idea: 'M9 17C9 14 5 14 5 9A7 7 0 1 1 19 9C19 14 15 14 15 17Z M10 21H14',
+  rotate: 'M4 8V3M4 8H9M4 8A9 9 0 1 1 4 16M10 10H15V15H10Z',
+  trash: 'M4 6H20M9 6V3H15V6M6 6L7 21H17L18 6M10 10V17M14 10V17',
+  close: 'M5 5L19 19M19 5L5 19',
+  pause: 'M8 5V19 M16 5V19',
+  play: 'M6 4L20 12L6 20Z',
+}
+const icon = (k) =>
+  '<svg viewBox="0 0 24 24" fill="' +
+  (k === 'play' ? 'currentColor' : 'none') +
+  '" stroke="currentColor" stroke-width="' +
+  (k === 'pause' ? 4 : 1.8) +
+  '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' +
+  paths[k] +
+  '"/></svg>'
+const words = {
+  cases: '实验案例|Examples',
+  fresh: '新建电路|New circuit',
+  save: '保存|Save',
+  open: '打开|Open',
+  parts: '元件库|Components',
+  help: '操作指南|Quick guide',
+  scope: '示波器|Scope',
+  measure: '测量结果|Measurements',
+  properties: '元件属性|Properties',
+  run: '运行仿真|Run',
+  pause: '暂停仿真|Pause',
+  on: '稳态仿真|Live',
+  off: '已暂停|Paused',
+  bad: '待检查|Check',
+  undo: '撤销 (Ctrl+Z)|Undo (Ctrl+Z)',
+  redo: '重做 (Ctrl+Y)|Redo (Ctrl+Y)',
+  reset: '重置当前实验|Reset this circuit',
+  pointer: '选择 / 移动 (Esc)|Select / move (Esc)',
+  wire: '连接导线 (W)|Wire (W)',
+  in: '放大|Zoom in',
+  out: '缩小|Zoom out',
+  fit: '适应画布|Fit circuit',
+  large: '切换示波器大小|Expand or shrink scope',
+  del: '删除|Delete',
+  rot: '旋转|Rotate',
+  sources: '电源|Sources',
+  passive: '无源元件|Passive',
+  links: '开关与连接|Connections',
+  AC: '交流电源|AC source',
+  DC: '直流电源|DC source',
+  R: '电阻|Resistor',
+  L: '电感|Inductor',
+  C: '电容|Capacitor',
+  G: '接地|Ground',
+  S: '开关|Switch',
+  W: '导线|Wire',
+  lp: 'RC 低通滤波器|RC low-pass',
+  hp: 'RC 高通滤波器|RC high-pass',
+  rlc: 'RLC 串联谐振|Series RLC',
+  dc: '直流分压电路|DC divider',
+  switch: '开关与分压|Switched divider',
+  blank: '自定义电路|Custom circuit',
+  lpTip:
+    '增大电容或提高信号频率，观察输出波形如何衰减、滞后。|Increase capacitance or frequency to see more attenuation and phase lag.',
+  hpTip:
+    '提高信号频率，观察输出幅值如何逐渐接近输入幅值。|Increase frequency and watch the output approach the input amplitude.',
+  rlcTip:
+    '调节信号频率，观察接近谐振时电容两端的电压。|Vary frequency to inspect capacitor voltage near resonance.',
+  dcTip:
+    '改变两只电阻的比值，观察输出电压随之变化。|Change the resistor ratio and observe the output voltage.',
+  switchTip:
+    '双击开关切换通断，观察输出节点相对地的电位。|Double-click the switch to see the output potential relative to ground.',
+  blankTip:
+    '点击元件后在画布放置。依次点击两个端点连线，连接地线并设置探头。|Place parts, click two terminals to connect, add ground and set probes.',
+  guide: '实验提示|Lab notes',
+  strength: '幅值（峰值）|Peak voltage',
+  voltage: '电压|Voltage',
+  current: '电流|Current',
+  frequency: '频率|Frequency',
+  Cval: '电容量|Capacitance',
+  Rval: '电阻值|Resistance',
+  Lval: '电感量|Inductance',
+  rms: '有效值|RMS',
+  gain: '电压增益|Gain',
+  phase: '相位差|Phase shift',
+  amp: '峰值|Peak',
+  time: '时间|Time',
+  auto: '自动时基|Auto time',
+  probe: '点击导线或端点设置探头|Pick a wire or terminal for',
+  channels: '点击后在画布选择测量点|Click to pick a node',
+  connect: '依次点击两个端点连线|Click two terminals to connect',
+  next: '点击另一个端点完成连接|Choose the other terminal',
+  place: '点击画布放置|Click the canvas to place',
+  empty:
+    '选择画布中的元件来调整参数，或从左边拖入新元件。|Select a part to edit its values or add one from the library.',
+  closed: '已闭合|Closed',
+  opened: '已断开|Open',
+  toggle: '切换开关|Toggle switch',
+  gref: '所有接地端共用 0 V 参考点。|All grounds share the 0 V reference.',
+  removeWire: '删除导线|Delete wire',
+  none: '未接探头|No probe',
+  source: '电路需要且仅支持一个电源|Use exactly one voltage source',
+  ground: '请添加接地端并连线|Add and connect a ground terminal',
+  short: '电源两端短接，请检查接线|Source shorted. Check wiring.',
+  floating: '存在悬空节点或方程无唯一解，请检查接线|Floating node or singular circuit. Check wiring.',
+  range: '数值超出允许范围|Value outside supported range',
+  file: '无法读取该电路文件|Invalid circuit file',
+  saved: '已导出电路文件|Circuit exported',
+  limit: '元件或导线数量已到上限|Circuit size limit reached',
+  occupied: '这里已有元件，请换个位置|Position occupied',
+  noresult: '接好电路后显示波形|Connect the circuit to see traces',
+  choose: '点击 CH1 或 CH2 选择测量点|Click CH1 or CH2 to select a probe',
+  close: '关闭|Close',
+  undoable: '切换后可用撤销返回原电路。|Use Undo to return to the previous circuit.',
+  guide1:
+    '拖入元件，或点选元件再点击画布。依次点击两个圆形端点即可连线。需要分支时，可从同一端点多次接线。交叉的导线不会自动连接。|Drag a part in or click a part and then the board. Click two terminals to wire them. Reuse a terminal to branch. Wire crossings do not connect.',
+  guide2:
+    '拖动空白处平移，滚轮缩放。选中元件后按 R 旋转、Delete 删除。点击导线可删除该线。Esc 取消操作。|Drag background to pan, scroll to zoom. R rotates, Delete removes a selection. Click a wire to select it. Esc cancels.',
+  guide3:
+    '点击示波器的 CH1 或 CH2，再选导线或端点，测量该点对地电压。增益、相位差按 CH2 相对 CH1 计算。悬停波形可读数。|Choose CH1 or CH2, then a wire or terminal. Both voltages use ground as reference. Gain and phase compare CH2 to CH1. Hover for samples.',
+  guide4:
+    '仅计算单个理想电压源的直流或正弦稳态。电源用峰值，示波器按真实时间刻度展示一个固定窗口。暂停冻结读数，修改参数后点击运行刷新。无瞬态、损耗或器件额定值模型。|One ideal DC or sinusoidal source. AC input uses peak values. The scope shows a fixed time window. Pause freezes readings until resumed. No transient, loss or rating models.',
+  guide5:
+    '当前电路自动保留在本机浏览器中。用“保存”下载 JSON 文件，以便日后在其他设备打开。|This browser remembers the last circuit when local storage is available. Save downloads a portable JSON file.',
+  waiting: '已暂停，运行后更新测量|Paused. Resume for new readings.',
+  ideal: '稳态仿真|Steady state',
+  below: '范围|Range',
+  uncertain: '无有效读数|No reading',
+  rename: '点击保存电路|Download circuit',
+  sample: '示例|Example',
+  switchHint: '双击开关符号也可切换通断。|Double-click the symbol to toggle.',
+}
+let en = false,
+  d = EL.example('lp'),
+  view = { x: 0, y: 0, z: 1 },
+  origin = structuredClone(d),
+  selected = 'C1',
+  line = -1
+const txt = (k) => (words[k] || k).split('|')[en ? 1 : 0] || k,
+  storage = 'electrolab.v1'
+const part = (id) => d.parts.find((p) => p.id === id),
+  active = () => part(selected)
+try {
+  const saved = JSON.parse(localStorage.getItem(storage))
+  if (saved) {
+    d = clean(saved.circuit)
+    en = !!saved.en
+    origin = clean(saved.origin)
+    selected = part(saved.selected)?.id || d.parts[0]?.id || null
+  }
+} catch {}
+function clean(data) {
+  const x = EL.validate(data)
+  if (!['lp', 'hp', 'dc', 'rlc', 'switch', 'blank'].includes(x.key)) throw Error('file')
+  return {
+    key: x.key,
+    parts: x.parts.map(({ id, type, x, y, value, rot, f, closed }) => ({
+      id,
+      type,
+      x,
+      y,
+      rot,
+      value: limits[type] ? value : undefined,
+      f: type === 'AC' ? f : undefined,
+      closed: type === 'S' ? closed : undefined,
+    })),
+    wires: x.wires,
+    probes: x.probes,
+  }
+}
+let result,
+  err = '',
+  running = true,
+  dirty = false,
+  mode = '',
+  startPin = null,
+  drag = null,
+  hover = null,
+  movePoint = null,
+  undo = [],
+  redo = [],
+  gesture = null
+let toastTimer
+function toast(t) {
+  clearTimeout(toastTimer)
+  $('toast').textContent = t
+  toastTimer = setTimeout(() => ($('toast').textContent = ''), 2300)
+}
+function persist() {
+  try {
+    localStorage.setItem(storage, JSON.stringify({ circuit: d, origin, en, selected }))
+  } catch {}
+}
+function snap() {
+  return JSON.stringify({ d, origin, selected })
+}
+function remember(s = snap()) {
+  undo.push(s)
+  if (undo.length > 80) undo.shift()
+  redo = []
+}
+function changeHistory(a, b) {
+  if (!a.length) return
+  b.push(snap())
+  ;({ d, origin, selected } = JSON.parse(a.pop()))
+  line = -1
+  cancel()
+  autoFit()
+  update()
+}
+function replace(x, reset = false) {
+  remember()
+  d = x
+  if (!reset) origin = structuredClone(x)
+  selected = part('C1')?.id || part('R2')?.id || d.parts[0]?.id || null
+  line = -1
+  cancel()
+  autoFit()
+  update()
+}
+const round = (v, n = 3) => Number(v.toPrecision(n)).toString()
+const prefix = [
+  [-12, 'p'],
+  [-9, 'n'],
+  [-6, 'µ'],
+  [-3, 'm'],
+  [0, ''],
+  [3, 'k'],
+  [6, 'M'],
+  [9, 'G'],
+]
+const scaleFor = (v) =>
+  v === 0 ? 0 : Math.min(9, Math.max(-12, 3 * Math.floor((Math.log10(Math.abs(v)) + 1e-9) / 3)))
+const fmt = (v, u = '', n = 3) => {
+  if (v == null || !Number.isFinite(v)) return '—'
+  if (Math.abs(v) < 1e-13) v = 0
+  let s = scaleFor(v)
+  return round(v / 10 ** s, n) + ' ' + prefix.find((x) => x[0] === s)[1] + u
+}
+const unitVal = (p, k) => (k === 'f' ? p.f : p.value)
+const colors = ['#2284ec', '#e68a18'],
+  trace = ['#50cdff', '#ffbd4a']
+const flip = (p) => p.rot % 2
+const compSymbol = (type, closed = true, tile = false) => {
+  const shapes = {
+    R: 'M-48 0H-26M26 0H48 M-26 -10H26V10H-26Z',
+    C: 'M-48 0H-6M6 0H48 M-6 -21V21M6 -21V21',
+    L: 'M-48 0H-32' + 'a8 10 0 0 1 16 0'.repeat(4) + 'H48',
+    G: 'M0 0V21M-18 21H18M-12 28H12M-5 35H5',
+    S: 'M-48 0H-19M19 0H48 M-15 0L15 ' + (closed ? '0' : '-22'),
+    W: 'M-44 13H0V-13H44',
+  }
+  if (type === 'AC' || type === 'DC') {
+    const rad = tile ? 21 : 25
+    return (
+      '<path d="M-48 0H-' +
+      rad +
+      'M' +
+      rad +
+      ' 0H48"/><circle r="' +
+      rad +
+      '" fill="white"/><path transform="rotate(' +
+      (tile ? 0 : -90) +
+      ')" d="' +
+      (type === 'AC' ? 'M-15 0C-10 -19 -5 -19 0 0S10 19 15 0' : 'M-6 -10H6M0 -16V-4M-6 10H6') +
+      '"/>'
+    )
+  }
+  return (
+    '<path d="' +
+    shapes[type] +
+    '"/>' +
+    (type === 'S' ? '<circle cx="-17" r="3" fill="white"/><circle cx="17" r="3" fill="white"/>' : '')
+  )
+}
+function tileSvg(t) {
+  let ends =
+    t === 'G'
+      ? [[0, -16]]
+      : t === 'W'
+        ? [
+            [-44, 13],
+            [44, -13],
+          ]
+        : [
+            [-48, 0],
+            [48, 0],
+          ]
+  return (
+    '<svg viewBox="-56 -28 112 56"><g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="3.6" transform="translate(0 ' +
+    (t === 'G' ? -16 : 0) +
+    ')">' +
+    compSymbol(t, false, true) +
+    '</g>' +
+    ends
+      .map(
+        ([x, y]) =>
+          '<circle cx="' + x + '" cy="' + y + '" r="4.2" fill="white" stroke="#2868ea" stroke-width="3"/>',
+      )
+      .join('') +
+    '</svg>'
+  )
+}
+function labels() {
+  document.documentElement.lang = en ? 'en' : 'zh-CN'
+  document.title = 'ElectroLab · ' + (en ? 'Circuit Lab' : '电路实验室')
+  document.querySelectorAll('[data-t],[data-icon]').forEach((e) => {
+    e.innerHTML = (e.dataset.icon ? icon(e.dataset.icon) : '') + (e.dataset.t ? txt(e.dataset.t) : '')
+    if (e.dataset.tip) e.title = e.ariaLabel = txt(e.dataset.tip)
+    if (e.dataset.t && e.tagName === 'BUTTON') e.title = txt(e.dataset.t)
+  })
+  document.querySelectorAll('[data-i]').forEach((e) => (e.innerHTML = icon(e.dataset.i)))
+  $('lang').textContent = en ? '中' : 'EN'
+  $('tiles').innerHTML = [
+    ['sources', 'AC', 'DC'],
+    ['passive', 'R', 'C', 'L', 'S'],
+    ['links', 'G', 'W'],
+  ]
+    .map(
+      ([group, ...types]) =>
+        '<div class="group">' +
+        txt(group === 'passive' ? 'components' : group) +
+        '</div>' +
+        types
+          .map(
+            (t) =>
+              '<button draggable="' +
+              (t !== 'W') +
+              '" class="tile" data-type="' +
+              t +
+              '">' +
+              tileSvg(t) +
+              txt(t) +
+              '</button>',
+          )
+          .join(''),
+    )
+    .join('')
+  const time = $('time'),
+    old = time.value
+  time.innerHTML =
+    '<option value="0">' +
+    txt('auto') +
+    '</option>' +
+    [0.000001, 0.00001, 0.0001, 0.001, 0.01, 0.1, 1, 10]
+      .map((n) => '<option value="' + n + '">' + fmt(n, 's') + '/div</option>')
+      .join('')
+  time.value = old || '0'
+  for (let i = 0; i < 2; i++) {
+    $('ch' + (i + 1)).title = txt('channels')
+    $('ch' + (i + 1)).textContent = 'CH' + (i + 1)
+  }
+}
+words.components = '基础元件|Basic parts'
+words.links = '连接|Connections'
+function showDialog(title, body) {
+  $('dialogBody').innerHTML =
+    '<h2>' +
+    txt(title) +
+    '<span class="spacer"></span><button id="close" aria-label="' +
+    txt('close') +
+    '">' +
+    icon('close') +
+    '</button></h2>' +
+    body
+  $('close').onclick = () => $('dialog').close()
+  $('dialog').showModal()
+}
+$('cases').onclick = () => {
+  showDialog(
+    'cases',
+    ['lp', 'hp', 'rlc', 'dc', 'switch']
+      .map(
+        (k) =>
+          '<button class="option" data-key="' +
+          k +
+          '">' +
+          icon(['dc', 'switch'].includes(k) ? 'wire' : 'pulse') +
+          '<span><b>' +
+          txt(k) +
+          '</b><span class="small">' +
+          txt(k + 'Tip') +
+          '</span></span></button>',
+      )
+      .join('') +
+      '<p>' +
+      txt('undoable') +
+      '</p>',
+  )
+  document.querySelectorAll('[data-key]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        $('dialog').close()
+        replace(EL.example(b.dataset.key))
+      }),
+  )
+}
+$('dialog').onclick = (e) => {
+  if (e.target === $('dialog')) e.target.close()
+}
+$('help').onclick = () =>
+  showDialog('help', [1, 2, 3, 4, 5].map((i) => '<p>' + txt('guide' + i) + '</p>').join(''))
+$('fresh').onclick = () => replace(EL.example('blank'))
+$('reset').onclick = () => replace(structuredClone(origin), true)
+$('undo').onclick = () => changeHistory(undo, redo)
+$('redo').onclick = () => changeHistory(redo, undo)
+$('lang').onclick = () => {
+  en = !en
+  labels()
+  update(false, false)
+}
+$('save').onclick = () => {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = 'ElectroLab-' + d.key + '.json'
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 3000)
+}
+$('load').onclick = () => $('file').click()
+$('file').onchange = async (e) => {
+  const file = e.target.files[0]
+  if (!file) return
+  try {
+    if (file.size > 100000) throw Error()
+    replace(clean(JSON.parse(await file.text())))
+  } catch {
+    toast(txt('file'))
+  }
+  e.target.value = ''
+}
+const board = $('board'),
+  surface = $('surface')
+let factor = 1
+function dimensions() {
+  const w = surface.clientWidth,
+    h = surface.clientHeight
+  factor = Math.min(w / 700, h / 400) * view.z || 1
+  return { w, h, cx: w / 2 - view.x * factor, cy: h / 2 - view.y * factor - 6 }
+}
+function autoFit() {
+  const xx = d.parts.map((p) => p.x * 24),
+    yy = d.parts.map((p) => p.y * 24)
+  let minX = Math.min(...xx),
+    maxX = Math.max(...xx),
+    minY = Math.min(...yy),
+    maxY = Math.max(...yy)
+  view = { x: 0, y: 0, z: 1 }
+  if (!xx.length) return
+  view.x = (minX + maxX) / 2
+  view.y = (minY + maxY) / 2
+  view.z = Math.min(1, 700 / (maxX - minX + 290), 400 / (maxY - minY + 195))
+}
+function pos(e) {
+  const { cx, cy } = dimensions(),
+    r = board.getBoundingClientRect()
+  return [(e.clientX - r.left - cx) / factor, (e.clientY - r.top - cy) / factor]
+}
+function terminal(pin) {
+  const [id, i] = pin.split(':'),
+    p = part(id),
+    v = p.type === 'G' ? 0 : i === '0' ? -48 : 48
+  return [24 * p.x + v * [1, 0, -1, 0][p.rot], 24 * p.y + v * [0, 1, 0, -1][p.rot]]
+}
+function pathFor(a, b) {
+  const [x, y] = terminal(a),
+    [u, v] = Array.isArray(b) ? b : terminal(b)
+  const p = part(a.split(':')[0]),
+    q = Array.isArray(b) ? null : part(b.split(':')[0])
+  const vertical = p.type === 'G' ? q && !flip(q) : flip(p)
+  if (q && p.type !== 'G' && q.type !== 'G' && flip(p) === flip(q) && x !== u && y !== v) {
+    return vertical
+      ? 'M' + x + ' ' + y + 'V' + (y + v) / 2 + 'H' + u + 'V' + v
+      : 'M' + x + ' ' + y + 'H' + (x + u) / 2 + 'V' + v + 'H' + u
+  }
+  return 'M' + x + ' ' + y + (vertical ? 'V' + v + 'H' + u : 'H' + u + 'V' + v)
+}
+function draw() {
+  const { cx, cy } = dimensions(),
+    k = factor * 24
+  surface.style.backgroundImage = 'radial-gradient(circle,#d7dfec 1px, transparent 1.25px)'
+  surface.style.backgroundSize = k + 'px ' + k + 'px'
+  surface.style.backgroundPosition = cx - k / 2 + 'px ' + (cy - k / 2) + 'px'
+  $('pct').textContent = Math.round(view.z * 100) + '%'
+  let s =
+    '<g transform="translate(' +
+    cx +
+    ' ' +
+    cy +
+    ') scale(' +
+    factor +
+    ')" fill="none" stroke="#334966" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.6">'
+  for (const [i, [a, b]] of d.wires.entries()) {
+    let path = pathFor(a, b)
+    s +=
+      '<g data-line="' +
+      i +
+      '"><path d="' +
+      path +
+      '" stroke="transparent" stroke-width="15"/><path d="' +
+      path +
+      '" stroke="' +
+      (i === line ? '#2064ff' : '#405777') +
+      '" stroke-width="' +
+      (i === line ? 4 : 2.6) +
+      '"/></g>'
+  }
+  if (startPin && movePoint)
+    s +=
+      '<path id="draftWire" pointer-events="none" d="' +
+      pathFor(startPin, movePoint) +
+      '" stroke="#2765ff" stroke-dasharray="6 6"/>'
+  for (const p of d.parts) {
+    const g = p.type === 'G',
+      v = flip(p),
+      sel = selected === p.id,
+      src = source(p)
+    const a = g ? 29 : v ? 33 : 54,
+      b = g ? 27 : v ? 54 : 32
+    let textX = v ? (p.x <= 0 ? -46 : 46) : 0,
+      textY = v ? -5 : -35
+    const h = g ? 17 : 0
+    s += '<g data-id="' + p.id + '" transform="translate(' + p.x * 24 + ' ' + p.y * 24 + ')">'
+    s +=
+      '<rect x="' +
+      -a +
+      '" y="' +
+      (-b + h) +
+      '" width="' +
+      a * 2 +
+      '" height="' +
+      b * 2 +
+      '" rx="9" fill="' +
+      (sel ? '#eaf2ff' : 'transparent') +
+      '" stroke="' +
+      (sel ? '#628efb' : 'none') +
+      '" stroke-width="1.5" stroke-dasharray="5 4"/>'
+    s +=
+      '<g transform="rotate(' +
+      p.rot * 90 +
+      ')" stroke="' +
+      (sel ? '#1e5cfa' : '#20395b') +
+      '" stroke-width="3.2">' +
+      compSymbol(p.type, p.closed) +
+      '</g>'
+    if (!g) {
+      const anchor = v ? (textX < 0 ? 'end' : 'start') : 'middle'
+      let val = limits[p.type] ? fmt(p.value, unit[p.type]) : txt(p.closed ? 'closed' : 'opened')
+      s +=
+        '<g stroke="none" text-anchor="' +
+        anchor +
+        '" fill="' +
+        (sel ? '#205df4' : '#142e50') +
+        '" font-size="18" font-weight="650"><text x="' +
+        textX +
+        '" y="' +
+        textY +
+        '">' +
+        p.id +
+        '</text><text x="' +
+        textX +
+        '" y="' +
+        (v ? textY + 23 : 33) +
+        '" font-size="16" font-weight="500" fill="#3e5574">' +
+        val +
+        '</text>'
+      if (p.type === 'AC')
+        s +=
+          '<text x="' +
+          textX +
+          '" y="' +
+          (v ? textY + 44 : 55) +
+          '" font-size="16" font-weight="500" fill="#3e5574">' +
+          fmt(p.f, 'Hz') +
+          '</text>'
+      s += '</g>'
+    }
+    s += '</g>'
+  }
+  const probes = []
+  for (let [i, pin] of d.probes.entries()) {
+    if (!pin) continue
+    let [x, y] = terminal(pin),
+      p = part(pin.split(':')[0])
+    let tagY = y + (y <= 0 ? -38 : 38),
+      tagX = x + (flip(p) || p.type === 'G' ? 0 : pin.endsWith('0') ? -38 : 38)
+    const corner = d.wires.find(
+      (w) => w.includes(pin) && part(w.find((e) => e !== pin).split(':')[0]).type !== 'G',
+    )
+    if (corner && flip(p) && p.type !== 'G') {
+      const other = corner.find((k) => k !== pin),
+        q = part(other.split(':')[0])
+      if (!flip(q) && Math.abs(terminal(other)[1] - y) <= 72) {
+        y = terminal(other)[1]
+        tagY = y + (y <= 0 ? -32 : 32)
+      }
+    }
+    if (probes.some((t) => Math.hypot(t[0] - tagX, t[1] - tagY) < 46)) tagX += 68
+    probes.push([tagX, tagY])
+    s +=
+      '<g stroke="' +
+      colors[i] +
+      '"><path pointer-events="none" d="M' +
+      x +
+      ' ' +
+      y +
+      'L' +
+      tagX +
+      ' ' +
+      tagY +
+      '" stroke-width="1.7"/><circle style="cursor:crosshair" data-corner="' +
+      i +
+      '" cx="' +
+      x +
+      '" cy="' +
+      y +
+      '" r="4" fill="' +
+      colors[i] +
+      '"/></g><g data-probe="' +
+      i +
+      '" style="cursor:pointer" transform="translate(' +
+      tagX +
+      ' ' +
+      tagY +
+      ')" stroke="none"><rect x="-25" y="-12" width="50" height="24" rx="7" fill="' +
+      (i ? '#ffecd0' : '#e0efff') +
+      '"/><text font-size="14" font-weight="700" text-anchor="middle" y="5" fill="' +
+      (i ? '#ab5806' : '#0965c8') +
+      '">CH' +
+      (i + 1) +
+      '</text></g>'
+  }
+  for (const pin of d.parts.flatMap(pins)) {
+    const [x, y] = terminal(pin),
+      linked = d.wires.some((w) => w.includes(pin))
+    s +=
+      '<g data-pin="' +
+      pin +
+      '"><circle class="pin" cx="' +
+      x +
+      '" cy="' +
+      y +
+      '" r="' +
+      (pin === startPin ? 7 : 4.6) +
+      '" stroke="' +
+      (linked ? '#405777' : '#1d68f5') +
+      '" stroke-width="2.1" fill="' +
+      (pin === startPin ? '#2064ff' : linked ? '#405777' : 'white') +
+      '"/><circle cx="' +
+      x +
+      '" cy="' +
+      y +
+      '" r="11" fill="transparent" stroke="none"/></g>'
+  }
+  board.innerHTML = s + '</g>'
+  board.classList.toggle('drawing', !!mode)
+  $('mode').textContent =
+    mode === 'W'
+      ? txt(startPin ? 'next' : 'connect')
+      : mode.startsWith('CH')
+        ? txt('probe') + ' ' + mode
+        : mode
+          ? txt('place') + ' · ' + txt(mode)
+          : ''
+  $('pointer').classList.toggle('active', !mode)
+  $('wire').classList.toggle('active', mode === 'W')
+  document
+    .querySelectorAll('#tiles button')
+    .forEach((b) => b.classList.toggle('active', b.dataset.type === mode))
+  for (let i = 1; i <= 2; i++) $('ch' + i).classList.toggle('active', mode === 'CH' + i)
+}
+function cancel() {
+  mode = ''
+  startPin = null
+  movePoint = null
+  drag = null
+}
+function tool(m) {
+  const same = mode === m
+  cancel()
+  mode = same ? '' : m
+  draw()
+}
+function place(t, xy) {
+  if (d.parts.length >= 60) return toast(txt('limit'))
+  const [x, y] = xy.map((v) => Math.max(-100, Math.min(100, Math.round(v / 24))))
+  if (d.parts.some((p) => p.x === x && p.y === y)) return toast(txt('occupied'))
+  let id,
+    n = 1
+  do {
+    id = (['AC', 'DC'].includes(t) ? 'V' : t) + n++
+  } while (part(id))
+  let p = { id, type: t, x, y, rot: ['AC', 'DC', 'C'].includes(t) ? 1 : 0 }
+  if (limits[t]) p.value = { R: 1000, C: 1e-7, L: 0.01, AC: 5, DC: 9 }[t]
+  if (t === 'AC') p.f = 1000
+  if (t === 'S') p.closed = false
+  remember()
+  d.parts.push(p)
+  selected = id
+  line = -1
+  if (source(p) && !d.probes[0]) d.probes[0] = pins(p)[0]
+  cancel()
+  update()
+}
+function remove() {
+  if (line < 0 && !active()) return
+  remember()
+  if (line >= 0) d.wires.splice(line, 1)
+  else {
+    const ends = pins(active())
+    d.wires = d.wires.filter((w) => w.every((k) => !ends.includes(k)))
+    d.probes = d.probes.map((k) => (ends.includes(k) ? null : k))
+    d.parts = d.parts.filter((p) => p.id !== selected)
+  }
+  selected = null
+  line = -1
+  cancel()
+  update()
+}
+function rotate() {
+  let p = active()
+  if (!p || p.type === 'G') return
+  remember()
+  p.rot = (p.rot + 1) % 4
+  update()
+}
+function toggle() {
+  let p = active()
+  if (p?.type === 'S') {
+    remember()
+    p.closed = !p.closed
+    update()
+  }
+}
+$('tiles').onclick = (e) => {
+  const t = e.target.closest('[data-type]')?.dataset.type
+  if (t) tool(t)
+}
+$('tiles').ondragstart = (e) => {
+  let t = e.target.closest('[data-type]')?.dataset.type
+  if (!t || t === 'W') return e.preventDefault()
+  e.dataTransfer.setData('application/x-electrolab', t)
+}
+board.ondragover = (e) => e.preventDefault()
+board.ondrop = (e) => {
+  e.preventDefault()
+  const t = e.dataTransfer.getData('application/x-electrolab')
+  if (['AC', 'DC', 'R', 'L', 'C', 'G', 'S'].includes(t)) place(t, pos(e))
+}
+$('pointer').onclick = () => {
+  cancel()
+  draw()
+}
+$('wire').onclick = () => tool('W')
+for (let i = 1; i <= 2; i++)
+  $('ch' + i).onclick = () => {
+    document.querySelector('.scope').classList.remove('big')
+    tool('CH' + i)
+  }
+let lastSwitch = 0,
+  lastSwitchId = null
+board.onpointerdown = (e) => {
+  if (e.button !== 0 || drag) return
+  const on = (k) => e.target.closest('[data-' + k + ']')?.dataset[k],
+    pin = on('pin') || (on('corner') != null ? d.probes[+on('corner')] : null),
+    wire = on('line'),
+    id = on('id'),
+    probe = on('probe')
+  const point = pos(e)
+  if (mode.startsWith('CH')) {
+    let at = pin || (wire != null ? d.wires[wire][0] : null)
+    if (at) {
+      remember()
+      d.probes[+mode[2] - 1] = at
+      cancel()
+      update()
+    }
+    return
+  }
+  if (mode && mode !== 'W') return place(mode, point)
+  if (probe != null) return tool('CH' + (+probe + 1))
+  if (pin) {
+    if (!startPin) {
+      mode = 'W'
+      startPin = pin
+      movePoint = point
+      draw()
+      return
+    }
+    if (startPin !== pin && !d.wires.some((w) => w.includes(pin) && w.includes(startPin))) {
+      if (d.wires.length >= 150) return toast(txt('limit'))
+      remember()
+      d.wires.push([startPin, pin])
+      if (!d.probes[1] && !d.wires.at(-1).includes(d.probes[0])) d.probes[1] = pin
+      cancel()
+      update()
+    } else {
+      cancel()
+      draw()
+    }
+    return
+  }
+  if (mode === 'W') {
+    cancel()
+    draw()
+    return
+  }
+  const now = performance.now()
+  const doubleSwitch = id && part(id)?.type === 'S' && lastSwitchId === id && now - lastSwitch < 430
+  lastSwitchId = doubleSwitch ? null : id
+  lastSwitch = now
+  selected = id || null
+  line = wire != null ? +wire : -1
+  if (doubleSwitch) {
+    toggle()
+    return
+  }
+  if (wire == null) {
+    board.setPointerCapture(e.pointerId)
+    drag = {
+      id,
+      x: e.clientX,
+      y: e.clientY,
+      p: active() ? { ...active() } : { ...view },
+      pre: snap(),
+      pid: e.pointerId,
+    }
+  }
+  draw()
+  properties()
+  persist()
+}
+board.onpointermove = (e) => {
+  if (startPin) {
+    movePoint = pos(e)
+    $('draftWire')?.setAttribute('d', pathFor(startPin, movePoint))
+    return
+  }
+  if (!drag || drag.pid !== e.pointerId) return
+  const dx = (e.clientX - drag.x) / factor,
+    dy = (e.clientY - drag.y) / factor
+  if (drag.id) {
+    const p = part(drag.id)
+    if (!p) return
+    p.x = Math.max(-100, Math.min(100, drag.p.x + Math.round(dx / 24)))
+    p.y = Math.max(-100, Math.min(100, drag.p.y + Math.round(dy / 24)))
+  } else {
+    view.x = drag.p.x - dx
+    view.y = drag.p.y - dy
+  }
+  draw()
+}
+board.onpointerup = board.onpointercancel = (e) => {
+  if (!drag || drag.pid !== e.pointerId) return
+  if (drag.id && drag.pre !== snap()) {
+    const p = part(drag.id)
+    if (d.parts.some((q) => q !== p && q.x === p.x && q.y === p.y)) {
+      Object.assign(p, drag.p)
+      toast(txt('occupied'))
+    } else remember(drag.pre)
+    update(false, false)
+  }
+  drag = null
+}
+
+function zoom(f) {
+  view.z = Math.max(0.12, Math.min(3, view.z * f))
+  draw()
+}
+$('smaller').onclick = () => zoom(1 / 1.2)
+$('bigger').onclick = () => zoom(1.2)
+$('fit').onclick = () => {
+  autoFit()
+  draw()
+}
+board.onwheel = (e) => {
+  e.preventDefault()
+  zoom(e.deltaY > 0 ? 1 / 1.1 : 1.1)
+}
+document.onkeydown = (e) => {
+  if ($('dialog').open || ['INPUT', 'SELECT'].includes(e.target.tagName)) return
+  const k = e.key.toLowerCase()
+  if (e.ctrlKey || e.metaKey) {
+    if (k === 'z' || k === 'y') {
+      e.preventDefault()
+      $(k === 'y' || e.shiftKey ? 'redo' : 'undo').click()
+    }
+    if (k === 's') {
+      e.preventDefault()
+      $('save').click()
+    }
+    return
+  }
+  if (k === 'escape') {
+    cancel()
+    document.querySelector('.scope').classList.remove('big')
+    draw()
+  }
+  if (k === 'w') tool('W')
+  if (k === 'r') rotate()
+  if (k === 'delete' || k === 'backspace') remove()
+}
+const preset = {
+  C: [1e-8, 4.7e-8, 1e-7, 1e-6],
+  L: [0.001, 0.01, 0.1, 1],
+  R: [100, 1000, 4700, 10000],
+  DC: [3, 5, 9, 12],
+  AC: [1, 3, 5, 10],
+  f: [100, 500, 1000, 5000],
+}
+function properties() {
+  const area = $('fields'),
+    p = active()
+  if (line >= 0) {
+    area.innerHTML =
+      '<div class="propHead"><div class="partIcon">' +
+      tileSvg('W') +
+      '</div><strong>' +
+      txt('W') +
+      '</strong></div><p>' +
+      d.wires[line].join(' ↔ ') +
+      '</p><div class="ops"><button id="del">' +
+      icon('trash') +
+      txt('removeWire') +
+      '</button></div>'
+    $('del').onclick = remove
+    return
+  }
+  if (!p) {
+    area.innerHTML = '<div class="empty">' + txt('empty') + '</div>'
+    return
+  }
+  const t = p.type,
+    keys = !limits[t] ? [] : t === 'AC' ? ['AC', 'f'] : [t]
+  const form = (k) => {
+    const [lo, hi] = limits[k],
+      val = unitVal(p, k),
+      s = scaleFor(val)
+    const label = k === 'f' ? 'frequency' : k === 'AC' ? 'strength' : k === 'DC' ? 'voltage' : k + 'val'
+    let opts = prefix
+      .filter(([i]) => i >= scaleFor(lo) && i <= scaleFor(hi))
+      .map(
+        ([i, pr]) =>
+          '<option value="' + i + '" ' + (s === i ? 'selected' : '') + '>' + pr + unit[k] + '</option>',
+      )
+      .join('')
+    return (
+      '<label class="label" for="num' +
+      k +
+      '">' +
+      txt(label) +
+      '</label><div class="control"><input id="num' +
+      k +
+      '" type="number" step="any" value="' +
+      round(val / 10 ** s, 10) +
+      '"><select aria-label="Unit ' +
+      k +
+      '" id="unit' +
+      k +
+      '">' +
+      opts +
+      '</select></div>' +
+      '<input aria-label="' +
+      txt(label) +
+      '" type="range" id="range' +
+      k +
+      '" min="' +
+      Math.log10(lo) +
+      '" max="' +
+      Math.log10(hi) +
+      '" step="0.005" value="' +
+      Math.log10(val) +
+      '">' +
+      (keys.length === 1
+        ? '<div class="presets">' +
+          preset[k]
+            .map(
+              (n) =>
+                '<button data-value="' +
+                n +
+                '" class="' +
+                (Math.abs(n - val) < n * 1e-8 ? 'chosen' : '') +
+                '">' +
+                fmt(n, unit[k]).replace(' ', '') +
+                '</button>',
+            )
+            .join('') +
+          '</div>'
+        : '')
+    )
+  }
+  area.innerHTML =
+    '<div class="propHead"><div class="partIcon">' +
+    tileSvg(t) +
+    '</div><div><strong>' +
+    p.id +
+    '</strong><span class="small">' +
+    txt(t) +
+    '</span></div></div>' +
+    keys.map(form).join('') +
+    (t === 'S'
+      ? '<button id="toggle" class="primary">' +
+        txt(p.closed ? 'closed' : 'opened') +
+        ' · ' +
+        txt('toggle') +
+        '</button><p class="empty">' +
+        txt('switchHint') +
+        '</p>'
+      : '') +
+    (t === 'G' ? '<div class="empty">' + txt('gref') + '</div>' : '') +
+    (!source(p) && t !== 'G' ? '<div class="readout" id="readout"></div>' : '') +
+    '<div class="ops">' +
+    (t === 'G' ? '' : '<button id="rotate">' + icon('rotate') + txt('rot') + '</button>') +
+    '<button id="del">' +
+    icon('trash') +
+    txt('del') +
+    '</button></div>'
+  if ($('rotate')) $('rotate').onclick = rotate
+  $('del').onclick = remove
+  if ($('toggle')) $('toggle').onclick = toggle
+  for (const k of keys) {
+    const box = $('num' + k),
+      u = $('unit' + k),
+      r = $('range' + k),
+      [lo, hi] = limits[k]
+    const colorTrack = () => r.style.setProperty('--at', (100 * (+r.value - r.min)) / (r.max - r.min) + '%')
+    colorTrack()
+    function commit(v, sliding = false, keepUnit = false) {
+      const num = Number(v.toPrecision(12))
+      if (!Number.isFinite(num) || num < lo || num > hi) {
+        toast(txt('below') + ' ' + fmt(lo, unit[k]) + ' – ' + fmt(hi, unit[k]))
+        u.value = scaleFor(unitVal(p, k))
+        box.value = round(unitVal(p, k) / 10 ** Number(u.value), 10)
+        return
+      }
+      if (num === unitVal(p, k)) return
+      if (!sliding || !gesture) remember()
+      if (sliding) gesture = true
+      p[k === 'f' ? 'f' : 'value'] = num
+      if (!keepUnit) u.value = scaleFor(num)
+      box.value = round(num / 10 ** Number(u.value), 10)
+      r.value = Math.log10(num)
+      colorTrack()
+      document
+        .querySelectorAll('[data-value]')
+        .forEach((b) => b.classList.toggle('chosen', Math.abs(+b.dataset.value - num) < num * 1e-8))
+      update(true, true)
+    }
+    box.onchange = u.onchange = () => commit(Number(box.value) * 10 ** Number(u.value), false, true)
+    box.onkeydown = (e) => {
+      if (e.key === 'Enter') box.blur()
+    }
+    r.oninput = () => commit(Math.min(hi, Math.max(lo, +round(10 ** Number(r.value), 3))), true)
+    r.onchange = r.onblur = () => (gesture = null)
+    if (keys.length === 1)
+      document.querySelectorAll('[data-value]').forEach((b) => (b.onclick = () => commit(+b.dataset.value)))
+  }
+  readout()
+}
+function readout() {
+  const area = $('readout'),
+    p = active()
+  if (!area || !p) return
+  const rms = result?.f ? Math.SQRT2 : 1
+  area.innerHTML = ['voltage', 'current']
+    .map((k, i) => {
+      const z = i ? result?.currents[p.id] : result?.differences[p.id]
+      return (
+        '<div><span class="small">' +
+        txt(k) +
+        (result?.f ? ' RMS' : '') +
+        '</span><b>' +
+        (!dirty && z ? fmt(mag(z) / rms, i ? 'A' : 'V') : '—') +
+        '</b></div>'
+      )
+    })
+    .join('')
+}
+function meter() {
+  let [a, b] = result?.signals || [],
+    f = result?.f,
+    good = a && b && mag(a) > 1e-12 && !dirty
+  const row = (k, v, cl = '') =>
+    '<div class="row ' + cl + '"><span>' + k + '</span><strong>' + (dirty ? '—' : v) + '</strong></div>'
+  let display = (z) => (!z ? '—' : fmt(f ? mag(z) : z[0], 'V', 4))
+  let delta = good && f && mag(b) > 1e-12 ? ((phase(b) - phase(a) + 540) % 360) - 180 : null
+  let gain = good ? (mag(b) < 1e-12 ? '−∞ dB' : (20 * Math.log10(mag(b) / mag(a))).toFixed(2) + ' dB') : '—'
+  $('meter').innerHTML =
+    [a, b]
+      .map((v, i) =>
+        row(
+          '<span class="pill ' +
+            (i ? 'amber' : '') +
+            '">CH' +
+            (i + 1) +
+            ' ' +
+            txt(f === 0 ? 'voltage' : 'amp') +
+            '</span>',
+          display(v),
+        ),
+      )
+      .join('') +
+    row(txt('frequency'), result ? (f ? fmt(f, 'Hz') : 'DC') : '—', 'sep') +
+    row(txt('gain'), gain) +
+    row(txt('phase'), delta == null ? '—' : delta.toFixed(2) + '°')
+}
+const wave = $('wave'),
+  ctx = wave.getContext('2d')
+function plot() {
+  const w = wave.clientWidth,
+    h = wave.clientHeight,
+    ratio = window.devicePixelRatio || 1
+  if (!w || !h) return
+  if (wave.width !== Math.round(w * ratio) || wave.height !== Math.round(h * ratio)) {
+    wave.width = Math.round(w * ratio)
+    wave.height = Math.round(h * ratio)
+  }
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+  ctx.clearRect(0, 0, w, h)
+  const x0 = 52,
+    y0 = 12,
+    W = w - x0 - 22,
+    H = h - y0 - 32,
+    mid = y0 + H / 2
+  const signals = result?.signals || [],
+    f = result?.f || 0
+  const max = Math.max(1e-12, ...signals.filter(Boolean).map(mag)),
+    limit = max === 1e-12 ? 1 : +round(max * 1.2, 3)
+  const duration = Number($('time').value) * 10 || (f ? 2.5 / f : 0.01)
+  const timeScale = scaleFor(duration / 2),
+    timeUnit = prefix.find((p) => p[0] === timeScale)[1] + 's'
+  function stroke(x, y, u, v, c, th = 1) {
+    ctx.strokeStyle = c
+    ctx.lineWidth = th
+    ctx.beginPath()
+    ctx.moveTo(x, y)
+    ctx.lineTo(u, v)
+    ctx.stroke()
+  }
+  ctx.font = '12px Consolas,monospace'
+  ctx.fillStyle = '#a1b6cf'
+  ctx.textBaseline = 'middle'
+  for (let i = 0; i <= 20; i++) {
+    const x = x0 + (i * W) / 20
+    stroke(x, y0, x, y0 + H, i % 2 ? '#1d3048' : '#293e58')
+    ctx.textAlign = 'center'
+    if (i % (W < 680 ? 4 : 2) === 0)
+      ctx.fillText(
+        round((i * duration) / 20 / 10 ** timeScale, 3) + (i === 20 ? ' ' + timeUnit : ''),
+        x - (i === 20 ? 7 : 0),
+        y0 + H + 17,
+      )
+  }
+  for (let j = -4; j <= 4; j++) {
+    let y = mid - (j * H) / 8
+    stroke(x0, y, w - 22, y, j === 0 ? '#506581' : j % 2 ? '#1d3048' : '#293e58')
+    ctx.textAlign = 'right'
+    if (j % 2 === 0) ctx.fillText(fmt((limit * j) / 4, 'V'), x0 - 8, y, 43)
+  }
+  const sample = (z, t) =>
+    f ? z[0] * Math.sin(2 * Math.PI * f * t) + z[1] * Math.cos(2 * Math.PI * f * t) : z[0]
+  const tooMany = f * duration > W / 5
+  $('tooltip').style.display = 'none'
+  if (dirty || !result || !signals.some(Boolean) || tooMany) {
+    ctx.textAlign = 'center'
+    ctx.fillStyle = '#c9dcf2'
+    ctx.fillText(
+      dirty
+        ? txt('waiting')
+        : !result
+          ? txt('noresult')
+          : tooMany
+            ? en
+              ? 'Reduce time per division'
+              : '时基过大，请减小每格时间'
+            : txt('choose'),
+      w / 2,
+      mid - 12,
+      W,
+    )
+    return
+  }
+  signals.forEach((z, i) => {
+    if (!z) return
+    ctx.beginPath()
+    const count = Math.ceil(Math.max(W, 30 * f * duration))
+    for (let j = 0; j <= count; j++) {
+      const y = mid - (sample(z, (duration * j) / count) * H) / (2 * limit)
+      ctx.lineTo(x0 + (j * W) / count, y)
+    }
+    ctx.strokeStyle = trace[i]
+    ctx.lineWidth = 2.35
+    ctx.shadowBlur = 6
+    ctx.shadowColor = trace[i] + '50'
+    ctx.stroke()
+    ctx.shadowBlur = 0
+  })
+  if (hover != null && hover >= x0 && hover <= w - 22) {
+    const t = (duration * (hover - x0)) / W
+    stroke(hover, y0, hover, y0 + H, '#d7e7ff99')
+    const tip = $('tooltip')
+    tip.style.display = 'block'
+    tip.style.top = '12px'
+    tip.style.left = Math.max(0, Math.min(w - 147, hover > 0.6 * w ? hover - 146 : hover + 11)) + 'px'
+    tip.innerHTML =
+      fmt(t, 's', 4) +
+      signals
+        .map((z, i) => {
+          if (!z) return ''
+          const v = sample(z, t)
+          ctx.fillStyle = trace[i]
+          ctx.beginPath()
+          ctx.arc(hover, mid - (v * H) / (2 * limit), 4, 0, Math.PI * 2)
+          ctx.fill()
+          return '<br><span style="color:' + trace[i] + '">CH' + (i + 1) + ' ' + fmt(v, 'V', 4) + '</span>'
+        })
+        .join('')
+  }
+}
+wave.onpointermove = (e) => {
+  hover = e.clientX - wave.getBoundingClientRect().left
+  plot()
+}
+wave.onpointerleave = () => {
+  hover = null
+  plot()
+}
+$('time').onchange = plot
+$('enlarge').onclick = () => document.querySelector('.scope').classList.toggle('big')
+$('run').onclick = () => {
+  running = !running
+  update(false, false)
+}
+function update(keepFields = false, changed = true) {
+  if (running) {
+    dirty = false
+    err = ''
+    try {
+      result = EL.solve(d)
+    } catch (ex) {
+      result = null
+      err = words[ex.message] ? ex.message : 'file'
+    }
+  } else if (changed) {
+    dirty = true
+    result = null
+    err = ''
+  }
+  const live = $('live')
+  live.className = 'live' + (!running ? ' off' : err ? ' error' : '')
+  live.textContent = txt(!running ? 'off' : err ? 'bad' : 'on')
+  $('run').innerHTML = icon(running ? 'pause' : 'play') + txt(running ? 'pause' : 'run')
+  $('run').title = txt(running ? 'pause' : 'run') + ' · ' + txt('ideal')
+  $('run').setAttribute('aria-label', $('run').title)
+  $('status').textContent = dirty ? txt('waiting') : err ? txt(err) : ''
+  const model = EL.example(d.key)
+  const isOriginal =
+    d.parts.length === model.parts.length &&
+    model.parts.every((p) => part(p.id)?.type === p.type) &&
+    JSON.stringify(d.wires) === JSON.stringify(model.wires)
+  const key = isOriginal ? d.key : 'blank'
+  $('title').textContent = txt(key)
+  const presetCircuit = ['lp', 'hp', 'rlc'].includes(key)
+  let target = presetCircuit
+    ? 1 /
+      (2 *
+        Math.PI *
+        (key === 'rlc'
+          ? Math.sqrt(part('L1').value * part('C1').value)
+          : part('R1').value * part('C1').value))
+    : null
+  const targetLabel = key === 'rlc' ? (en ? 'Resonance' : '谐振频率') : en ? 'Cutoff' : '截止频率'
+  const available = target && target >= limits.f[0] && target <= limits.f[1]
+  $('guide').innerHTML =
+    '<h3>' +
+    icon('idea') +
+    txt('guide') +
+    '</h3>' +
+    txt(key + 'Tip') +
+    (target
+      ? '<button id="targetFreq" ' +
+        (available ? '' : 'disabled') +
+        ' title="' +
+        (en ? 'Set source frequency' : '点击将电源调至此频率') +
+        '">' +
+        targetLabel +
+        ' ' +
+        fmt(target, 'Hz', 4) +
+        '<span>↗</span></button>'
+      : '')
+  if (available)
+    $('targetFreq').onclick = () => {
+      remember()
+      part('V1').f = target
+      selected = 'V1'
+      line = -1
+      cancel()
+      running = true
+      update()
+    }
+  $('undo').disabled = !undo.length
+  $('redo').disabled = !redo.length
+  draw()
+  if (!keepFields) properties()
+  else readout()
+  meter()
+  plot()
+  persist()
+}
+labels()
+autoFit()
+update()
+new ResizeObserver(() => {
+  draw()
+  plot()
+}).observe($('surface'))
+new ResizeObserver(plot).observe($('plot'))

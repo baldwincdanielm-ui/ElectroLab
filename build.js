@@ -1,0 +1,11 @@
+const fs = require('node:fs'),
+  path = require('node:path')
+const read = (f) => fs.readFileSync(path.join(__dirname, 'src', f), 'utf8')
+let s = read('index.html')
+for (let [key, file] of [
+  ['STYLE', 'app.css'],
+  ['SOLVER', 'solver.js'],
+  ['APP', 'app.js'],
+])
+  s = s.replace('/*' + key + '*/', () => read(file))
+fs.writeFileSync(path.join(__dirname, 'ElectroLab.html'), s)

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ElectroLab · 电路实验室</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header>
+<div class="brand"><svg viewBox="0 0 38 38"><rect width="38" height="38" rx="11" fill="#205bfe"/><path d="M5 20h7l4-11 6 20 4-11h7" stroke="white" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>ElectroLab</div>
+<div class="nav left"><button id="cases" data-icon="book" data-t="cases"></button><button id="fresh" data-icon="plus" data-t="fresh"></button></div>
+<div class="nav right"><button id="load" data-icon="folder" data-t="open"></button><input type="file" hidden id="file" accept=".json"><button id="save" data-icon="save" data-t="save"></button><button id="lang">EN</button><button id="run" class="primary"></button></div>
+</header>
+<main>
+<aside class="panel library">
+<h2><i data-i="grid"></i><span data-t="parts"></span></h2>
+<div id="tiles"></div>
+<div class="spacer"></div>
+<div class="hint" id="guide"></div>
+<button id="help" data-icon="help" data-t="help"></button>
+</aside>
+<section class="panel board">
+<div class="toolbar"><h2 id="title"></h2><span class="live" id="live"></span><div class="spacer"></div><button id="undo" data-icon="undo" data-tip="undo"></button><button id="redo" data-icon="redo" data-tip="redo"></button><span class="bar"></span><button id="reset" data-icon="reset" data-tip="reset"></button></div>
+<div class="surface" id="surface">
+<svg id="board" xmlns="http://www.w3.org/2000/svg" aria-label="Circuit editor"></svg>
+<div id="mode"></div><div id="status"></div>
+<div class="tools"><button id="pointer" data-icon="pointer" data-tip="pointer"></button><button id="wire" data-icon="wire" data-tip="wire"></button></div>
+<div class="zoom"><button id="smaller" data-icon="minus" data-tip="out"></button><span id="pct"></span><button id="bigger" data-icon="plus" data-tip="in"></button><span class="bar"></span><button id="fit" data-icon="fit" data-tip="fit"></button></div>
+</div>
+</section>
+<section class="panel property"><h2><i data-i="sliders"></i><span data-t="properties"></span></h2><div id="fields"></div></section>
+<section class="panel scope">
+<div class="scopeNav"><h2><i data-i="pulse"></i><span data-t="scope"></span></h2>
+<button class="channel one" id="ch1"></button><button class="channel two" id="ch2"></button><div class="spacer"></div>
+<select aria-label="Time base" id="time"></select><button id="enlarge" data-icon="expand" data-tip="large"></button></div>
+<div id="plot"><canvas id="wave"></canvas><div id="tooltip"></div></div>
+</section>
+<section class="panel measure"><h2><i data-i="meter"></i><span data-t="measure"></span></h2><div id="meter"></div></section>
+</main>
+<dialog id="dialog"><div id="dialogBody"></div></dialog>
+<div id="toast" role="status"></div>
+<script>/*SOLVER*/</script>
+<script>/*APP*/</script>
+</body></html>
