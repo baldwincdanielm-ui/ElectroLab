@@ -1,6 +1,9 @@
 {
   "name": "electrolab-offline",
-  "version": "0.1.0",
+  "version": "0.2.0",
+  "license": "MIT",
+  "homepage": "https://baldwincdanielm-ui.github.io/ElectroLab/",
+  "bugs": "https://github.com/baldwincdanielm-ui/ElectroLab/issues",
   "private": true,
   "description": "Offline interactive DC and AC circuit laboratory",
   "scripts": {

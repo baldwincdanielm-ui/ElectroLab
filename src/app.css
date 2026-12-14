@@ -912,6 +912,36 @@ dialog .option {
 #targetFreq:hover {
   background: #cddfff;
 }
+.shareBox {
+  display: flex;
+  gap: 8px;
+}
+.shareBox input {
+  flex: 1;
+  min-width: 0;
+  background: #f6f9ff;
+  border: 1px solid var(--border);
+  padding: 9px;
+  border-radius: 7px;
+  font: 13px var(--mono);
+}
+.feedback {
+  display: inline-block;
+  color: #164ecd;
+  text-underline-offset: 3px;
+  margin-top: 4px;
+}
+@media (max-width: 1060px) {
+  #share { font-size: 0; gap: 0; }
+  header { gap: 8px; padding-inline: 10px; }
+  .nav { gap: 2px; }
+}
+@media (max-width: 410px) {
+  header { gap: 2px; padding-inline: 5px; }
+  .nav { gap: 0; }
+  .brand { font-size: 0; gap: 0; }
+  #lang { margin-inline: 1px; }
+}
 #targetFreq span {
   font-size: 14px;
   line-height: 1;

@@ -1,15 +1,19 @@
 <!doctype html>
+<!--LICENSE-->
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ElectroLab · 电路实验室</title>
+<meta name="description" content="在浏览器中搭建电路，比较输入和输出波形。ElectroLab is a bilingual DC and AC circuit simulator with a dual-channel oscilloscope.">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 38 38'%3E%3Crect width='38' height='38' rx='11' fill='%23205bfe'/%3E%3Cpath d='M5 20h7l4-11 6 20 4-11h7' stroke='white' stroke-width='3' fill='none'/%3E%3C/svg%3E">
 <style>/*STYLE*/</style>
 </head>
 <body>
 <header>
 <div class="brand"><svg viewBox="0 0 38 38"><rect width="38" height="38" rx="11" fill="#205bfe"/><path d="M5 20h7l4-11 6 20 4-11h7" stroke="white" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>ElectroLab</div>
-<div class="nav left"><button id="cases" data-icon="book" data-t="cases"></button><button id="fresh" data-icon="plus" data-t="fresh"></button></div>
+<div class="nav left"><button id="cases" data-icon="book" data-t="cases"></button><button id="fresh" data-icon="plus" data-t="fresh"></button><button id="share" data-icon="share" data-t="share"></button></div>
 <div class="nav right"><button id="load" data-icon="folder" data-t="open"></button><input type="file" hidden id="file" accept=".json"><button id="save" data-icon="save" data-t="save"></button><button id="lang">EN</button><button id="run" class="primary"></button></div>
 </header>
 <main>

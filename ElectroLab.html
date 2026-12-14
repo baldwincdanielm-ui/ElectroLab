@@ -1,9 +1,35 @@
 <!doctype html>
+<!--
+MIT License
+
+Copyright (c) 2026 baldwincdanielm-ui
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ElectroLab · 电路实验室</title>
+<meta name="description" content="在浏览器中搭建电路，比较输入和输出波形。ElectroLab is a bilingual DC and AC circuit simulator with a dual-channel oscilloscope.">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 38 38'%3E%3Crect width='38' height='38' rx='11' fill='%23205bfe'/%3E%3Cpath d='M5 20h7l4-11 6 20 4-11h7' stroke='white' stroke-width='3' fill='none'/%3E%3C/svg%3E">
 <style>* {
   box-sizing: border-box;
 }
@@ -918,6 +944,36 @@ dialog .option {
 #targetFreq:hover {
   background: #cddfff;
 }
+.shareBox {
+  display: flex;
+  gap: 8px;
+}
+.shareBox input {
+  flex: 1;
+  min-width: 0;
+  background: #f6f9ff;
+  border: 1px solid var(--border);
+  padding: 9px;
+  border-radius: 7px;
+  font: 13px var(--mono);
+}
+.feedback {
+  display: inline-block;
+  color: #164ecd;
+  text-underline-offset: 3px;
+  margin-top: 4px;
+}
+@media (max-width: 1060px) {
+  #share { font-size: 0; gap: 0; }
+  header { gap: 8px; padding-inline: 10px; }
+  .nav { gap: 2px; }
+}
+@media (max-width: 410px) {
+  header { gap: 2px; padding-inline: 5px; }
+  .nav { gap: 0; }
+  .brand { font-size: 0; gap: 0; }
+  #lang { margin-inline: 1px; }
+}
 #targetFreq span {
   font-size: 14px;
   line-height: 1;
@@ -1085,7 +1141,7 @@ input[type='range']::-webkit-slider-thumb {
 <body>
 <header>
 <div class="brand"><svg viewBox="0 0 38 38"><rect width="38" height="38" rx="11" fill="#205bfe"/><path d="M5 20h7l4-11 6 20 4-11h7" stroke="white" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>ElectroLab</div>
-<div class="nav left"><button id="cases" data-icon="book" data-t="cases"></button><button id="fresh" data-icon="plus" data-t="fresh"></button></div>
+<div class="nav left"><button id="cases" data-icon="book" data-t="cases"></button><button id="fresh" data-icon="plus" data-t="fresh"></button><button id="share" data-icon="share" data-t="share"></button></div>
 <div class="nav right"><button id="load" data-icon="folder" data-t="open"></button><input type="file" hidden id="file" accept=".json"><button id="save" data-icon="save" data-t="save"></button><button id="lang">EN</button><button id="run" class="primary"></button></div>
 </header>
 <main>
@@ -1313,6 +1369,7 @@ if (typeof module !== 'undefined') module.exports = EL
 const $ = (id) => document.getElementById(id),
   { mag, phase, source, pins, unit, limits } = EL
 const paths = {
+  share: 'M9 12H15 M10 6H8A6 6 0 0 0 8 18H10 M14 6H16A6 6 0 0 1 16 18H14',
   book: 'M3 5Q8 3 12 6Q17 3 21 5V20Q16 18 12 21Q7 18 3 20Z M12 6V21',
   plus: 'M5 12H19M12 5V19',
   minus: 'M5 12H19',
@@ -1346,6 +1403,15 @@ const icon = (k) =>
   paths[k] +
   '"/></svg>'
 const words = {
+  share: '分享电路|Share circuit',
+  linkNote: '链接包含元件参数、接线和探头位置。拿到链接的人可以查看和修改自己的副本。|Anyone with this link can view the components, wiring and probes, and edit their own copy.',
+  copy: '复制链接|Copy link',
+  copied: '已复制|Copied',
+  manual: '请手动复制选中的链接|Copy the selected URL manually',
+  longLink: '电路较大，部分应用可能截断链接。建议同时保存 JSON 文件。|This long link may be truncated. Save a JSON copy as well.',
+  preview: '已打开分享副本。修改后请保存文件，原有电路会保留。|Shared copy. Save edits to a file. Your previous circuit is preserved.',
+  invalidLink: '链接无效或不完整，已保留原电路。|Invalid or incomplete link. Your previous circuit is unchanged.',
+  feedback: '在 GitHub 反馈问题或建议|Give feedback on GitHub',
   cases: '实验案例|Examples',
   fresh: '新建电路|New circuit',
   save: '保存|Save',
@@ -1515,6 +1581,7 @@ function toast(t) {
   toastTimer = setTimeout(() => ($('toast').textContent = ''), 2300)
 }
 function persist() {
+  if (sharedView) return
   try {
     localStorage.setItem(storage, JSON.stringify({ circuit: d, origin, en, selected }))
   } catch {}
@@ -1726,8 +1793,64 @@ $('cases').onclick = () => {
 $('dialog').onclick = (e) => {
   if (e.target === $('dialog')) e.target.close()
 }
+const site = 'https://baldwincdanielm-ui.github.io/ElectroLab/'
+const repo = 'https://github.com/baldwincdanielm-ui/ElectroLab'
+const feedbackLink = () =>
+  '<a class="feedback" target="_blank" rel="noopener noreferrer" href="' +
+  repo + '/issues/new/choose">' + txt('feedback') + ' ↗</a>'
 $('help').onclick = () =>
-  showDialog('help', [1, 2, 3, 4, 5].map((i) => '<p>' + txt('guide' + i) + '</p>').join(''))
+  showDialog('help', [1, 2, 3, 4, 5].map((i) => '<p>' + txt(sharedView && i === 5 ? 'preview' : 'guide' + i) + '</p>').join('') + feedbackLink())
+
+// Fragment-only snapshot. The circuit schema uses ASCII IDs and numeric values.
+let sharedView = false
+function circuitLink() {
+  const snapshot = clean(d)
+  const base64 = btoa(JSON.stringify(snapshot))
+  return site + '#v1=' + base64.replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')
+}
+function openSnapshot() {
+  const hash = location.hash
+  if (!hash.startsWith('#v1=') && !hash.startsWith('#lab=')) return
+  try {
+    let copy
+    if (hash.startsWith('#lab=')) {
+      const key = hash.slice(5)
+      if (!['lp','hp','rlc','dc','switch'].includes(key)) throw Error('invalidLink')
+      copy = EL.example(key)
+    } else {
+      if (hash.length > 24000 || !/^#v1=[A-Za-z0-9_-]+$/.test(hash)) throw Error('invalidLink')
+      const data = atob(hash.slice(4).replaceAll('-', '+').replaceAll('_', '/'))
+      copy = clean(JSON.parse(data))
+    }
+    sharedView = true
+    running = true
+    replace(copy)
+    toast(txt('preview'))
+  } catch {
+    toast(txt('invalidLink'))
+  }
+}
+$('share').onclick = () => {
+  const url = circuitLink()
+  showDialog('share', '<p>' + txt('linkNote') + '</p>' +
+    '<div class="shareBox"><input id="shareUrl" readonly aria-label="' + txt('share') +
+    '"><button class="primary" id="copyLink">' + txt('copy') + '</button></div>' +
+    '<p role="status" id="copyStatus">' + (url.length > 2000 ? txt('longLink') : '') + '</p>' + feedbackLink())
+  const input = $('shareUrl')
+  input.value = url
+  input.onclick = () => input.select()
+  $('copyLink').onclick = async () => {
+    const button = $('copyLink'), status = $('copyStatus')
+    try {
+      await navigator.clipboard.writeText(url)
+      button.textContent = txt('copied')
+    } catch {
+      input.focus()
+      input.select()
+      status.textContent = txt('manual')
+    }
+  }
+}
 $('fresh').onclick = () => replace(EL.example('blank'))
 $('reset').onclick = () => replace(structuredClone(origin), true)
 $('undo').onclick = () => changeHistory(undo, redo)
@@ -2638,6 +2761,8 @@ function update(keepFields = false, changed = true) {
 labels()
 autoFit()
 update()
+openSnapshot()
+window.addEventListener('hashchange', openSnapshot)
 new ResizeObserver(() => {
   draw()
   plot()

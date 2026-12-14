@@ -1,17 +1,31 @@
 # ElectroLab · 电路实验室
 
-版本 0.1.0 · 中文 / English · 单文件离线运行
+[**在线做实验**](https://baldwincdanielm-ui.github.io/ElectroLab/) · [下载离线版](https://github.com/baldwincdanielm-ui/ElectroLab/raw/refs/heads/main/ElectroLab.html) · [反馈问题](https://github.com/baldwincdanielm-ui/ElectroLab/issues/new/choose) · [English](#english-quick-start)
 
-双击 **ElectroLab.html**，使用新版 Edge 或 Chrome 打开。无需登录、安装或联网。右上角 EN 可切换英文。推荐在电脑上操作。
+搭一个电路，改变元件参数，用双通道示波器比较输入与输出。ElectroLab 支持直流和单频正弦稳态分析，适合在课堂上演示，也可以把同一份电路分享给同学。
+
+**v0.2.0** · 中文 / English · [MIT](LICENSE)
+
+在线版无需登录。离线使用请下载并双击 **ElectroLab.html**，用新版 Edge 或 Chrome 打开。右上角 EN 可切换英文。
 
 ![ElectroLab 低通滤波器实验](preview.png)
 
 ## 第一次实验
 
+直接进入 [低通滤波](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=lp) · [高通滤波](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=hp) · [串联谐振](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=rlc) · [直流分压](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=dc) · [开关分压](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=switch)
+
 1. 选择「实验案例 → RC 低通滤波器」。初始电源是峰值 5 V、频率 1 kHz 的正弦电压源，电阻 1 kΩ，电容 100 nF。
 2. CH1 蓝线表示输入，CH2 橙线表示输出。鼠标移到波形上可查看指定时刻的电压。输出峰值约 4.234 V，电容两端有效值约 2.99 V。
 3. 点击桌面布局左下的「截止频率」。电源会调到 1/(2πRC) ≈ 1.592 kHz，此时输出峰值约 3.536 V，增益约 −3.01 dB，相位差约 −45°。紧凑布局可选中 V1 手动输入 1.592 kHz。
 4. 选中 C1，试试 10 nF 和 1 µF，比较同一频率下输出幅值的变化。点击画布工具栏的重置按钮回到该案例的初始状态。
+
+## 分享与反馈
+
+点「分享电路 → 复制链接」，请同学试着把输出峰值从 4.234 V 调到约 3.536 V，再比较各自的做法。链接记录当时的元件、参数、接线和探头位置。之后的修改需要重新生成链接。
+
+电路编码在网址的 `#` 之后，生成链接时不会将电路上传到服务器。任何拿到完整链接的人都能读到这份电路。通过分享链接或上方实验直达链接打开的是临时副本，不覆盖原有进度，离开前请保存 JSON。很长的电路可以直接交换 JSON 文件。
+
+[提交试用反馈或报告错误](https://github.com/baldwincdanielm-ui/ElectroLab/issues/new/choose)。可以写下尝试的实验、卡住的步骤、预期和实际读数。GitHub Issues 公开可见，请勿附上学号、姓名或未获授权的资料。
 
 ## 操作
 
@@ -34,7 +48,7 @@
 
 ## 开发
 
-运行浏览器版无需 Node.js。修改 src 后用 Node.js 22 或更新版本重建，生成文件会覆盖同目录的 ElectroLab.html。
+运行浏览器版无需 Node.js。修改 src 后用 Node.js 22 或更新版本重建。构建脚本将 MIT 许可文本嵌入单文件，同时生成内容相同的离线版 ElectroLab.html 和 GitHub Pages 入口 docs/index.html。发布时请一起提交这两个文件。
 
 ```sh
 node build.js
@@ -56,4 +70,6 @@ npm run test:browser
 
 ## English quick start
 
-Open **ElectroLab.html** locally and click EN. Pick an example or drag parts onto the board. Click two terminals to connect them. Include one voltage source and a ground. Choose CH1 or CH2, then click a terminal or wire to measure voltage relative to ground. The scope uses DC or sinusoidal steady state, with AC source values specified as peaks. Save exports a portable circuit JSON file.
+[Launch ElectroLab](https://baldwincdanielm-ui.github.io/ElectroLab/) or open **ElectroLab.html** locally and click EN. Pick an example or drag parts onto the board. Click two terminals to connect them. Include one voltage source and a ground. Choose CH1 or CH2, then click a terminal or wire to measure voltage relative to ground. The scope uses DC or sinusoidal steady state, with AC source values specified as peaks.
+
+Choose **Share circuit** to copy a link with your wiring, values and probe locations. Anyone with the link can read that snapshot. Shared circuits open as temporary copies. Use **Save** to keep edits in a portable JSON file. [Report an issue or suggest an improvement](https://github.com/baldwincdanielm-ui/ElectroLab/issues/new/choose).

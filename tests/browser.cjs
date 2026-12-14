@@ -30,7 +30,8 @@ const { chromium } = require('playwright-core')
       [x, y],
     )
   try {
-    await p.goto(pathToFileURL(path.resolve(__dirname, '../ElectroLab.html')).href)
+    const url = pathToFileURL(path.resolve(__dirname, '../ElectroLab.html')).href
+    await p.goto(url)
     await check('4.234')
     await click('#targetFreq')
     await check('-3.01 dB')
@@ -115,16 +116,44 @@ const { chromium } = require('playwright-core')
     assert.equal(await p.locator('[data-id=L1]').count(), 1)
     await click('#undo')
     await check('3 V')
+    await click('#share')
+    const snapshot = new URL(await p.inputValue('#shareUrl'))
+    assert.equal(snapshot.origin, 'https://baldwincdanielm-ui.github.io')
+    assert.equal(snapshot.pathname, '/ElectroLab/')
+    assert.match(snapshot.hash, /^#v1=[A-Za-z0-9_-]+$/)
+    assert.equal(await p.getAttribute('.feedback', 'href'), 'https://github.com/baldwincdanielm-ui/ElectroLab/issues/new/choose')
+    await click('#close')
+    await choose('lp')
+    await p.goto(url + snapshot.hash)
+    await p.waitForFunction(() => document.querySelector('#meter').innerText.includes('3 V'))
+    await check('3 V')
+    await p.reload()
+    await check('3 V')
+    await p.goto(url + '#lab=dc')
+    await p.waitForFunction(() => document.querySelector('#meter').innerText.includes('6 V'))
+    await p.goto(url + '#v1=invalid')
+    await p.waitForFunction(() => document.querySelector('#toast').innerText.includes('无效'))
+    await check('6 V')
+    await p.goto(url)
+    await p.reload()
+    await check('4.234')
     await p.setInputFiles('#file', {
       name: 'bad.json',
       mimeType: 'application/json',
       buffer: Buffer.from('{"parts":[]}'),
     })
     await p.waitForFunction(() => document.querySelector('#toast').textContent.length > 0)
-    await check('3 V')
+    await check('4.234')
+    for (const width of [320, 390, 768, 960, 1024, 1280, 1440]) {
+      await p.setViewportSize({ width, height: 800 })
+      for (let i=0; i<2; i++) {
+        await click('#lang')
+        assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'overflow at ' + width)
+      }
+    }
     assert.deepEqual(errors, [])
     console.log(
-      'PASS: examples, editing, probes, pause, language, file I/O, reload, custom wiring, drag and drop, invalid input',
+      'PASS: examples, editing, probes, pause, language, file I/O, custom wiring, drag and drop, snapshot links, storage isolation, invalid input and responsive layout',
     )
   } catch (e) {
     console.error(errors)

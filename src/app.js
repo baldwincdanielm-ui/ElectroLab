@@ -2,6 +2,7 @@
 const $ = (id) => document.getElementById(id),
   { mag, phase, source, pins, unit, limits } = EL
 const paths = {
+  share: 'M9 12H15 M10 6H8A6 6 0 0 0 8 18H10 M14 6H16A6 6 0 0 1 16 18H14',
   book: 'M3 5Q8 3 12 6Q17 3 21 5V20Q16 18 12 21Q7 18 3 20Z M12 6V21',
   plus: 'M5 12H19M12 5V19',
   minus: 'M5 12H19',
@@ -35,6 +36,15 @@ const icon = (k) =>
   paths[k] +
   '"/></svg>'
 const words = {
+  share: '分享电路|Share circuit',
+  linkNote: '链接包含元件参数、接线和探头位置。拿到链接的人可以查看和修改自己的副本。|Anyone with this link can view the components, wiring and probes, and edit their own copy.',
+  copy: '复制链接|Copy link',
+  copied: '已复制|Copied',
+  manual: '请手动复制选中的链接|Copy the selected URL manually',
+  longLink: '电路较大，部分应用可能截断链接。建议同时保存 JSON 文件。|This long link may be truncated. Save a JSON copy as well.',
+  preview: '已打开分享副本。修改后请保存文件，原有电路会保留。|Shared copy. Save edits to a file. Your previous circuit is preserved.',
+  invalidLink: '链接无效或不完整，已保留原电路。|Invalid or incomplete link. Your previous circuit is unchanged.',
+  feedback: '在 GitHub 反馈问题或建议|Give feedback on GitHub',
   cases: '实验案例|Examples',
   fresh: '新建电路|New circuit',
   save: '保存|Save',
@@ -204,6 +214,7 @@ function toast(t) {
   toastTimer = setTimeout(() => ($('toast').textContent = ''), 2300)
 }
 function persist() {
+  if (sharedView) return
   try {
     localStorage.setItem(storage, JSON.stringify({ circuit: d, origin, en, selected }))
   } catch {}
@@ -415,8 +426,64 @@ $('cases').onclick = () => {
 $('dialog').onclick = (e) => {
   if (e.target === $('dialog')) e.target.close()
 }
+const site = 'https://baldwincdanielm-ui.github.io/ElectroLab/'
+const repo = 'https://github.com/baldwincdanielm-ui/ElectroLab'
+const feedbackLink = () =>
+  '<a class="feedback" target="_blank" rel="noopener noreferrer" href="' +
+  repo + '/issues/new/choose">' + txt('feedback') + ' ↗</a>'
 $('help').onclick = () =>
-  showDialog('help', [1, 2, 3, 4, 5].map((i) => '<p>' + txt('guide' + i) + '</p>').join(''))
+  showDialog('help', [1, 2, 3, 4, 5].map((i) => '<p>' + txt(sharedView && i === 5 ? 'preview' : 'guide' + i) + '</p>').join('') + feedbackLink())
+
+// Fragment-only snapshot. The circuit schema uses ASCII IDs and numeric values.
+let sharedView = false
+function circuitLink() {
+  const snapshot = clean(d)
+  const base64 = btoa(JSON.stringify(snapshot))
+  return site + '#v1=' + base64.replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')
+}
+function openSnapshot() {
+  const hash = location.hash
+  if (!hash.startsWith('#v1=') && !hash.startsWith('#lab=')) return
+  try {
+    let copy
+    if (hash.startsWith('#lab=')) {
+      const key = hash.slice(5)
+      if (!['lp','hp','rlc','dc','switch'].includes(key)) throw Error('invalidLink')
+      copy = EL.example(key)
+    } else {
+      if (hash.length > 24000 || !/^#v1=[A-Za-z0-9_-]+$/.test(hash)) throw Error('invalidLink')
+      const data = atob(hash.slice(4).replaceAll('-', '+').replaceAll('_', '/'))
+      copy = clean(JSON.parse(data))
+    }
+    sharedView = true
+    running = true
+    replace(copy)
+    toast(txt('preview'))
+  } catch {
+    toast(txt('invalidLink'))
+  }
+}
+$('share').onclick = () => {
+  const url = circuitLink()
+  showDialog('share', '<p>' + txt('linkNote') + '</p>' +
+    '<div class="shareBox"><input id="shareUrl" readonly aria-label="' + txt('share') +
+    '"><button class="primary" id="copyLink">' + txt('copy') + '</button></div>' +
+    '<p role="status" id="copyStatus">' + (url.length > 2000 ? txt('longLink') : '') + '</p>' + feedbackLink())
+  const input = $('shareUrl')
+  input.value = url
+  input.onclick = () => input.select()
+  $('copyLink').onclick = async () => {
+    const button = $('copyLink'), status = $('copyStatus')
+    try {
+      await navigator.clipboard.writeText(url)
+      button.textContent = txt('copied')
+    } catch {
+      input.focus()
+      input.select()
+      status.textContent = txt('manual')
+    }
+  }
+}
 $('fresh').onclick = () => replace(EL.example('blank'))
 $('reset').onclick = () => replace(structuredClone(origin), true)
 $('undo').onclick = () => changeHistory(undo, redo)
@@ -1327,6 +1394,8 @@ function update(keepFields = false, changed = true) {
 labels()
 autoFit()
 update()
+openSnapshot()
+window.addEventListener('hashchange', openSnapshot)
 new ResizeObserver(() => {
   draw()
   plot()

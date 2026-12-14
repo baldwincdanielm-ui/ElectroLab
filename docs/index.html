@@ -1,0 +1,2772 @@
+<!doctype html>
+<!--
+MIT License
+
+Copyright (c) 2026 baldwincdanielm-ui
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ElectroLab · 电路实验室</title>
+<meta name="description" content="在浏览器中搭建电路，比较输入和输出波形。ElectroLab is a bilingual DC and AC circuit simulator with a dual-channel oscilloscope.">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 38 38'%3E%3Crect width='38' height='38' rx='11' fill='%23205bfe'/%3E%3Cpath d='M5 20h7l4-11 6 20 4-11h7' stroke='white' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+<style>* {
+  box-sizing: border-box;
+}
+:root {
+  --ink: #192639;
+  --muted: #64758b;
+  --blue: #1e5cfa;
+  --border: #dce3ee;
+  --sky: #eaf1ff;
+  --gap: 16px;
+  --edge: 20px;
+  --mono: 'Cascadia Mono', Consolas, monospace;
+}
+body {
+  margin: 0;
+  color: var(--ink);
+  background: #f1f4f9;
+  font:
+    14px 'Segoe UI',
+    'Microsoft YaHei UI',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+h2,
+h3,
+p {
+  margin: 0;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button,
+select {
+  cursor: pointer;
+}
+button,
+i,
+.nav,
+.brand,
+header,
+h2,
+.toolbar,
+.tools,
+.zoom,
+.scopeNav,
+.row,
+.propHead,
+.presets,
+.ops,
+.label,
+.live,
+.channel,
+.pill {
+  display: flex;
+  align-items: center;
+}
+button {
+  border: 0;
+  background: none;
+  justify-content: center;
+  border-radius: 7px;
+  gap: 7px;
+  min-height: 32px;
+  padding: 6px 10px;
+  white-space: nowrap;
+  transition:
+    background 0.14s,
+    color 0.14s;
+}
+button:hover {
+  background: #eef2f9;
+  color: var(--blue);
+}
+button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid #81a8ff;
+  outline-offset: 1px;
+}
+button.primary {
+  background: var(--blue);
+  color: white;
+  box-shadow: 0 2px 4px #1e5cfa25;
+}
+button.primary:hover {
+  background: #104bd8;
+}
+svg {
+  display: block;
+}
+button svg,
+i svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+header {
+  height: 68px;
+  background: white;
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  gap: 24px;
+}
+.brand {
+  gap: 10px;
+  color: #14243c;
+  font-size: 23px;
+  letter-spacing: -0.9px;
+  font-weight: 720;
+}
+.brand svg {
+  width: 36px;
+  height: 36px;
+}
+.nav {
+  gap: 8px;
+  font-weight: 500;
+  color: #34465e;
+}
+.left {
+  border-left: 1px solid var(--border);
+  padding-left: 16px;
+}
+.right {
+  margin-left: auto;
+}
+#lang {
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  margin: 0 8px;
+}
+#run {
+  min-width: 115px;
+  height: 38px;
+  font-weight: 600;
+  padding: 0 16px;
+}
+main {
+  display: grid;
+  height: calc(100dvh - 68px);
+  min-height: 700px;
+  max-width: 2048px;
+  margin: auto;
+  grid-template-columns: clamp(193px, 15vw, 244px) minmax(0, 1fr) clamp(260px, 20vw, 318px);
+  grid-template-rows: minmax(395px, 1.58fr) minmax(250px, 1fr);
+  grid-template-areas: 'lib board prop' 'lib scope meter';
+  gap: var(--gap);
+  padding: var(--edge);
+}
+.panel {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 2px 4px #20335c04;
+  min-width: 0;
+}
+.library {
+  grid-area: lib;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+}
+.board {
+  grid-area: board;
+  display: flex;
+  flex-direction: column;
+}
+.property {
+  grid-area: prop;
+  overflow: auto;
+}
+.measure {
+  grid-area: meter;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+}
+h2 {
+  font-size: 16px;
+  font-weight: 650;
+  gap: 9px;
+  line-height: 1.3;
+}
+h2 i {
+  color: #455d7b;
+}
+.panel > h2,
+.toolbar {
+  min-height: 55px;
+  padding: 0 18px;
+  border-bottom: 1px solid #e6ebf2;
+}
+.spacer {
+  flex: 1;
+}
+#tiles {
+  padding: 0 14px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+.group {
+  grid-column: span 2;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  margin: 15px 0 1px 2px;
+}
+.tile {
+  flex-direction: column;
+  border: 1px solid #e1e7f0;
+  gap: 5px;
+  min-width: 0;
+  height: clamp(69px, 8.4vh, 98px);
+  font-size: 13px;
+  position: relative;
+  color: #304259;
+  background: #fcfdff;
+  touch-action: manipulation;
+  cursor: grab;
+  border-radius: 9px;
+}
+.tile svg {
+  height: 32px;
+  width: 60px;
+}
+.tile:hover,
+.tile.active {
+  border-color: #83a8ff;
+  background: #f0f5ff;
+  color: var(--blue);
+}
+.hint {
+  margin: 16px 14px 12px;
+  padding: 14px;
+  border-radius: 10px;
+  background: #eef4ff;
+  color: #334e79;
+  font-size: 12px;
+  line-height: 1.75;
+}
+.hint h3 {
+  font-size: 13px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 6px;
+  color: #255bd4;
+}
+.hint svg {
+  width: 16px;
+  height: 16px;
+}
+.hint b {
+  font: 600 13px var(--mono);
+  display: block;
+  margin-top: 6px;
+}
+#help {
+  margin: 0 14px 12px;
+  color: #5f7289;
+  font-size: 13px;
+}
+.toolbar {
+  gap: 4px;
+  padding-right: 11px;
+}
+#title {
+  font-size: 17px;
+}
+.live {
+  font-size: 12px;
+  gap: 6px;
+  margin-left: 10px;
+  color: #07836b;
+  background: #e5f8f1;
+  padding: 4px 9px;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+.live:before {
+  content: '';
+  border-radius: 50%;
+  height: 7px;
+  width: 7px;
+  background: currentColor;
+}
+.live.off {
+  background: #f0f3f8;
+  color: #6e7e93;
+}
+.live.error {
+  background: #fff2de;
+  color: #a75d0a;
+}
+.bar {
+  width: 1px;
+  height: 17px;
+  background: var(--border);
+  margin: 0 4px;
+}
+.toolbar button,
+.tools button,
+.zoom button {
+  padding: 6px;
+  color: #526681;
+  min-width: 32px;
+}
+.surface {
+  position: relative;
+  flex: 1;
+  background: #fbfcff;
+  overflow: hidden;
+}
+#board {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  touch-action: none;
+  user-select: none;
+}
+#board text {
+  font-family: 'Segoe UI', 'Microsoft YaHei UI', sans-serif;
+}
+#board [data-id] {
+  cursor: grab;
+}
+#board [data-pin],
+#board.drawing,
+#board.drawing * {
+  cursor: crosshair;
+}
+#board [data-line] {
+  cursor: pointer;
+}
+#board .pin:hover {
+  fill: #2b71ff;
+  stroke: #b6dbff;
+  stroke-width: 5;
+}
+.tools,
+.zoom {
+  position: absolute;
+  bottom: 14px;
+  gap: 2px;
+  padding: 3px;
+  background: white;
+  border: 1px solid var(--border);
+  box-shadow: 0 2px 6px #2940720b;
+  border-radius: 9px;
+}
+.tools {
+  left: 14px;
+}
+.zoom {
+  right: 14px;
+}
+.tools .active {
+  background: var(--sky);
+  color: var(--blue);
+}
+#pct {
+  font: 13px var(--mono);
+  width: 44px;
+  text-align: center;
+}
+#mode,
+#status {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 92%;
+  font-size: 12px;
+  border-radius: 7px;
+  padding: 7px 12px;
+  text-align: center;
+  pointer-events: none;
+  top: 9px;
+  background: #e9f1ff;
+  color: #205ad7;
+}
+#status {
+  top: auto;
+  bottom: 60px;
+  color: #8e4a0c;
+  background: #fff1da;
+}
+#mode:empty,
+#status:empty {
+  display: none;
+}
+#fields {
+  padding: 18px;
+}
+.propHead {
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.partIcon {
+  height: 46px;
+  width: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  color: var(--blue);
+  background: var(--sky);
+}
+.partIcon svg {
+  width: 44px;
+}
+.propHead strong {
+  font-size: 17px;
+  display: block;
+}
+.small {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.label {
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 13px;
+  color: #495c75;
+  margin: 14px 0 7px;
+}
+.control {
+  display: flex;
+  border: 1px solid #d5deeb;
+  border-radius: 7px;
+  height: 37px;
+}
+.control input {
+  padding: 0 11px;
+  width: 0;
+  flex: 1;
+  border: 0;
+  background: transparent;
+  font: 16px var(--mono);
+}
+.control select {
+  padding: 0 8px;
+  border: 0;
+  border-left: 1px solid var(--border);
+  background: #f7f9fc;
+  border-radius: 0 7px 7px 0;
+  min-width: 70px;
+  font-size: 13px;
+}
+input[type='range'] {
+  width: 100%;
+  height: 5px;
+  display: block;
+  margin: 18px 0;
+  accent-color: var(--blue);
+  cursor: pointer;
+}
+.presets,
+.ops {
+  gap: 6px;
+}
+.presets button {
+  flex: 1;
+  font-size: 12px;
+  border: 1px solid #e2e8f2;
+  min-height: 28px;
+  padding: 4px 2px;
+  background: #fbfcfe;
+  color: #465973;
+}
+.presets button.chosen,
+.presets button:hover {
+  background: #ecf3ff;
+  color: #1a5bf6;
+  border-color: #a6c4ff;
+}
+.ops {
+  padding-top: 16px;
+  margin-top: 20px;
+  border-top: 1px solid #e6ebf2;
+}
+.ops button {
+  font-size: 13px;
+  flex: 1;
+  padding: 5px;
+  border: 1px solid var(--border);
+  color: #495c74;
+}
+.ops button:last-child {
+  color: #c84449;
+}
+.readout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 18px;
+  background: #f5f8fc;
+  border-radius: 9px;
+  padding: 12px;
+}
+.readout b {
+  display: block;
+  font: 600 14px var(--mono);
+  margin-top: 5px;
+}
+.empty {
+  color: var(--muted);
+  line-height: 1.8;
+  padding: 12px 0;
+  font-size: 13px;
+}
+.scope {
+  grid-area: scope;
+  background: #111f35;
+  color: #fff;
+  border: 1px solid #192a44;
+  display: flex;
+  flex-direction: column;
+}
+.scopeNav {
+  gap: 10px;
+  padding: 0 17px;
+  min-height: 52px;
+}
+.scope h2 {
+  margin-right: 10px;
+}
+.scope i {
+  color: #a5bad6;
+}
+.channel {
+  font: 600 12px var(--mono);
+  padding: 5px 8px;
+  min-height: 27px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  gap: 6px;
+}
+.channel:before,
+.pill:before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.channel.one {
+  color: #55ccff;
+  background: #193955;
+}
+.channel.two {
+  color: #ffbf54;
+  background: #40352a;
+}
+.channel:hover,
+.channel.active {
+  border-color: currentColor;
+}
+.scope select {
+  background: #1b2d46;
+  border: 1px solid #334760;
+  color: #d9e6f7;
+  padding: 5px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.scopeNav > button:last-child {
+  color: #d2dff3;
+  padding: 5px;
+}
+.scopeNav > button:last-child:hover {
+  background: #2e425b;
+}
+#plot {
+  position: relative;
+  flex: 1;
+  min-height: 150px;
+}
+#wave {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+}
+#tooltip {
+  position: absolute;
+  font: 12px/1.6 var(--mono);
+  color: #fff;
+  background: #0b1426eb;
+  pointer-events: none;
+  padding: 7px 10px;
+  border-radius: 6px;
+  display: none;
+  white-space: nowrap;
+}
+.scope.big {
+  position: fixed;
+  inset: 5%;
+  z-index: 5;
+  box-shadow: 0 0 0 100vmax #0a1529a8;
+}
+#meter {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-evenly;
+  padding: 4px 18px 11px;
+  min-height: 179px;
+}
+.row {
+  justify-content: space-between;
+  font-size: 13px;
+  gap: 4px;
+  color: #54647b;
+  min-height: 28px;
+}
+.row strong {
+  font: 600 16px var(--mono);
+  color: #1b2d46;
+}
+.row .pill {
+  color: #147ace;
+  gap: 6px;
+}
+.pill.amber {
+  color: #b3650b;
+}
+.row.sep {
+  border-top: 1px solid #e5eaf1;
+  padding-top: 10px;
+  margin-top: 5px;
+}
+dialog {
+  border: 0;
+  border-radius: 17px;
+  box-shadow: 0 25px 80px #0c20402b;
+  padding: 24px;
+  width: min(560px, 94vw);
+  color: var(--ink);
+}
+dialog::backdrop {
+  background: #11234065;
+  backdrop-filter: blur(3px);
+}
+dialog h2 {
+  font-size: 18px;
+  margin-bottom: 14px;
+}
+dialog p {
+  font-size: 14px;
+  line-height: 1.85;
+  color: #52647c;
+  margin: 12px 0;
+}
+dialog .option {
+  width: 100%;
+  border: 1px solid var(--border);
+  margin: 8px 0;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 12px;
+  gap: 14px;
+  white-space: normal;
+}
+.option b {
+  display: block;
+  margin-bottom: 3px;
+}
+.option svg {
+  color: var(--blue);
+}
+#toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #172841;
+  color: white;
+  box-shadow: 0 5px 20px #13264822;
+  font-size: 13px;
+  max-width: 94%;
+  border-radius: 9px;
+  z-index: 8;
+}
+#toast:not(:empty) {
+  padding: 12px 18px;
+}
+@media (max-height: 825px), (max-width: 1180px) {
+  :root {
+    --edge: 12px;
+    --gap: 12px;
+  }
+  header {
+    height: 58px;
+    padding: 0 16px;
+  }
+  main {
+    height: calc(100dvh - 58px);
+    min-height: 650px;
+    grid-template-rows: minmax(372px, 1.6fr) minmax(232px, 1fr);
+  }
+  .panel > h2,
+  .toolbar {
+    min-height: 46px;
+  }
+  .scopeNav {
+    min-height: 45px;
+    gap: 6px;
+  }
+  .tile {
+    height: 66px;
+  }
+  .group {
+    margin-top: 10px;
+  }
+  .hint {
+    padding: 10px;
+    margin-top: 12px;
+  }
+  #fields {
+    padding: 14px 16px;
+  }
+  .propHead {
+    margin-bottom: 10px;
+  }
+  .ops {
+    margin-top: 14px;
+    padding-top: 12px;
+  }
+  .readout {
+    margin-top: 13px;
+    padding: 10px;
+  }
+}
+@media (max-width: 1050px) {
+  main {
+    grid-template-columns: 164px minmax(0, 1fr) 228px;
+  }
+  #tiles {
+    padding: 0 9px;
+    gap: 6px;
+  }
+  .nav {
+    gap: 2px;
+  }
+  .scopeNav {
+    padding: 0 10px;
+  }
+  .scope h2 {
+    font-size: 14px;
+    margin: 0;
+  }
+  .scope h2 i {
+    display: none;
+  }
+  .toolbar {
+    padding: 0 10px;
+  }
+  #title {
+    font-size: 15px;
+  }
+  .live {
+    font-size: 11px;
+    margin-left: 4px;
+  }
+}
+@media (max-width: 930px) {
+  main {
+    grid-template-columns: minmax(0, 1fr) 239px;
+    grid-template-areas: 'lib lib' 'board prop' 'scope meter';
+    grid-template-rows: auto minmax(380px, 49vh) minmax(255px, 32vh);
+    height: auto;
+  }
+  .library {
+    flex-direction: row;
+    align-items: center;
+  }
+  .library > h2,
+  .group,
+  .hint,
+  .library .spacer {
+    display: none;
+  }
+  #tiles {
+    grid-template-columns: repeat(8, 1fr);
+    flex: 1;
+    padding: 8px;
+  }
+  #help {
+    margin: 0;
+    font-size: 0;
+    padding: 0 6px;
+  }
+  .nav button:not(#lang, #run) {
+    font-size: 0;
+    gap: 0;
+  }
+  .tile {
+    height: 58px;
+    font-size: 12px;
+  }
+  header {
+    gap: 10px;
+  }
+  .left {
+    padding-left: 6px;
+  }
+}
+@media (max-width: 690px) {
+  :root {
+    --gap: 8px;
+    --edge: 8px;
+  }
+  header {
+    padding: 0 8px;
+    gap: 3px;
+  }
+  .brand {
+    font-size: 17px;
+    gap: 4px;
+  }
+  .brand svg {
+    width: 26px;
+  }
+  .left {
+    border: 0;
+    padding: 0;
+  }
+  .nav button {
+    padding: 4px;
+  }
+  #run {
+    font-size: 0;
+    gap: 0;
+    padding: 0;
+    min-width: 34px;
+    height: 34px;
+  }
+  #lang {
+    margin: 0 3px;
+    font-size: 12px;
+  }
+  main {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'lib' 'board' 'scope' 'prop' 'meter';
+    grid-template-rows: auto 330px 245px auto auto;
+  }
+  .library {
+    overflow: auto;
+  }
+  #tiles {
+    min-width: 480px;
+  }
+  .tile svg {
+    width: 44px;
+  }
+  .tile {
+    font-size: 11px;
+  }
+  .scopeNav {
+    gap: 5px;
+  }
+  .scope h2 {
+    font-size: 13px;
+  }
+  .scope select {
+    width: 89px;
+  }
+  .channel {
+    padding: 5px;
+  }
+  .live {
+    font-size: 0;
+    gap: 0;
+    padding: 5px;
+  }
+  .toolbar {
+    gap: 1px;
+  }
+  .zoom,
+  .tools {
+    bottom: 8px;
+  }
+  .zoom {
+    right: 8px;
+  }
+  .tools {
+    left: 8px;
+  }
+}
+#targetFreq {
+  width: 100%;
+  background: #deeaff;
+  color: #1249ba;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 600;
+  min-height: 28px;
+  margin-top: 9px;
+  padding: 5px 7px;
+  gap: 1px;
+}
+#targetFreq:hover {
+  background: #cddfff;
+}
+.shareBox {
+  display: flex;
+  gap: 8px;
+}
+.shareBox input {
+  flex: 1;
+  min-width: 0;
+  background: #f6f9ff;
+  border: 1px solid var(--border);
+  padding: 9px;
+  border-radius: 7px;
+  font: 13px var(--mono);
+}
+.feedback {
+  display: inline-block;
+  color: #164ecd;
+  text-underline-offset: 3px;
+  margin-top: 4px;
+}
+@media (max-width: 1060px) {
+  #share { font-size: 0; gap: 0; }
+  header { gap: 8px; padding-inline: 10px; }
+  .nav { gap: 2px; }
+}
+@media (max-width: 410px) {
+  header { gap: 2px; padding-inline: 5px; }
+  .nav { gap: 0; }
+  .brand { font-size: 0; gap: 0; }
+  #lang { margin-inline: 1px; }
+}
+#targetFreq span {
+  font-size: 14px;
+  line-height: 1;
+}
+.hint {
+  margin-top: 12px;
+  padding: 12px;
+}
+input[type='range'] {
+  appearance: none;
+  height: 5px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--blue) var(--at), #e2e9f3 var(--at));
+}
+input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--blue);
+  border: 2px solid white;
+  box-shadow:
+    0 0 0 1px #1e5cfa,
+    0 2px 6px #3168ed40;
+}
+@media (max-height: 825px) and (min-width: 931px) {
+  .hint {
+    margin: 10px 12px 4px;
+    line-height: 1.55;
+    padding: 9px;
+  }
+  #help {
+    margin: 0 12px 6px;
+  }
+  #tiles {
+    gap: 7px;
+  }
+  .group {
+    margin-top: 9px;
+  }
+  #fields {
+    padding: 12px 16px;
+  }
+  .label {
+    margin: 10px 0 6px;
+  }
+  .propHead {
+    margin-bottom: 8px;
+  }
+  .readout {
+    margin-top: 10px;
+    padding: 8px;
+  }
+  .ops {
+    margin-top: 12px;
+    padding-top: 10px;
+  }
+  input[type='range'] {
+    margin: 15px 0;
+  }
+}
+@media (max-height: 755px) and (min-width: 931px) {
+  .tile {
+    height: 60px;
+    gap: 3px;
+  }
+  .propHead {
+    gap: 9px;
+  }
+  .partIcon {
+    height: 40px;
+    width: 42px;
+  }
+  .ops {
+    margin-top: 10px;
+    padding-top: 8px;
+  }
+  .hint {
+    padding: 8px 10px;
+  }
+  .hint h3 {
+    margin-bottom: 4px;
+  }
+}
+@media (min-width: 931px) and (max-width: 1050px) {
+  .hint {
+    margin: 9px;
+    padding: 8px;
+  }
+  #targetFreq {
+    font-size: 11px;
+    padding: 4px;
+  }
+  .scopeNav {
+    gap: 5px;
+  }
+  .scope select {
+    width: 90px;
+  }
+}
+@media (max-width: 690px) {
+  #tiles {
+    min-width: 0;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+  }
+  .tile {
+    height: 46px;
+    gap: 1px;
+    padding: 3px;
+  }
+  .tile svg {
+    height: 24px;
+  }
+  #help {
+    padding: 5px;
+    gap: 0;
+  }
+  #title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: block;
+  }
+  .brand {
+    font-size: 15px;
+  }
+  .nav button {
+    padding: 3px;
+  }
+  .nav {
+    gap: 1px;
+  }
+  .scopeNav {
+    gap: 4px;
+  }
+  .scope select {
+    padding: 4px;
+  }
+  .scope h2 {
+    margin-right: 3px;
+  }
+}
+@media (max-width: 365px) {
+  .brand {
+    font-size: 0;
+    gap: 0;
+  }
+  .scopeNav {
+    padding: 0 6px;
+  }
+  .scope select {
+    width: 74px;
+  }
+  .scope h2 {
+    font-size: 12px;
+  }
+  .channel {
+    font-size: 10px;
+    padding: 3px;
+  }
+}
+</style>
+</head>
+<body>
+<header>
+<div class="brand"><svg viewBox="0 0 38 38"><rect width="38" height="38" rx="11" fill="#205bfe"/><path d="M5 20h7l4-11 6 20 4-11h7" stroke="white" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>ElectroLab</div>
+<div class="nav left"><button id="cases" data-icon="book" data-t="cases"></button><button id="fresh" data-icon="plus" data-t="fresh"></button><button id="share" data-icon="share" data-t="share"></button></div>
+<div class="nav right"><button id="load" data-icon="folder" data-t="open"></button><input type="file" hidden id="file" accept=".json"><button id="save" data-icon="save" data-t="save"></button><button id="lang">EN</button><button id="run" class="primary"></button></div>
+</header>
+<main>
+<aside class="panel library">
+<h2><i data-i="grid"></i><span data-t="parts"></span></h2>
+<div id="tiles"></div>
+<div class="spacer"></div>
+<div class="hint" id="guide"></div>
+<button id="help" data-icon="help" data-t="help"></button>
+</aside>
+<section class="panel board">
+<div class="toolbar"><h2 id="title"></h2><span class="live" id="live"></span><div class="spacer"></div><button id="undo" data-icon="undo" data-tip="undo"></button><button id="redo" data-icon="redo" data-tip="redo"></button><span class="bar"></span><button id="reset" data-icon="reset" data-tip="reset"></button></div>
+<div class="surface" id="surface">
+<svg id="board" xmlns="http://www.w3.org/2000/svg" aria-label="Circuit editor"></svg>
+<div id="mode"></div><div id="status"></div>
+<div class="tools"><button id="pointer" data-icon="pointer" data-tip="pointer"></button><button id="wire" data-icon="wire" data-tip="wire"></button></div>
+<div class="zoom"><button id="smaller" data-icon="minus" data-tip="out"></button><span id="pct"></span><button id="bigger" data-icon="plus" data-tip="in"></button><span class="bar"></span><button id="fit" data-icon="fit" data-tip="fit"></button></div>
+</div>
+</section>
+<section class="panel property"><h2><i data-i="sliders"></i><span data-t="properties"></span></h2><div id="fields"></div></section>
+<section class="panel scope">
+<div class="scopeNav"><h2><i data-i="pulse"></i><span data-t="scope"></span></h2>
+<button class="channel one" id="ch1"></button><button class="channel two" id="ch2"></button><div class="spacer"></div>
+<select aria-label="Time base" id="time"></select><button id="enlarge" data-icon="expand" data-tip="large"></button></div>
+<div id="plot"><canvas id="wave"></canvas><div id="tooltip"></div></div>
+</section>
+<section class="panel measure"><h2><i data-i="meter"></i><span data-t="measure"></span></h2><div id="meter"></div></section>
+</main>
+<dialog id="dialog"><div id="dialogBody"></div></dialog>
+<div id="toast" role="status"></div>
+<script>// Ideal single-source, sinusoidal steady-state or DC circuit analysis. SI units.
+// A signal [a,b] means a*sin(wt) + b*cos(wt); values are peak, not RMS.
+const EL = (() => {
+  const add = ([a, b], [c, d]) => [a + c, b + d],
+    neg = ([a, b]) => [-a, -b]
+  const mul = ([a, b], [c, d]) => [a * c - b * d, a * d + b * c]
+  const div = ([a, b], [c, d]) => [(a * c + b * d) / (c * c + d * d), (b * c - a * d) / (c * c + d * d)]
+  const mag = (z) => Math.hypot(...z),
+    phase = (z) => (Math.atan2(z[1], z[0]) * 180) / Math.PI
+  const zero = [0, 0],
+    one = [1, 0]
+  const pins = (c) => (c.type === 'G' ? [c.id + ':0'] : [c.id + ':0', c.id + ':1'])
+  const source = (c) => ['AC', 'DC'].includes(c.type)
+  const limits = {
+    AC: [0.01, 1000],
+    DC: [0.01, 1000],
+    R: [0.1, 1e8],
+    C: [1e-12, 1],
+    L: [1e-6, 100],
+    f: [0.1, 1e6],
+  }
+  const unit = { AC: 'V', DC: 'V', R: 'Ω', L: 'H', C: 'F', f: 'Hz' }
+  function validate(d) {
+    if (
+      !d ||
+      !Array.isArray(d.parts) ||
+      !Array.isArray(d.wires) ||
+      d.parts.length > 60 ||
+      d.wires.length > 150
+    )
+      throw Error('file')
+    let ids = new Set()
+    for (const p of d.parts) {
+      if (
+        !p ||
+        !['AC', 'DC', 'R', 'L', 'C', 'S', 'G'].includes(p.type) ||
+        typeof p.id !== 'string' ||
+        !/^[A-Z][1-9][0-9]{0,3}$/.test(p.id) ||
+        ids.has(p.id)
+      )
+        throw Error('file')
+      ids.add(p.id)
+      if (
+        ![p.x, p.y].every((v) => Number.isInteger(v) && Math.abs(v) <= 100) ||
+        ![0, 1, 2, 3].includes(p.rot)
+      )
+        throw Error('file')
+      for (const k of [p.type, ...(p.type === 'AC' ? ['f'] : [])]) {
+        if (limits[k]) {
+          let v = k === 'f' ? p.f : p.value
+          if (!Number.isFinite(v) || v < limits[k][0] || v > limits[k][1]) throw Error('range')
+        }
+      }
+      if (p.type === 'S' && typeof p.closed !== 'boolean') throw Error('file')
+    }
+    let ends = new Set(d.parts.flatMap(pins))
+    if (
+      d.wires.some((w) => !Array.isArray(w) || w.length !== 2 || w.some((x) => !ends.has(x)) || w[0] === w[1])
+    )
+      throw Error('file')
+    if (!Array.isArray(d.probes) || d.probes.length !== 2 || d.probes.some((p) => p !== null && !ends.has(p)))
+      throw Error('file')
+    return d
+  }
+  function solve(d) {
+    const { parts, wires } = validate(d),
+      all = parts.flatMap(pins),
+      src = parts.filter(source)
+    if (src.length !== 1) throw Error('source')
+    const v = src[0],
+      f = v.type === 'AC' ? v.f : 0,
+      om = 2 * Math.PI * f
+    const grounds = parts.filter((p) => p.type === 'G')
+    if (!grounds.length) throw Error('ground')
+    const parent = new Map(all.map((x) => [x, x]))
+    function root(a) {
+      while (parent.get(a) !== a) a = parent.get(a)
+      return a
+    }
+    const join = (a, b) => parent.set(root(b), root(a))
+    wires.forEach(([a, b]) => join(a, b))
+    const ref = pins(grounds[0])[0]
+    for (let p of parts) {
+      if (p.type === 'G') join(ref, pins(p)[0])
+      if ((p.type === 'S' && p.closed) || (p.type === 'L' && !f)) join(...pins(p))
+    }
+    const ground = root(ref),
+      nodes = [...new Set(all.map(root))].filter((k) => k !== ground)
+    const idx = (k) => nodes.indexOf(root(k))
+    const [pos, minus] = pins(v).map(idx)
+    if (pos === minus) throw Error('short')
+    const n = nodes.length,
+      N = n + 1,
+      A = Array.from({ length: N }, () => Array(N + 1).fill(zero))
+    function stamp(i, j, y) {
+      if (i >= 0 && j >= 0) A[i][j] = add(A[i][j], y)
+    }
+    const Y = {}
+    for (let p of parts) {
+      let y =
+        p.type === 'R'
+          ? [1 / p.value, 0]
+          : p.type === 'C'
+            ? [0, om * p.value]
+            : p.type === 'L' && f
+              ? [0, -1 / (om * p.value)]
+              : null
+      if (!y) continue
+      const [i, j] = pins(p).map(idx)
+      Y[p.id] = y
+      stamp(i, i, y)
+      stamp(j, j, y)
+      stamp(i, j, neg(y))
+      stamp(j, i, neg(y))
+    }
+    stamp(pos, n, one)
+    stamp(n, pos, one)
+    stamp(minus, n, neg(one))
+    stamp(n, minus, neg(one))
+    A[n][N] = [v.value, 0]
+    // Scale rows before Gaussian elimination with partial pivoting.
+    for (let row of A) {
+      const s = Math.max(...row.slice(0, N).map(mag))
+      if (!s) throw Error('floating')
+      for (let j = 0; j <= N; j++) row[j] = mul(row[j], [1 / s, 0])
+    }
+    for (let k = 0; k < N; k++) {
+      let best = k
+      for (let i = k + 1; i < N; i++) if (mag(A[i][k]) > mag(A[best][k])) best = i
+      if (mag(A[best][k]) < 1e-13) throw Error('floating')
+      ;[A[k], A[best]] = [A[best], A[k]]
+      const pivot = A[k][k]
+      for (let j = k; j <= N; j++) A[k][j] = div(A[k][j], pivot)
+      for (let i = 0; i < N; i++)
+        if (i !== k) {
+          const t = A[i][k]
+          if (mag(t)) for (let j = k; j <= N; j++) A[i][j] = add(A[i][j], neg(mul(t, A[k][j])))
+        }
+    }
+    const volts = {},
+      currents = {},
+      differences = {},
+      nets = {}
+    for (const pin of all) {
+      nets[pin] = root(pin)
+      volts[pin] = root(pin) === ground ? zero : A[idx(pin)][N]
+    }
+    for (const p of parts) {
+      const [a, b] = pins(p)
+      let u = add(volts[a], neg(volts[b] || zero))
+      differences[p.id] = u
+      currents[p.id] = source(p)
+        ? A[n][N]
+        : Y[p.id]
+          ? mul(u, Y[p.id])
+          : p.type === 'S' && !p.closed
+            ? zero
+            : null
+    }
+    const signals = d.probes.map((k) => volts[k] || null)
+    return { signals, nets, volts, currents, differences, f, ground }
+  }
+  function example(key) {
+    const parts = [],
+      wires = []
+    function part(id, type, x, y, rot, value, f) {
+      const p = { id, type, x, y, rot, value, f }
+      if (type === 'S') p.closed = true
+      parts.push(p)
+    }
+    if (key === 'blank') return { key, parts, wires, probes: [null, null] }
+    const dc = key === 'dc' || key === 'switch',
+      hi = key === 'hp',
+      rlc = key === 'rlc'
+    part('V1', dc ? 'DC' : 'AC', -8, 0, 1, dc ? 9 : 5, dc ? undefined : 1000)
+    if (hi) part('C1', 'C', 0, -4, 0, 1e-7)
+    else part('R1', 'R', rlc ? -3 : 0, -4, 0, rlc ? 100 : 1000)
+    if (rlc) part('L1', 'L', 3, -4, 0, 0.01)
+    const right = hi ? 'R1' : dc ? 'R2' : 'C1'
+    part(right, dc || hi ? 'R' : 'C', 8, 0, 1, hi ? 1000 : dc ? 2000 : rlc ? 1e-6 : 1e-7)
+    part('G1', 'G', 0, 4, 0)
+    if (key === 'switch') part('S1', 'S', 4, 4, 0)
+    wires.push(['V1:0', hi ? 'C1:0' : 'R1:0'])
+    if (rlc) wires.push(['R1:1', 'L1:0'])
+    wires.push([rlc ? 'L1:1' : hi ? 'C1:1' : 'R1:1', right + ':0'], ['V1:1', 'G1:0'])
+    if (key === 'switch') wires.push([right + ':1', 'S1:1'], ['S1:0', 'G1:0'])
+    else wires.push([right + ':1', 'G1:0'])
+    return { key, parts, wires, probes: ['V1:0', right + ':0'] }
+  }
+  return { solve, validate, example, pins, source, mag, phase, limits, unit }
+})()
+if (typeof module !== 'undefined') module.exports = EL
+</script>
+<script>'use strict'
+const $ = (id) => document.getElementById(id),
+  { mag, phase, source, pins, unit, limits } = EL
+const paths = {
+  share: 'M9 12H15 M10 6H8A6 6 0 0 0 8 18H10 M14 6H16A6 6 0 0 1 16 18H14',
+  book: 'M3 5Q8 3 12 6Q17 3 21 5V20Q16 18 12 21Q7 18 3 20Z M12 6V21',
+  plus: 'M5 12H19M12 5V19',
+  minus: 'M5 12H19',
+  folder: 'M3 18V5H10L12 8H21V11H6L3 19H19L21 11',
+  save: 'M4 3H16L21 8V21H4Z M8 3V10H16V3 M8 21V15H17V21',
+  grid: 'M3 3H10V10H3Z M14 3H21V10H14Z M3 14H10V21H3Z M14 14H21V21H14Z',
+  sliders: 'M3 6H8M12 6H21 M3 17H14M18 17H21 M8 3H12V9H8Z M14 14H18V20H14Z',
+  undo: 'M9 5L3 11L9 17M3 11H14Q21 11 21 19',
+  redo: 'M15 5L21 11L15 17M21 11H10Q3 11 3 19',
+  reset: 'M4 4V10H10 M4 10A8 8 0 1 1 5 17',
+  pulse: 'M2 12H7L10 4L14 20L17 12H22',
+  meter: 'M3 18A10 10 0 1 1 21 18Z M12 15L17 9M6 12H7M12 7V8',
+  wire: 'M3 15H8V20H3ZM16 4H21V9H16Z M8 17H12V6H16',
+  pointer: 'M5 3L20 12L13 14L10 21Z',
+  fit: 'M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15 M9 12H15 M12 9V15',
+  expand: 'M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15',
+  help: 'M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M9 9C9 5 16 5 15 9Q15 11 12 12V13M12 17V17.2',
+  idea: 'M9 17C9 14 5 14 5 9A7 7 0 1 1 19 9C19 14 15 14 15 17Z M10 21H14',
+  rotate: 'M4 8V3M4 8H9M4 8A9 9 0 1 1 4 16M10 10H15V15H10Z',
+  trash: 'M4 6H20M9 6V3H15V6M6 6L7 21H17L18 6M10 10V17M14 10V17',
+  close: 'M5 5L19 19M19 5L5 19',
+  pause: 'M8 5V19 M16 5V19',
+  play: 'M6 4L20 12L6 20Z',
+}
+const icon = (k) =>
+  '<svg viewBox="0 0 24 24" fill="' +
+  (k === 'play' ? 'currentColor' : 'none') +
+  '" stroke="currentColor" stroke-width="' +
+  (k === 'pause' ? 4 : 1.8) +
+  '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' +
+  paths[k] +
+  '"/></svg>'
+const words = {
+  share: '分享电路|Share circuit',
+  linkNote: '链接包含元件参数、接线和探头位置。拿到链接的人可以查看和修改自己的副本。|Anyone with this link can view the components, wiring and probes, and edit their own copy.',
+  copy: '复制链接|Copy link',
+  copied: '已复制|Copied',
+  manual: '请手动复制选中的链接|Copy the selected URL manually',
+  longLink: '电路较大，部分应用可能截断链接。建议同时保存 JSON 文件。|This long link may be truncated. Save a JSON copy as well.',
+  preview: '已打开分享副本。修改后请保存文件，原有电路会保留。|Shared copy. Save edits to a file. Your previous circuit is preserved.',
+  invalidLink: '链接无效或不完整，已保留原电路。|Invalid or incomplete link. Your previous circuit is unchanged.',
+  feedback: '在 GitHub 反馈问题或建议|Give feedback on GitHub',
+  cases: '实验案例|Examples',
+  fresh: '新建电路|New circuit',
+  save: '保存|Save',
+  open: '打开|Open',
+  parts: '元件库|Components',
+  help: '操作指南|Quick guide',
+  scope: '示波器|Scope',
+  measure: '测量结果|Measurements',
+  properties: '元件属性|Properties',
+  run: '运行仿真|Run',
+  pause: '暂停仿真|Pause',
+  on: '稳态仿真|Live',
+  off: '已暂停|Paused',
+  bad: '待检查|Check',
+  undo: '撤销 (Ctrl+Z)|Undo (Ctrl+Z)',
+  redo: '重做 (Ctrl+Y)|Redo (Ctrl+Y)',
+  reset: '重置当前实验|Reset this circuit',
+  pointer: '选择 / 移动 (Esc)|Select / move (Esc)',
+  wire: '连接导线 (W)|Wire (W)',
+  in: '放大|Zoom in',
+  out: '缩小|Zoom out',
+  fit: '适应画布|Fit circuit',
+  large: '切换示波器大小|Expand or shrink scope',
+  del: '删除|Delete',
+  rot: '旋转|Rotate',
+  sources: '电源|Sources',
+  passive: '无源元件|Passive',
+  links: '开关与连接|Connections',
+  AC: '交流电源|AC source',
+  DC: '直流电源|DC source',
+  R: '电阻|Resistor',
+  L: '电感|Inductor',
+  C: '电容|Capacitor',
+  G: '接地|Ground',
+  S: '开关|Switch',
+  W: '导线|Wire',
+  lp: 'RC 低通滤波器|RC low-pass',
+  hp: 'RC 高通滤波器|RC high-pass',
+  rlc: 'RLC 串联谐振|Series RLC',
+  dc: '直流分压电路|DC divider',
+  switch: '开关与分压|Switched divider',
+  blank: '自定义电路|Custom circuit',
+  lpTip:
+    '增大电容或提高信号频率，观察输出波形如何衰减、滞后。|Increase capacitance or frequency to see more attenuation and phase lag.',
+  hpTip:
+    '提高信号频率，观察输出幅值如何逐渐接近输入幅值。|Increase frequency and watch the output approach the input amplitude.',
+  rlcTip:
+    '调节信号频率，观察接近谐振时电容两端的电压。|Vary frequency to inspect capacitor voltage near resonance.',
+  dcTip:
+    '改变两只电阻的比值，观察输出电压随之变化。|Change the resistor ratio and observe the output voltage.',
+  switchTip:
+    '双击开关切换通断，观察输出节点相对地的电位。|Double-click the switch to see the output potential relative to ground.',
+  blankTip:
+    '点击元件后在画布放置。依次点击两个端点连线，连接地线并设置探头。|Place parts, click two terminals to connect, add ground and set probes.',
+  guide: '实验提示|Lab notes',
+  strength: '幅值（峰值）|Peak voltage',
+  voltage: '电压|Voltage',
+  current: '电流|Current',
+  frequency: '频率|Frequency',
+  Cval: '电容量|Capacitance',
+  Rval: '电阻值|Resistance',
+  Lval: '电感量|Inductance',
+  rms: '有效值|RMS',
+  gain: '电压增益|Gain',
+  phase: '相位差|Phase shift',
+  amp: '峰值|Peak',
+  time: '时间|Time',
+  auto: '自动时基|Auto time',
+  probe: '点击导线或端点设置探头|Pick a wire or terminal for',
+  channels: '点击后在画布选择测量点|Click to pick a node',
+  connect: '依次点击两个端点连线|Click two terminals to connect',
+  next: '点击另一个端点完成连接|Choose the other terminal',
+  place: '点击画布放置|Click the canvas to place',
+  empty:
+    '选择画布中的元件来调整参数，或从左边拖入新元件。|Select a part to edit its values or add one from the library.',
+  closed: '已闭合|Closed',
+  opened: '已断开|Open',
+  toggle: '切换开关|Toggle switch',
+  gref: '所有接地端共用 0 V 参考点。|All grounds share the 0 V reference.',
+  removeWire: '删除导线|Delete wire',
+  none: '未接探头|No probe',
+  source: '电路需要且仅支持一个电源|Use exactly one voltage source',
+  ground: '请添加接地端并连线|Add and connect a ground terminal',
+  short: '电源两端短接，请检查接线|Source shorted. Check wiring.',
+  floating: '存在悬空节点或方程无唯一解，请检查接线|Floating node or singular circuit. Check wiring.',
+  range: '数值超出允许范围|Value outside supported range',
+  file: '无法读取该电路文件|Invalid circuit file',
+  saved: '已导出电路文件|Circuit exported',
+  limit: '元件或导线数量已到上限|Circuit size limit reached',
+  occupied: '这里已有元件，请换个位置|Position occupied',
+  noresult: '接好电路后显示波形|Connect the circuit to see traces',
+  choose: '点击 CH1 或 CH2 选择测量点|Click CH1 or CH2 to select a probe',
+  close: '关闭|Close',
+  undoable: '切换后可用撤销返回原电路。|Use Undo to return to the previous circuit.',
+  guide1:
+    '拖入元件，或点选元件再点击画布。依次点击两个圆形端点即可连线。需要分支时，可从同一端点多次接线。交叉的导线不会自动连接。|Drag a part in or click a part and then the board. Click two terminals to wire them. Reuse a terminal to branch. Wire crossings do not connect.',
+  guide2:
+    '拖动空白处平移，滚轮缩放。选中元件后按 R 旋转、Delete 删除。点击导线可删除该线。Esc 取消操作。|Drag background to pan, scroll to zoom. R rotates, Delete removes a selection. Click a wire to select it. Esc cancels.',
+  guide3:
+    '点击示波器的 CH1 或 CH2，再选导线或端点，测量该点对地电压。增益、相位差按 CH2 相对 CH1 计算。悬停波形可读数。|Choose CH1 or CH2, then a wire or terminal. Both voltages use ground as reference. Gain and phase compare CH2 to CH1. Hover for samples.',
+  guide4:
+    '仅计算单个理想电压源的直流或正弦稳态。电源用峰值，示波器按真实时间刻度展示一个固定窗口。暂停冻结读数，修改参数后点击运行刷新。无瞬态、损耗或器件额定值模型。|One ideal DC or sinusoidal source. AC input uses peak values. The scope shows a fixed time window. Pause freezes readings until resumed. No transient, loss or rating models.',
+  guide5:
+    '当前电路自动保留在本机浏览器中。用“保存”下载 JSON 文件，以便日后在其他设备打开。|This browser remembers the last circuit when local storage is available. Save downloads a portable JSON file.',
+  waiting: '已暂停，运行后更新测量|Paused. Resume for new readings.',
+  ideal: '稳态仿真|Steady state',
+  below: '范围|Range',
+  uncertain: '无有效读数|No reading',
+  rename: '点击保存电路|Download circuit',
+  sample: '示例|Example',
+  switchHint: '双击开关符号也可切换通断。|Double-click the symbol to toggle.',
+}
+let en = false,
+  d = EL.example('lp'),
+  view = { x: 0, y: 0, z: 1 },
+  origin = structuredClone(d),
+  selected = 'C1',
+  line = -1
+const txt = (k) => (words[k] || k).split('|')[en ? 1 : 0] || k,
+  storage = 'electrolab.v1'
+const part = (id) => d.parts.find((p) => p.id === id),
+  active = () => part(selected)
+try {
+  const saved = JSON.parse(localStorage.getItem(storage))
+  if (saved) {
+    d = clean(saved.circuit)
+    en = !!saved.en
+    origin = clean(saved.origin)
+    selected = part(saved.selected)?.id || d.parts[0]?.id || null
+  }
+} catch {}
+function clean(data) {
+  const x = EL.validate(data)
+  if (!['lp', 'hp', 'dc', 'rlc', 'switch', 'blank'].includes(x.key)) throw Error('file')
+  return {
+    key: x.key,
+    parts: x.parts.map(({ id, type, x, y, value, rot, f, closed }) => ({
+      id,
+      type,
+      x,
+      y,
+      rot,
+      value: limits[type] ? value : undefined,
+      f: type === 'AC' ? f : undefined,
+      closed: type === 'S' ? closed : undefined,
+    })),
+    wires: x.wires,
+    probes: x.probes,
+  }
+}
+let result,
+  err = '',
+  running = true,
+  dirty = false,
+  mode = '',
+  startPin = null,
+  drag = null,
+  hover = null,
+  movePoint = null,
+  undo = [],
+  redo = [],
+  gesture = null
+let toastTimer
+function toast(t) {
+  clearTimeout(toastTimer)
+  $('toast').textContent = t
+  toastTimer = setTimeout(() => ($('toast').textContent = ''), 2300)
+}
+function persist() {
+  if (sharedView) return
+  try {
+    localStorage.setItem(storage, JSON.stringify({ circuit: d, origin, en, selected }))
+  } catch {}
+}
+function snap() {
+  return JSON.stringify({ d, origin, selected })
+}
+function remember(s = snap()) {
+  undo.push(s)
+  if (undo.length > 80) undo.shift()
+  redo = []
+}
+function changeHistory(a, b) {
+  if (!a.length) return
+  b.push(snap())
+  ;({ d, origin, selected } = JSON.parse(a.pop()))
+  line = -1
+  cancel()
+  autoFit()
+  update()
+}
+function replace(x, reset = false) {
+  remember()
+  d = x
+  if (!reset) origin = structuredClone(x)
+  selected = part('C1')?.id || part('R2')?.id || d.parts[0]?.id || null
+  line = -1
+  cancel()
+  autoFit()
+  update()
+}
+const round = (v, n = 3) => Number(v.toPrecision(n)).toString()
+const prefix = [
+  [-12, 'p'],
+  [-9, 'n'],
+  [-6, 'µ'],
+  [-3, 'm'],
+  [0, ''],
+  [3, 'k'],
+  [6, 'M'],
+  [9, 'G'],
+]
+const scaleFor = (v) =>
+  v === 0 ? 0 : Math.min(9, Math.max(-12, 3 * Math.floor((Math.log10(Math.abs(v)) + 1e-9) / 3)))
+const fmt = (v, u = '', n = 3) => {
+  if (v == null || !Number.isFinite(v)) return '—'
+  if (Math.abs(v) < 1e-13) v = 0
+  let s = scaleFor(v)
+  return round(v / 10 ** s, n) + ' ' + prefix.find((x) => x[0] === s)[1] + u
+}
+const unitVal = (p, k) => (k === 'f' ? p.f : p.value)
+const colors = ['#2284ec', '#e68a18'],
+  trace = ['#50cdff', '#ffbd4a']
+const flip = (p) => p.rot % 2
+const compSymbol = (type, closed = true, tile = false) => {
+  const shapes = {
+    R: 'M-48 0H-26M26 0H48 M-26 -10H26V10H-26Z',
+    C: 'M-48 0H-6M6 0H48 M-6 -21V21M6 -21V21',
+    L: 'M-48 0H-32' + 'a8 10 0 0 1 16 0'.repeat(4) + 'H48',
+    G: 'M0 0V21M-18 21H18M-12 28H12M-5 35H5',
+    S: 'M-48 0H-19M19 0H48 M-15 0L15 ' + (closed ? '0' : '-22'),
+    W: 'M-44 13H0V-13H44',
+  }
+  if (type === 'AC' || type === 'DC') {
+    const rad = tile ? 21 : 25
+    return (
+      '<path d="M-48 0H-' +
+      rad +
+      'M' +
+      rad +
+      ' 0H48"/><circle r="' +
+      rad +
+      '" fill="white"/><path transform="rotate(' +
+      (tile ? 0 : -90) +
+      ')" d="' +
+      (type === 'AC' ? 'M-15 0C-10 -19 -5 -19 0 0S10 19 15 0' : 'M-6 -10H6M0 -16V-4M-6 10H6') +
+      '"/>'
+    )
+  }
+  return (
+    '<path d="' +
+    shapes[type] +
+    '"/>' +
+    (type === 'S' ? '<circle cx="-17" r="3" fill="white"/><circle cx="17" r="3" fill="white"/>' : '')
+  )
+}
+function tileSvg(t) {
+  let ends =
+    t === 'G'
+      ? [[0, -16]]
+      : t === 'W'
+        ? [
+            [-44, 13],
+            [44, -13],
+          ]
+        : [
+            [-48, 0],
+            [48, 0],
+          ]
+  return (
+    '<svg viewBox="-56 -28 112 56"><g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="3.6" transform="translate(0 ' +
+    (t === 'G' ? -16 : 0) +
+    ')">' +
+    compSymbol(t, false, true) +
+    '</g>' +
+    ends
+      .map(
+        ([x, y]) =>
+          '<circle cx="' + x + '" cy="' + y + '" r="4.2" fill="white" stroke="#2868ea" stroke-width="3"/>',
+      )
+      .join('') +
+    '</svg>'
+  )
+}
+function labels() {
+  document.documentElement.lang = en ? 'en' : 'zh-CN'
+  document.title = 'ElectroLab · ' + (en ? 'Circuit Lab' : '电路实验室')
+  document.querySelectorAll('[data-t],[data-icon]').forEach((e) => {
+    e.innerHTML = (e.dataset.icon ? icon(e.dataset.icon) : '') + (e.dataset.t ? txt(e.dataset.t) : '')
+    if (e.dataset.tip) e.title = e.ariaLabel = txt(e.dataset.tip)
+    if (e.dataset.t && e.tagName === 'BUTTON') e.title = txt(e.dataset.t)
+  })
+  document.querySelectorAll('[data-i]').forEach((e) => (e.innerHTML = icon(e.dataset.i)))
+  $('lang').textContent = en ? '中' : 'EN'
+  $('tiles').innerHTML = [
+    ['sources', 'AC', 'DC'],
+    ['passive', 'R', 'C', 'L', 'S'],
+    ['links', 'G', 'W'],
+  ]
+    .map(
+      ([group, ...types]) =>
+        '<div class="group">' +
+        txt(group === 'passive' ? 'components' : group) +
+        '</div>' +
+        types
+          .map(
+            (t) =>
+              '<button draggable="' +
+              (t !== 'W') +
+              '" class="tile" data-type="' +
+              t +
+              '">' +
+              tileSvg(t) +
+              txt(t) +
+              '</button>',
+          )
+          .join(''),
+    )
+    .join('')
+  const time = $('time'),
+    old = time.value
+  time.innerHTML =
+    '<option value="0">' +
+    txt('auto') +
+    '</option>' +
+    [0.000001, 0.00001, 0.0001, 0.001, 0.01, 0.1, 1, 10]
+      .map((n) => '<option value="' + n + '">' + fmt(n, 's') + '/div</option>')
+      .join('')
+  time.value = old || '0'
+  for (let i = 0; i < 2; i++) {
+    $('ch' + (i + 1)).title = txt('channels')
+    $('ch' + (i + 1)).textContent = 'CH' + (i + 1)
+  }
+}
+words.components = '基础元件|Basic parts'
+words.links = '连接|Connections'
+function showDialog(title, body) {
+  $('dialogBody').innerHTML =
+    '<h2>' +
+    txt(title) +
+    '<span class="spacer"></span><button id="close" aria-label="' +
+    txt('close') +
+    '">' +
+    icon('close') +
+    '</button></h2>' +
+    body
+  $('close').onclick = () => $('dialog').close()
+  $('dialog').showModal()
+}
+$('cases').onclick = () => {
+  showDialog(
+    'cases',
+    ['lp', 'hp', 'rlc', 'dc', 'switch']
+      .map(
+        (k) =>
+          '<button class="option" data-key="' +
+          k +
+          '">' +
+          icon(['dc', 'switch'].includes(k) ? 'wire' : 'pulse') +
+          '<span><b>' +
+          txt(k) +
+          '</b><span class="small">' +
+          txt(k + 'Tip') +
+          '</span></span></button>',
+      )
+      .join('') +
+      '<p>' +
+      txt('undoable') +
+      '</p>',
+  )
+  document.querySelectorAll('[data-key]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        $('dialog').close()
+        replace(EL.example(b.dataset.key))
+      }),
+  )
+}
+$('dialog').onclick = (e) => {
+  if (e.target === $('dialog')) e.target.close()
+}
+const site = 'https://baldwincdanielm-ui.github.io/ElectroLab/'
+const repo = 'https://github.com/baldwincdanielm-ui/ElectroLab'
+const feedbackLink = () =>
+  '<a class="feedback" target="_blank" rel="noopener noreferrer" href="' +
+  repo + '/issues/new/choose">' + txt('feedback') + ' ↗</a>'
+$('help').onclick = () =>
+  showDialog('help', [1, 2, 3, 4, 5].map((i) => '<p>' + txt(sharedView && i === 5 ? 'preview' : 'guide' + i) + '</p>').join('') + feedbackLink())
+
+// Fragment-only snapshot. The circuit schema uses ASCII IDs and numeric values.
+let sharedView = false
+function circuitLink() {
+  const snapshot = clean(d)
+  const base64 = btoa(JSON.stringify(snapshot))
+  return site + '#v1=' + base64.replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')
+}
+function openSnapshot() {
+  const hash = location.hash
+  if (!hash.startsWith('#v1=') && !hash.startsWith('#lab=')) return
+  try {
+    let copy
+    if (hash.startsWith('#lab=')) {
+      const key = hash.slice(5)
+      if (!['lp','hp','rlc','dc','switch'].includes(key)) throw Error('invalidLink')
+      copy = EL.example(key)
+    } else {
+      if (hash.length > 24000 || !/^#v1=[A-Za-z0-9_-]+$/.test(hash)) throw Error('invalidLink')
+      const data = atob(hash.slice(4).replaceAll('-', '+').replaceAll('_', '/'))
+      copy = clean(JSON.parse(data))
+    }
+    sharedView = true
+    running = true
+    replace(copy)
+    toast(txt('preview'))
+  } catch {
+    toast(txt('invalidLink'))
+  }
+}
+$('share').onclick = () => {
+  const url = circuitLink()
+  showDialog('share', '<p>' + txt('linkNote') + '</p>' +
+    '<div class="shareBox"><input id="shareUrl" readonly aria-label="' + txt('share') +
+    '"><button class="primary" id="copyLink">' + txt('copy') + '</button></div>' +
+    '<p role="status" id="copyStatus">' + (url.length > 2000 ? txt('longLink') : '') + '</p>' + feedbackLink())
+  const input = $('shareUrl')
+  input.value = url
+  input.onclick = () => input.select()
+  $('copyLink').onclick = async () => {
+    const button = $('copyLink'), status = $('copyStatus')
+    try {
+      await navigator.clipboard.writeText(url)
+      button.textContent = txt('copied')
+    } catch {
+      input.focus()
+      input.select()
+      status.textContent = txt('manual')
+    }
+  }
+}
+$('fresh').onclick = () => replace(EL.example('blank'))
+$('reset').onclick = () => replace(structuredClone(origin), true)
+$('undo').onclick = () => changeHistory(undo, redo)
+$('redo').onclick = () => changeHistory(redo, undo)
+$('lang').onclick = () => {
+  en = !en
+  labels()
+  update(false, false)
+}
+$('save').onclick = () => {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = 'ElectroLab-' + d.key + '.json'
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 3000)
+}
+$('load').onclick = () => $('file').click()
+$('file').onchange = async (e) => {
+  const file = e.target.files[0]
+  if (!file) return
+  try {
+    if (file.size > 100000) throw Error()
+    replace(clean(JSON.parse(await file.text())))
+  } catch {
+    toast(txt('file'))
+  }
+  e.target.value = ''
+}
+const board = $('board'),
+  surface = $('surface')
+let factor = 1
+function dimensions() {
+  const w = surface.clientWidth,
+    h = surface.clientHeight
+  factor = Math.min(w / 700, h / 400) * view.z || 1
+  return { w, h, cx: w / 2 - view.x * factor, cy: h / 2 - view.y * factor - 6 }
+}
+function autoFit() {
+  const xx = d.parts.map((p) => p.x * 24),
+    yy = d.parts.map((p) => p.y * 24)
+  let minX = Math.min(...xx),
+    maxX = Math.max(...xx),
+    minY = Math.min(...yy),
+    maxY = Math.max(...yy)
+  view = { x: 0, y: 0, z: 1 }
+  if (!xx.length) return
+  view.x = (minX + maxX) / 2
+  view.y = (minY + maxY) / 2
+  view.z = Math.min(1, 700 / (maxX - minX + 290), 400 / (maxY - minY + 195))
+}
+function pos(e) {
+  const { cx, cy } = dimensions(),
+    r = board.getBoundingClientRect()
+  return [(e.clientX - r.left - cx) / factor, (e.clientY - r.top - cy) / factor]
+}
+function terminal(pin) {
+  const [id, i] = pin.split(':'),
+    p = part(id),
+    v = p.type === 'G' ? 0 : i === '0' ? -48 : 48
+  return [24 * p.x + v * [1, 0, -1, 0][p.rot], 24 * p.y + v * [0, 1, 0, -1][p.rot]]
+}
+function pathFor(a, b) {
+  const [x, y] = terminal(a),
+    [u, v] = Array.isArray(b) ? b : terminal(b)
+  const p = part(a.split(':')[0]),
+    q = Array.isArray(b) ? null : part(b.split(':')[0])
+  const vertical = p.type === 'G' ? q && !flip(q) : flip(p)
+  if (q && p.type !== 'G' && q.type !== 'G' && flip(p) === flip(q) && x !== u && y !== v) {
+    return vertical
+      ? 'M' + x + ' ' + y + 'V' + (y + v) / 2 + 'H' + u + 'V' + v
+      : 'M' + x + ' ' + y + 'H' + (x + u) / 2 + 'V' + v + 'H' + u
+  }
+  return 'M' + x + ' ' + y + (vertical ? 'V' + v + 'H' + u : 'H' + u + 'V' + v)
+}
+function draw() {
+  const { cx, cy } = dimensions(),
+    k = factor * 24
+  surface.style.backgroundImage = 'radial-gradient(circle,#d7dfec 1px, transparent 1.25px)'
+  surface.style.backgroundSize = k + 'px ' + k + 'px'
+  surface.style.backgroundPosition = cx - k / 2 + 'px ' + (cy - k / 2) + 'px'
+  $('pct').textContent = Math.round(view.z * 100) + '%'
+  let s =
+    '<g transform="translate(' +
+    cx +
+    ' ' +
+    cy +
+    ') scale(' +
+    factor +
+    ')" fill="none" stroke="#334966" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.6">'
+  for (const [i, [a, b]] of d.wires.entries()) {
+    let path = pathFor(a, b)
+    s +=
+      '<g data-line="' +
+      i +
+      '"><path d="' +
+      path +
+      '" stroke="transparent" stroke-width="15"/><path d="' +
+      path +
+      '" stroke="' +
+      (i === line ? '#2064ff' : '#405777') +
+      '" stroke-width="' +
+      (i === line ? 4 : 2.6) +
+      '"/></g>'
+  }
+  if (startPin && movePoint)
+    s +=
+      '<path id="draftWire" pointer-events="none" d="' +
+      pathFor(startPin, movePoint) +
+      '" stroke="#2765ff" stroke-dasharray="6 6"/>'
+  for (const p of d.parts) {
+    const g = p.type === 'G',
+      v = flip(p),
+      sel = selected === p.id,
+      src = source(p)
+    const a = g ? 29 : v ? 33 : 54,
+      b = g ? 27 : v ? 54 : 32
+    let textX = v ? (p.x <= 0 ? -46 : 46) : 0,
+      textY = v ? -5 : -35
+    const h = g ? 17 : 0
+    s += '<g data-id="' + p.id + '" transform="translate(' + p.x * 24 + ' ' + p.y * 24 + ')">'
+    s +=
+      '<rect x="' +
+      -a +
+      '" y="' +
+      (-b + h) +
+      '" width="' +
+      a * 2 +
+      '" height="' +
+      b * 2 +
+      '" rx="9" fill="' +
+      (sel ? '#eaf2ff' : 'transparent') +
+      '" stroke="' +
+      (sel ? '#628efb' : 'none') +
+      '" stroke-width="1.5" stroke-dasharray="5 4"/>'
+    s +=
+      '<g transform="rotate(' +
+      p.rot * 90 +
+      ')" stroke="' +
+      (sel ? '#1e5cfa' : '#20395b') +
+      '" stroke-width="3.2">' +
+      compSymbol(p.type, p.closed) +
+      '</g>'
+    if (!g) {
+      const anchor = v ? (textX < 0 ? 'end' : 'start') : 'middle'
+      let val = limits[p.type] ? fmt(p.value, unit[p.type]) : txt(p.closed ? 'closed' : 'opened')
+      s +=
+        '<g stroke="none" text-anchor="' +
+        anchor +
+        '" fill="' +
+        (sel ? '#205df4' : '#142e50') +
+        '" font-size="18" font-weight="650"><text x="' +
+        textX +
+        '" y="' +
+        textY +
+        '">' +
+        p.id +
+        '</text><text x="' +
+        textX +
+        '" y="' +
+        (v ? textY + 23 : 33) +
+        '" font-size="16" font-weight="500" fill="#3e5574">' +
+        val +
+        '</text>'
+      if (p.type === 'AC')
+        s +=
+          '<text x="' +
+          textX +
+          '" y="' +
+          (v ? textY + 44 : 55) +
+          '" font-size="16" font-weight="500" fill="#3e5574">' +
+          fmt(p.f, 'Hz') +
+          '</text>'
+      s += '</g>'
+    }
+    s += '</g>'
+  }
+  const probes = []
+  for (let [i, pin] of d.probes.entries()) {
+    if (!pin) continue
+    let [x, y] = terminal(pin),
+      p = part(pin.split(':')[0])
+    let tagY = y + (y <= 0 ? -38 : 38),
+      tagX = x + (flip(p) || p.type === 'G' ? 0 : pin.endsWith('0') ? -38 : 38)
+    const corner = d.wires.find(
+      (w) => w.includes(pin) && part(w.find((e) => e !== pin).split(':')[0]).type !== 'G',
+    )
+    if (corner && flip(p) && p.type !== 'G') {
+      const other = corner.find((k) => k !== pin),
+        q = part(other.split(':')[0])
+      if (!flip(q) && Math.abs(terminal(other)[1] - y) <= 72) {
+        y = terminal(other)[1]
+        tagY = y + (y <= 0 ? -32 : 32)
+      }
+    }
+    if (probes.some((t) => Math.hypot(t[0] - tagX, t[1] - tagY) < 46)) tagX += 68
+    probes.push([tagX, tagY])
+    s +=
+      '<g stroke="' +
+      colors[i] +
+      '"><path pointer-events="none" d="M' +
+      x +
+      ' ' +
+      y +
+      'L' +
+      tagX +
+      ' ' +
+      tagY +
+      '" stroke-width="1.7"/><circle style="cursor:crosshair" data-corner="' +
+      i +
+      '" cx="' +
+      x +
+      '" cy="' +
+      y +
+      '" r="4" fill="' +
+      colors[i] +
+      '"/></g><g data-probe="' +
+      i +
+      '" style="cursor:pointer" transform="translate(' +
+      tagX +
+      ' ' +
+      tagY +
+      ')" stroke="none"><rect x="-25" y="-12" width="50" height="24" rx="7" fill="' +
+      (i ? '#ffecd0' : '#e0efff') +
+      '"/><text font-size="14" font-weight="700" text-anchor="middle" y="5" fill="' +
+      (i ? '#ab5806' : '#0965c8') +
+      '">CH' +
+      (i + 1) +
+      '</text></g>'
+  }
+  for (const pin of d.parts.flatMap(pins)) {
+    const [x, y] = terminal(pin),
+      linked = d.wires.some((w) => w.includes(pin))
+    s +=
+      '<g data-pin="' +
+      pin +
+      '"><circle class="pin" cx="' +
+      x +
+      '" cy="' +
+      y +
+      '" r="' +
+      (pin === startPin ? 7 : 4.6) +
+      '" stroke="' +
+      (linked ? '#405777' : '#1d68f5') +
+      '" stroke-width="2.1" fill="' +
+      (pin === startPin ? '#2064ff' : linked ? '#405777' : 'white') +
+      '"/><circle cx="' +
+      x +
+      '" cy="' +
+      y +
+      '" r="11" fill="transparent" stroke="none"/></g>'
+  }
+  board.innerHTML = s + '</g>'
+  board.classList.toggle('drawing', !!mode)
+  $('mode').textContent =
+    mode === 'W'
+      ? txt(startPin ? 'next' : 'connect')
+      : mode.startsWith('CH')
+        ? txt('probe') + ' ' + mode
+        : mode
+          ? txt('place') + ' · ' + txt(mode)
+          : ''
+  $('pointer').classList.toggle('active', !mode)
+  $('wire').classList.toggle('active', mode === 'W')
+  document
+    .querySelectorAll('#tiles button')
+    .forEach((b) => b.classList.toggle('active', b.dataset.type === mode))
+  for (let i = 1; i <= 2; i++) $('ch' + i).classList.toggle('active', mode === 'CH' + i)
+}
+function cancel() {
+  mode = ''
+  startPin = null
+  movePoint = null
+  drag = null
+}
+function tool(m) {
+  const same = mode === m
+  cancel()
+  mode = same ? '' : m
+  draw()
+}
+function place(t, xy) {
+  if (d.parts.length >= 60) return toast(txt('limit'))
+  const [x, y] = xy.map((v) => Math.max(-100, Math.min(100, Math.round(v / 24))))
+  if (d.parts.some((p) => p.x === x && p.y === y)) return toast(txt('occupied'))
+  let id,
+    n = 1
+  do {
+    id = (['AC', 'DC'].includes(t) ? 'V' : t) + n++
+  } while (part(id))
+  let p = { id, type: t, x, y, rot: ['AC', 'DC', 'C'].includes(t) ? 1 : 0 }
+  if (limits[t]) p.value = { R: 1000, C: 1e-7, L: 0.01, AC: 5, DC: 9 }[t]
+  if (t === 'AC') p.f = 1000
+  if (t === 'S') p.closed = false
+  remember()
+  d.parts.push(p)
+  selected = id
+  line = -1
+  if (source(p) && !d.probes[0]) d.probes[0] = pins(p)[0]
+  cancel()
+  update()
+}
+function remove() {
+  if (line < 0 && !active()) return
+  remember()
+  if (line >= 0) d.wires.splice(line, 1)
+  else {
+    const ends = pins(active())
+    d.wires = d.wires.filter((w) => w.every((k) => !ends.includes(k)))
+    d.probes = d.probes.map((k) => (ends.includes(k) ? null : k))
+    d.parts = d.parts.filter((p) => p.id !== selected)
+  }
+  selected = null
+  line = -1
+  cancel()
+  update()
+}
+function rotate() {
+  let p = active()
+  if (!p || p.type === 'G') return
+  remember()
+  p.rot = (p.rot + 1) % 4
+  update()
+}
+function toggle() {
+  let p = active()
+  if (p?.type === 'S') {
+    remember()
+    p.closed = !p.closed
+    update()
+  }
+}
+$('tiles').onclick = (e) => {
+  const t = e.target.closest('[data-type]')?.dataset.type
+  if (t) tool(t)
+}
+$('tiles').ondragstart = (e) => {
+  let t = e.target.closest('[data-type]')?.dataset.type
+  if (!t || t === 'W') return e.preventDefault()
+  e.dataTransfer.setData('application/x-electrolab', t)
+}
+board.ondragover = (e) => e.preventDefault()
+board.ondrop = (e) => {
+  e.preventDefault()
+  const t = e.dataTransfer.getData('application/x-electrolab')
+  if (['AC', 'DC', 'R', 'L', 'C', 'G', 'S'].includes(t)) place(t, pos(e))
+}
+$('pointer').onclick = () => {
+  cancel()
+  draw()
+}
+$('wire').onclick = () => tool('W')
+for (let i = 1; i <= 2; i++)
+  $('ch' + i).onclick = () => {
+    document.querySelector('.scope').classList.remove('big')
+    tool('CH' + i)
+  }
+let lastSwitch = 0,
+  lastSwitchId = null
+board.onpointerdown = (e) => {
+  if (e.button !== 0 || drag) return
+  const on = (k) => e.target.closest('[data-' + k + ']')?.dataset[k],
+    pin = on('pin') || (on('corner') != null ? d.probes[+on('corner')] : null),
+    wire = on('line'),
+    id = on('id'),
+    probe = on('probe')
+  const point = pos(e)
+  if (mode.startsWith('CH')) {
+    let at = pin || (wire != null ? d.wires[wire][0] : null)
+    if (at) {
+      remember()
+      d.probes[+mode[2] - 1] = at
+      cancel()
+      update()
+    }
+    return
+  }
+  if (mode && mode !== 'W') return place(mode, point)
+  if (probe != null) return tool('CH' + (+probe + 1))
+  if (pin) {
+    if (!startPin) {
+      mode = 'W'
+      startPin = pin
+      movePoint = point
+      draw()
+      return
+    }
+    if (startPin !== pin && !d.wires.some((w) => w.includes(pin) && w.includes(startPin))) {
+      if (d.wires.length >= 150) return toast(txt('limit'))
+      remember()
+      d.wires.push([startPin, pin])
+      if (!d.probes[1] && !d.wires.at(-1).includes(d.probes[0])) d.probes[1] = pin
+      cancel()
+      update()
+    } else {
+      cancel()
+      draw()
+    }
+    return
+  }
+  if (mode === 'W') {
+    cancel()
+    draw()
+    return
+  }
+  const now = performance.now()
+  const doubleSwitch = id && part(id)?.type === 'S' && lastSwitchId === id && now - lastSwitch < 430
+  lastSwitchId = doubleSwitch ? null : id
+  lastSwitch = now
+  selected = id || null
+  line = wire != null ? +wire : -1
+  if (doubleSwitch) {
+    toggle()
+    return
+  }
+  if (wire == null) {
+    board.setPointerCapture(e.pointerId)
+    drag = {
+      id,
+      x: e.clientX,
+      y: e.clientY,
+      p: active() ? { ...active() } : { ...view },
+      pre: snap(),
+      pid: e.pointerId,
+    }
+  }
+  draw()
+  properties()
+  persist()
+}
+board.onpointermove = (e) => {
+  if (startPin) {
+    movePoint = pos(e)
+    $('draftWire')?.setAttribute('d', pathFor(startPin, movePoint))
+    return
+  }
+  if (!drag || drag.pid !== e.pointerId) return
+  const dx = (e.clientX - drag.x) / factor,
+    dy = (e.clientY - drag.y) / factor
+  if (drag.id) {
+    const p = part(drag.id)
+    if (!p) return
+    p.x = Math.max(-100, Math.min(100, drag.p.x + Math.round(dx / 24)))
+    p.y = Math.max(-100, Math.min(100, drag.p.y + Math.round(dy / 24)))
+  } else {
+    view.x = drag.p.x - dx
+    view.y = drag.p.y - dy
+  }
+  draw()
+}
+board.onpointerup = board.onpointercancel = (e) => {
+  if (!drag || drag.pid !== e.pointerId) return
+  if (drag.id && drag.pre !== snap()) {
+    const p = part(drag.id)
+    if (d.parts.some((q) => q !== p && q.x === p.x && q.y === p.y)) {
+      Object.assign(p, drag.p)
+      toast(txt('occupied'))
+    } else remember(drag.pre)
+    update(false, false)
+  }
+  drag = null
+}
+
+function zoom(f) {
+  view.z = Math.max(0.12, Math.min(3, view.z * f))
+  draw()
+}
+$('smaller').onclick = () => zoom(1 / 1.2)
+$('bigger').onclick = () => zoom(1.2)
+$('fit').onclick = () => {
+  autoFit()
+  draw()
+}
+board.onwheel = (e) => {
+  e.preventDefault()
+  zoom(e.deltaY > 0 ? 1 / 1.1 : 1.1)
+}
+document.onkeydown = (e) => {
+  if ($('dialog').open || ['INPUT', 'SELECT'].includes(e.target.tagName)) return
+  const k = e.key.toLowerCase()
+  if (e.ctrlKey || e.metaKey) {
+    if (k === 'z' || k === 'y') {
+      e.preventDefault()
+      $(k === 'y' || e.shiftKey ? 'redo' : 'undo').click()
+    }
+    if (k === 's') {
+      e.preventDefault()
+      $('save').click()
+    }
+    return
+  }
+  if (k === 'escape') {
+    cancel()
+    document.querySelector('.scope').classList.remove('big')
+    draw()
+  }
+  if (k === 'w') tool('W')
+  if (k === 'r') rotate()
+  if (k === 'delete' || k === 'backspace') remove()
+}
+const preset = {
+  C: [1e-8, 4.7e-8, 1e-7, 1e-6],
+  L: [0.001, 0.01, 0.1, 1],
+  R: [100, 1000, 4700, 10000],
+  DC: [3, 5, 9, 12],
+  AC: [1, 3, 5, 10],
+  f: [100, 500, 1000, 5000],
+}
+function properties() {
+  const area = $('fields'),
+    p = active()
+  if (line >= 0) {
+    area.innerHTML =
+      '<div class="propHead"><div class="partIcon">' +
+      tileSvg('W') +
+      '</div><strong>' +
+      txt('W') +
+      '</strong></div><p>' +
+      d.wires[line].join(' ↔ ') +
+      '</p><div class="ops"><button id="del">' +
+      icon('trash') +
+      txt('removeWire') +
+      '</button></div>'
+    $('del').onclick = remove
+    return
+  }
+  if (!p) {
+    area.innerHTML = '<div class="empty">' + txt('empty') + '</div>'
+    return
+  }
+  const t = p.type,
+    keys = !limits[t] ? [] : t === 'AC' ? ['AC', 'f'] : [t]
+  const form = (k) => {
+    const [lo, hi] = limits[k],
+      val = unitVal(p, k),
+      s = scaleFor(val)
+    const label = k === 'f' ? 'frequency' : k === 'AC' ? 'strength' : k === 'DC' ? 'voltage' : k + 'val'
+    let opts = prefix
+      .filter(([i]) => i >= scaleFor(lo) && i <= scaleFor(hi))
+      .map(
+        ([i, pr]) =>
+          '<option value="' + i + '" ' + (s === i ? 'selected' : '') + '>' + pr + unit[k] + '</option>',
+      )
+      .join('')
+    return (
+      '<label class="label" for="num' +
+      k +
+      '">' +
+      txt(label) +
+      '</label><div class="control"><input id="num' +
+      k +
+      '" type="number" step="any" value="' +
+      round(val / 10 ** s, 10) +
+      '"><select aria-label="Unit ' +
+      k +
+      '" id="unit' +
+      k +
+      '">' +
+      opts +
+      '</select></div>' +
+      '<input aria-label="' +
+      txt(label) +
+      '" type="range" id="range' +
+      k +
+      '" min="' +
+      Math.log10(lo) +
+      '" max="' +
+      Math.log10(hi) +
+      '" step="0.005" value="' +
+      Math.log10(val) +
+      '">' +
+      (keys.length === 1
+        ? '<div class="presets">' +
+          preset[k]
+            .map(
+              (n) =>
+                '<button data-value="' +
+                n +
+                '" class="' +
+                (Math.abs(n - val) < n * 1e-8 ? 'chosen' : '') +
+                '">' +
+                fmt(n, unit[k]).replace(' ', '') +
+                '</button>',
+            )
+            .join('') +
+          '</div>'
+        : '')
+    )
+  }
+  area.innerHTML =
+    '<div class="propHead"><div class="partIcon">' +
+    tileSvg(t) +
+    '</div><div><strong>' +
+    p.id +
+    '</strong><span class="small">' +
+    txt(t) +
+    '</span></div></div>' +
+    keys.map(form).join('') +
+    (t === 'S'
+      ? '<button id="toggle" class="primary">' +
+        txt(p.closed ? 'closed' : 'opened') +
+        ' · ' +
+        txt('toggle') +
+        '</button><p class="empty">' +
+        txt('switchHint') +
+        '</p>'
+      : '') +
+    (t === 'G' ? '<div class="empty">' + txt('gref') + '</div>' : '') +
+    (!source(p) && t !== 'G' ? '<div class="readout" id="readout"></div>' : '') +
+    '<div class="ops">' +
+    (t === 'G' ? '' : '<button id="rotate">' + icon('rotate') + txt('rot') + '</button>') +
+    '<button id="del">' +
+    icon('trash') +
+    txt('del') +
+    '</button></div>'
+  if ($('rotate')) $('rotate').onclick = rotate
+  $('del').onclick = remove
+  if ($('toggle')) $('toggle').onclick = toggle
+  for (const k of keys) {
+    const box = $('num' + k),
+      u = $('unit' + k),
+      r = $('range' + k),
+      [lo, hi] = limits[k]
+    const colorTrack = () => r.style.setProperty('--at', (100 * (+r.value - r.min)) / (r.max - r.min) + '%')
+    colorTrack()
+    function commit(v, sliding = false, keepUnit = false) {
+      const num = Number(v.toPrecision(12))
+      if (!Number.isFinite(num) || num < lo || num > hi) {
+        toast(txt('below') + ' ' + fmt(lo, unit[k]) + ' – ' + fmt(hi, unit[k]))
+        u.value = scaleFor(unitVal(p, k))
+        box.value = round(unitVal(p, k) / 10 ** Number(u.value), 10)
+        return
+      }
+      if (num === unitVal(p, k)) return
+      if (!sliding || !gesture) remember()
+      if (sliding) gesture = true
+      p[k === 'f' ? 'f' : 'value'] = num
+      if (!keepUnit) u.value = scaleFor(num)
+      box.value = round(num / 10 ** Number(u.value), 10)
+      r.value = Math.log10(num)
+      colorTrack()
+      document
+        .querySelectorAll('[data-value]')
+        .forEach((b) => b.classList.toggle('chosen', Math.abs(+b.dataset.value - num) < num * 1e-8))
+      update(true, true)
+    }
+    box.onchange = u.onchange = () => commit(Number(box.value) * 10 ** Number(u.value), false, true)
+    box.onkeydown = (e) => {
+      if (e.key === 'Enter') box.blur()
+    }
+    r.oninput = () => commit(Math.min(hi, Math.max(lo, +round(10 ** Number(r.value), 3))), true)
+    r.onchange = r.onblur = () => (gesture = null)
+    if (keys.length === 1)
+      document.querySelectorAll('[data-value]').forEach((b) => (b.onclick = () => commit(+b.dataset.value)))
+  }
+  readout()
+}
+function readout() {
+  const area = $('readout'),
+    p = active()
+  if (!area || !p) return
+  const rms = result?.f ? Math.SQRT2 : 1
+  area.innerHTML = ['voltage', 'current']
+    .map((k, i) => {
+      const z = i ? result?.currents[p.id] : result?.differences[p.id]
+      return (
+        '<div><span class="small">' +
+        txt(k) +
+        (result?.f ? ' RMS' : '') +
+        '</span><b>' +
+        (!dirty && z ? fmt(mag(z) / rms, i ? 'A' : 'V') : '—') +
+        '</b></div>'
+      )
+    })
+    .join('')
+}
+function meter() {
+  let [a, b] = result?.signals || [],
+    f = result?.f,
+    good = a && b && mag(a) > 1e-12 && !dirty
+  const row = (k, v, cl = '') =>
+    '<div class="row ' + cl + '"><span>' + k + '</span><strong>' + (dirty ? '—' : v) + '</strong></div>'
+  let display = (z) => (!z ? '—' : fmt(f ? mag(z) : z[0], 'V', 4))
+  let delta = good && f && mag(b) > 1e-12 ? ((phase(b) - phase(a) + 540) % 360) - 180 : null
+  let gain = good ? (mag(b) < 1e-12 ? '−∞ dB' : (20 * Math.log10(mag(b) / mag(a))).toFixed(2) + ' dB') : '—'
+  $('meter').innerHTML =
+    [a, b]
+      .map((v, i) =>
+        row(
+          '<span class="pill ' +
+            (i ? 'amber' : '') +
+            '">CH' +
+            (i + 1) +
+            ' ' +
+            txt(f === 0 ? 'voltage' : 'amp') +
+            '</span>',
+          display(v),
+        ),
+      )
+      .join('') +
+    row(txt('frequency'), result ? (f ? fmt(f, 'Hz') : 'DC') : '—', 'sep') +
+    row(txt('gain'), gain) +
+    row(txt('phase'), delta == null ? '—' : delta.toFixed(2) + '°')
+}
+const wave = $('wave'),
+  ctx = wave.getContext('2d')
+function plot() {
+  const w = wave.clientWidth,
+    h = wave.clientHeight,
+    ratio = window.devicePixelRatio || 1
+  if (!w || !h) return
+  if (wave.width !== Math.round(w * ratio) || wave.height !== Math.round(h * ratio)) {
+    wave.width = Math.round(w * ratio)
+    wave.height = Math.round(h * ratio)
+  }
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+  ctx.clearRect(0, 0, w, h)
+  const x0 = 52,
+    y0 = 12,
+    W = w - x0 - 22,
+    H = h - y0 - 32,
+    mid = y0 + H / 2
+  const signals = result?.signals || [],
+    f = result?.f || 0
+  const max = Math.max(1e-12, ...signals.filter(Boolean).map(mag)),
+    limit = max === 1e-12 ? 1 : +round(max * 1.2, 3)
+  const duration = Number($('time').value) * 10 || (f ? 2.5 / f : 0.01)
+  const timeScale = scaleFor(duration / 2),
+    timeUnit = prefix.find((p) => p[0] === timeScale)[1] + 's'
+  function stroke(x, y, u, v, c, th = 1) {
+    ctx.strokeStyle = c
+    ctx.lineWidth = th
+    ctx.beginPath()
+    ctx.moveTo(x, y)
+    ctx.lineTo(u, v)
+    ctx.stroke()
+  }
+  ctx.font = '12px Consolas,monospace'
+  ctx.fillStyle = '#a1b6cf'
+  ctx.textBaseline = 'middle'
+  for (let i = 0; i <= 20; i++) {
+    const x = x0 + (i * W) / 20
+    stroke(x, y0, x, y0 + H, i % 2 ? '#1d3048' : '#293e58')
+    ctx.textAlign = 'center'
+    if (i % (W < 680 ? 4 : 2) === 0)
+      ctx.fillText(
+        round((i * duration) / 20 / 10 ** timeScale, 3) + (i === 20 ? ' ' + timeUnit : ''),
+        x - (i === 20 ? 7 : 0),
+        y0 + H + 17,
+      )
+  }
+  for (let j = -4; j <= 4; j++) {
+    let y = mid - (j * H) / 8
+    stroke(x0, y, w - 22, y, j === 0 ? '#506581' : j % 2 ? '#1d3048' : '#293e58')
+    ctx.textAlign = 'right'
+    if (j % 2 === 0) ctx.fillText(fmt((limit * j) / 4, 'V'), x0 - 8, y, 43)
+  }
+  const sample = (z, t) =>
+    f ? z[0] * Math.sin(2 * Math.PI * f * t) + z[1] * Math.cos(2 * Math.PI * f * t) : z[0]
+  const tooMany = f * duration > W / 5
+  $('tooltip').style.display = 'none'
+  if (dirty || !result || !signals.some(Boolean) || tooMany) {
+    ctx.textAlign = 'center'
+    ctx.fillStyle = '#c9dcf2'
+    ctx.fillText(
+      dirty
+        ? txt('waiting')
+        : !result
+          ? txt('noresult')
+          : tooMany
+            ? en
+              ? 'Reduce time per division'
+              : '时基过大，请减小每格时间'
+            : txt('choose'),
+      w / 2,
+      mid - 12,
+      W,
+    )
+    return
+  }
+  signals.forEach((z, i) => {
+    if (!z) return
+    ctx.beginPath()
+    const count = Math.ceil(Math.max(W, 30 * f * duration))
+    for (let j = 0; j <= count; j++) {
+      const y = mid - (sample(z, (duration * j) / count) * H) / (2 * limit)
+      ctx.lineTo(x0 + (j * W) / count, y)
+    }
+    ctx.strokeStyle = trace[i]
+    ctx.lineWidth = 2.35
+    ctx.shadowBlur = 6
+    ctx.shadowColor = trace[i] + '50'
+    ctx.stroke()
+    ctx.shadowBlur = 0
+  })
+  if (hover != null && hover >= x0 && hover <= w - 22) {
+    const t = (duration * (hover - x0)) / W
+    stroke(hover, y0, hover, y0 + H, '#d7e7ff99')
+    const tip = $('tooltip')
+    tip.style.display = 'block'
+    tip.style.top = '12px'
+    tip.style.left = Math.max(0, Math.min(w - 147, hover > 0.6 * w ? hover - 146 : hover + 11)) + 'px'
+    tip.innerHTML =
+      fmt(t, 's', 4) +
+      signals
+        .map((z, i) => {
+          if (!z) return ''
+          const v = sample(z, t)
+          ctx.fillStyle = trace[i]
+          ctx.beginPath()
+          ctx.arc(hover, mid - (v * H) / (2 * limit), 4, 0, Math.PI * 2)
+          ctx.fill()
+          return '<br><span style="color:' + trace[i] + '">CH' + (i + 1) + ' ' + fmt(v, 'V', 4) + '</span>'
+        })
+        .join('')
+  }
+}
+wave.onpointermove = (e) => {
+  hover = e.clientX - wave.getBoundingClientRect().left
+  plot()
+}
+wave.onpointerleave = () => {
+  hover = null
+  plot()
+}
+$('time').onchange = plot
+$('enlarge').onclick = () => document.querySelector('.scope').classList.toggle('big')
+$('run').onclick = () => {
+  running = !running
+  update(false, false)
+}
+function update(keepFields = false, changed = true) {
+  if (running) {
+    dirty = false
+    err = ''
+    try {
+      result = EL.solve(d)
+    } catch (ex) {
+      result = null
+      err = words[ex.message] ? ex.message : 'file'
+    }
+  } else if (changed) {
+    dirty = true
+    result = null
+    err = ''
+  }
+  const live = $('live')
+  live.className = 'live' + (!running ? ' off' : err ? ' error' : '')
+  live.textContent = txt(!running ? 'off' : err ? 'bad' : 'on')
+  $('run').innerHTML = icon(running ? 'pause' : 'play') + txt(running ? 'pause' : 'run')
+  $('run').title = txt(running ? 'pause' : 'run') + ' · ' + txt('ideal')
+  $('run').setAttribute('aria-label', $('run').title)
+  $('status').textContent = dirty ? txt('waiting') : err ? txt(err) : ''
+  const model = EL.example(d.key)
+  const isOriginal =
+    d.parts.length === model.parts.length &&
+    model.parts.every((p) => part(p.id)?.type === p.type) &&
+    JSON.stringify(d.wires) === JSON.stringify(model.wires)
+  const key = isOriginal ? d.key : 'blank'
+  $('title').textContent = txt(key)
+  const presetCircuit = ['lp', 'hp', 'rlc'].includes(key)
+  let target = presetCircuit
+    ? 1 /
+      (2 *
+        Math.PI *
+        (key === 'rlc'
+          ? Math.sqrt(part('L1').value * part('C1').value)
+          : part('R1').value * part('C1').value))
+    : null
+  const targetLabel = key === 'rlc' ? (en ? 'Resonance' : '谐振频率') : en ? 'Cutoff' : '截止频率'
+  const available = target && target >= limits.f[0] && target <= limits.f[1]
+  $('guide').innerHTML =
+    '<h3>' +
+    icon('idea') +
+    txt('guide') +
+    '</h3>' +
+    txt(key + 'Tip') +
+    (target
+      ? '<button id="targetFreq" ' +
+        (available ? '' : 'disabled') +
+        ' title="' +
+        (en ? 'Set source frequency' : '点击将电源调至此频率') +
+        '">' +
+        targetLabel +
+        ' ' +
+        fmt(target, 'Hz', 4) +
+        '<span>↗</span></button>'
+      : '')
+  if (available)
+    $('targetFreq').onclick = () => {
+      remember()
+      part('V1').f = target
+      selected = 'V1'
+      line = -1
+      cancel()
+      running = true
+      update()
+    }
+  $('undo').disabled = !undo.length
+  $('redo').disabled = !redo.length
+  draw()
+  if (!keepFields) properties()
+  else readout()
+  meter()
+  plot()
+  persist()
+}
+labels()
+autoFit()
+update()
+openSnapshot()
+window.addEventListener('hashchange', openSnapshot)
+new ResizeObserver(() => {
+  draw()
+  plot()
+}).observe($('surface'))
+new ResizeObserver(plot).observe($('plot'))
+</script>
+</body></html>
