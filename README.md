@@ -4,13 +4,40 @@
 
 搭一个电路，观察充电曲线，测出时间常数，再用波特图验证截止频率。ElectroLab 提供直流、正弦稳态、扫频和零状态阶跃分析。可以拖动探头、导出 CSV，也可以把同一份电路分享给同学。
 
-**v0.3.0** · 中文 / English · [MIT](LICENSE) · [参与开发](CONTRIBUTING.md)
+**v0.4.0** · 中文 / English · [MIT](LICENSE) · [参与开发](CONTRIBUTING.md)
+
+[**三相四线**](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=three) · [星点位移](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=three&example=unequal&wiring=y) · [三角形](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=three&wiring=delta) · [电位器分压](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=pot) · [伏安法](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=meters) · [恒流源与并联 RC](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=parallel)
 
 [**10 分钟实验单**](LABS.md) · [直接看充电曲线](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=lp&view=step) · [打开波特图](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=lp&view=sweep)
 
 在线版无需登录。离线使用请下载并双击 **ElectroLab.html**，用新版 Edge 或 Chrome 打开。右上角 EN 可切换英文。
 
 ![ElectroLab 低通滤波器实验](preview.png)
+
+## 三相交流实验
+
+点击顶部的「三相实验」，在独立实验台切换 Y 四线、Y 三线或 Δ。它使用对称正弦电源、理想导线和三条独立的串联 RLC 负载。线电压取有效值，频率单位为 Hz。三行分别对应 A、B、C 或 AB、BC、CA，切换接法保留各行参数。L 或 C 填 0 表示省略该元件。勾选「开路」可断开单条支路。
+
+![不平衡三相负载与星点位移](three-phase.png)
+
+1. 选择平衡电阻，保持 380 V、50 Hz 和每支路 30 Ω。Y 接时线电流约 7.313 A，总有功功率约 4.813 kW。切至 Δ 后观察线电流和功率是否均增至 3 倍。
+2. [打开不平衡实验](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=three&example=unequal&wiring=yn)。四线时中线电流约为 4.395 A。切至三线，星点位移约为 71.912 V。观察三条支路中哪一条电压最高。
+3. 在右图上方切换相量、线电流波形或负载支路电压波形。改变相序 ABC / ACB，比较波形顺序。下方读数以电源 A 相为 0°，电压、电流为有效值。
+
+三线星形的星点电位为 Σ(YₖUₖ)/ΣYₖ。三角形线电流由相邻支路电流相减。每支路复功率为 U 乘 I 的共轭。面板使用 |ΣS| 与 P/|ΣS|，另列各支路视在功率的算术和。不平衡负载下这两种视在功率定义可能不同。三相实验仅做正弦稳态计算，不包含开关瞬态、电动机或任意多源拖线。三相参数可通过「分享电路」复制链接保存，独立于主画布和它的 JSON。
+
+## 自动生成报告
+
+在画布、扫频、阶跃或三相窗口中点击「实验报告」。内容取自当前仿真参数，包含电路或接线图、数据表和结果分析。扫频与阶跃附带游标数据及曲线，三相报告会对照三种接法的有功功率。可直接填写姓名、学号、班级和个人记录，下载单文件 HTML，或点击「打印 / PDF」选择另存为 PDF。请在关闭预览前保存，个人填写内容不会写入分享链接或本地进度。
+
+## 新元件
+
+| 元件 | 使用方法 |
+|---|---|
+| 直流、交流电流源 I / J | 从 1 端向 0 端注入电流。交流数值为峰值。支持 1 µA 至 100 A。 |
+| 三端电位器 P | 设定总电阻 1 Ω 至 10 MΩ。箭头为滑片端，0% 接 1 端，100% 接 0 端。试试在滑片与地之间并联一个负载。 |
+| 理想电流表 A | 串联，内阻为零。与理想短路并联可能导致读数不唯一。 |
+| 理想电压表 U | 并联，内阻无限大。直流显示带符号读数，交流显示有效值。 |
 
 ## 第一次实验
 
@@ -49,14 +76,14 @@
 
 ## 模型与限制
 
-采用复数改进节点分析法，计算一个理想直流或单频正弦电压源驱动的线性电路。每个交流量以正弦为基准，复数 a + jb 对应 a sin(ωt) + b cos(ωt)。电阻、电容、电感分别使用 1/R、jωC、1/(jωL) 的导纳。直流下电容开路，电感短路。开关闭合时直接合并节点，理想短路支路未单独求电流。
+采用复数改进节点分析法，计算一个理想直流或单频正弦电源（电压源或电流源）驱动的线性电路。每个交流量以正弦为基准，复数 a + jb 对应 a sin(ωt) + b cos(ωt)。电阻、电容、电感分别使用 1/R、jωC、1/(jωL) 的导纳。直流下电容开路，电感短路。开关闭合时直接合并节点，理想短路支路未单独求电流。
 
 - 主示波器展示解析稳态解。扫频对 321 个对数等距频点逐一求解，并插入区间内的电源频率和内置案例特征频率。任一探头峰值不超过 1 pV 时，对应增益和相位留空。窄带峰可能漏采，请缩小区间复测。
 - 阶跃模式将理想电源从 0 跳变至直流设定值或交流峰值，开关保持当前状态。初始电容电压和电感电流为零。电容短路、电感开路后初始条件冲突或不唯一的电路会报错。暂不支持非零初始储能、动态切换开关或任意输入波形。
-- 阶跃采用后向欧拉起步和二阶后向差分法（BDF2），输出 501 个等间距采样点。每个区间从 2 个子步开始加倍，比较两次计算的探头读数，差异超过各通道峰值的 0.1% 时继续细分，最多 16 个子步。极小信号的峰值下限取电源幅度的 10⁻⁸。通过检查不保证捕获采样点之间的快速变化，高频振荡请缩短时长复核。
+- 阶跃采用后向欧拉起步和二阶后向差分法（BDF2），输出 501 个等间距采样点。每个区间从 2 个子步开始加倍，比较两次计算的探头读数，差异超过各通道峰值的 0.1% 时继续细分，最多 16 个子步。极小信号的比较下限对电压源取幅度的 10⁻⁸，对电流源取 1 pV。通过检查不保证捕获采样点之间的快速变化，高频振荡请缩短时长复核。
 - 最多 60 个元件和 150 根导线。支持 0.1 Hz 至 1 MHz、0.01 V 至 1000 V、0.1 Ω 至 100 MΩ、1 pF 至 1 F、1 µH 至 100 H。极端参数可能使方程病态。
 - 电源短接、缺少地、节点悬空或方程不唯一时，先检查布线。导线自动走直角，密集电路请手动挪动元件以减少重叠。
-- 内置直流分压、开关分压、RC 高通、RC 低通、RLC 串联谐振。RLC 案例输出取电容电压，谐振频率指串联电抗抵消时的频率。
+- 内置直流分压、开关分压、RC 高通、RC 低通、RLC 串联谐振、电位器分压、伏安法和恒流源并联 RC 八个案例。RLC 案例输出取电容电压，谐振频率指串联电抗抵消时的频率。
 
 ## 开发
 
@@ -74,7 +101,8 @@ npm ci --ignore-scripts
 npm run test:browser
 ```
 
-- src/solver.js 包含节点合并、复数方程求解、格式检查和五个案例。
+- src/solver.js 包含节点合并、复数方程求解、格式检查和八个案例。
+- src/three.js 与 src/phase-ui.js 分别负责三相相量计算和实验台交互。src/report.js 根据实验快照生成本地报告。
 - src/analysis.js 计算频率响应与阶跃响应，src/chart.js 绘制交互曲线。tests/analysis.test.js 对照 RC、RL 和 RLC 解析解验证计算结果。
 - src/app.js 包含画布、示波器、参数操作、文件导入导出和界面文本。
 - src/index.html 和 src/app.css 定义布局与样式。
@@ -83,7 +111,9 @@ npm run test:browser
 
 ## English quick start
 
-[Launch ElectroLab](https://baldwincdanielm-ui.github.io/ElectroLab/) or open **ElectroLab.html** locally and click EN. Pick an example or drag parts onto the board. Click two terminals to connect them. Include one voltage source and a ground. Choose CH1 or CH2, then click a terminal or wire to measure voltage relative to ground. The scope uses DC or sinusoidal steady state, with AC source values specified as peaks.
+[Three-phase lab](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=three) supports grounded-neutral star, floating star and delta loads driven by a balanced RMS supply. Adjust R, L and C per branch, open one branch, or reverse the sequence. The phasor selector also shows current and voltage waveforms. Select **Report** on the board or in an analysis dialog to fill in your own notes, download HTML or print to PDF. Save before closing the preview.
+
+[Launch ElectroLab](https://baldwincdanielm-ui.github.io/ElectroLab/) or open **ElectroLab.html** locally and click EN. Pick an example or drag parts onto the board. Click two terminals to connect them. Include one voltage or current source and a ground. Choose CH1 or CH2, then click a terminal or wire to measure voltage relative to ground. The scope uses DC or sinusoidal steady state, with AC source values specified as peaks.
 
 Select **Measurements → Analyze** for a logarithmic sweep or a zero-state step response. Click a trace or use the slider to read both channels. Export the full dataset as CSV. The step uses the source amplitude, zero initial energy and fixed switch positions. Narrow the sweep or shorten the time window to resolve fast changes. [Try the 10-minute lab](LABS.md#english-lab).
 

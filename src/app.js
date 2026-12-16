@@ -2,6 +2,9 @@
 const $ = (id) => document.getElementById(id),
   { mag, phase, source, pins, unit, limits } = EL
 const paths = {
+  three:
+    'M12 4V12M12 12L4 18M12 12L20 18M9 4a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M1 19a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M17 19a3 3 0 1 0 6 0a3 3 0 1 0 -6 0',
+  report: 'M5 2H14L19 7V22H5Z M14 2V7H19 M8 12H16M8 16H14',
   chart: 'M3 3V20H22M6 8H10Q13 8 15 12T21 16',
   share: 'M9 12H15 M10 6H8A6 6 0 0 0 8 18H10 M14 6H16A6 6 0 0 1 16 18H14',
   book: 'M3 5Q8 3 12 6Q17 3 21 5V20Q16 18 12 21Q7 18 3 20Z M12 6V21',
@@ -37,15 +40,44 @@ const icon = (k) =>
   paths[k] +
   '"/></svg>'
 const words = {
+  three: '三相实验|Three-phase',
+  report: '实验报告|Report',
+  tools: '测量与调节|Meters & controls',
+  pot: '电位器分压|Potentiometer',
+  meters: '伏安法测电阻|Ohm’s law',
+  parallel: '恒流源与并联 RC|Parallel RC',
+  potTip:
+    '调节 P1 的滑片，观察 U1 电压。并联负载后再比较。|Adjust P1 and read U1. Add a parallel load to compare.',
+  metersTip:
+    '调节 I1，用 U1 电压除以 A1 电流，求出 R1。|Vary I1. Divide U1 by A1 to find the resistance.',
+  parallelTip:
+    '改变 J1 的频率，观察并联 RC 两端电压。两探头等电位。|Vary J1 frequency and read the voltage across the parallel RC. Both probes share one potential.',
+  I: '直流电流源|DC current',
+  J: '交流电流源|AC current',
+  A: '电流表|Ammeter',
+  U: '电压表|Voltmeter',
+  P: '电位器|Pot',
+  Ival: '电流|Current',
+  Jval: '峰值电流|Peak current',
+  Pval: '总电阻|Resistance',
+  tap: '滑片位置|Wiper',
+  tapHelp:
+    '0% 接 1 端，100% 接 0 端。电流读数取 0 端流入值。|0% at pin 1, 100% at pin 0. Current is measured at pin 0.',
+  AHelp: '理想电流表串联接入，内阻为零。|Ideal zero-resistance ammeter. Connect in series.',
+  UHelp: '理想电压表并联接入，内阻无限大。|Ideal open-circuit voltmeter. Connect in parallel.',
   analysis: '分析|Analyze',
   studies: '电路分析|Circuit analysis',
   sweep: '扫频 · 波特图|Bode plot',
   step: '阶跃响应|Step response',
-  needAC: '扫频需要交流电源。可选择 RC 低通实验。|Choose an AC source for the sweep, e.g. the RC low-pass example.',
+  needAC:
+    '扫频需要交流电源。可选择 RC 低通实验。|Choose an AC source for the sweep, e.g. the RC low-pass example.',
   needProbes: '请先在示波器上连接 CH1 和 CH2。|Connect both scope probes first.',
-  noGain: '探头信号为零，无法绘制增益和相位。请检查探头位置。|Zero probe signal. Check both probe locations.',
-  initial: '初始状态无解或不唯一。请检查电容短接、电感开路时的接线。|Initial state is singular. Check the circuit with capacitors shorted and inductors open.',
-  precision: '结果未通过数值检查。请缩短时间或检查元件参数。|Numerical check failed. Try a shorter duration or check the component values.',
+  noGain:
+    '探头信号为零，无法绘制增益和相位。请检查探头位置。|Zero probe signal. Check both probe locations.',
+  initial:
+    '初始状态无解或不唯一。请检查电容短接、电感开路时的接线。|Initial state is singular. Check the circuit with capacitors shorted and inductors open.',
+  precision:
+    '结果未通过数值检查。请缩短时间或检查元件参数。|Numerical check failed. Try a shorter duration or check the component values.',
   band: '频率应在 0.1 Hz 至 1 MHz 之间，且起点小于终点。|Use increasing frequencies from 0.1 Hz to 1 MHz.',
   duration: '时长应在 1 ns 至 1,000,000 s 之间。|Duration must be between 1 ns and 1,000,000 s.',
   fromHz: '起点 (Hz)|Start (Hz)',
@@ -55,16 +87,22 @@ const words = {
   exportCsv: '导出 CSV|Export CSV',
   setFreq: '将此频率应用到电源|Set source frequency',
   cursor: '测量游标|Measurement cursor',
-  sweepNote: '以 CH1 为参考，显示 CH2 的增益与相位差。点击曲线或用方向键移动游标。|Gain and phase of CH2 relative to CH1. Click the plot or use the arrow keys.',
-  stepNote: '电容与电感初始储能为零。开关保持当前状态。|Zero initial energy. Switch positions stay fixed.',
+  sweepNote:
+    '以 CH1 为参考，显示 CH2 的增益与相位差。点击曲线或用方向键移动游标。|Gain and phase of CH2 relative to CH1. Click the plot or use the arrow keys.',
+  stepNote:
+    '电容与电感初始储能为零。开关保持当前状态。|Zero initial energy. Switch positions stay fixed.',
   share: '分享电路|Share circuit',
-  linkNote: '链接包含元件参数、接线和探头位置。拿到链接的人可以查看和修改自己的副本。|Anyone with this link can view the components, wiring and probes, and edit their own copy.',
+  linkNote:
+    '链接包含元件参数、接线和探头位置。拿到链接的人可以查看和修改自己的副本。|Anyone with this link can view the components, wiring and probes, and edit their own copy.',
   copy: '复制链接|Copy link',
   copied: '已复制|Copied',
   manual: '请手动复制选中的链接|Copy the selected URL manually',
-  longLink: '电路较大，部分应用可能截断链接。建议同时保存 JSON 文件。|This long link may be truncated. Save a JSON copy as well.',
-  preview: '已打开分享副本。修改后请保存文件，原有电路会保留。|Shared copy. Save edits to a file. Your previous circuit is preserved.',
-  invalidLink: '链接无效或不完整，已保留原电路。|Invalid or incomplete link. Your previous circuit is unchanged.',
+  longLink:
+    '电路较大，部分应用可能截断链接。建议同时保存 JSON 文件。|This long link may be truncated. Save a JSON copy as well.',
+  preview:
+    '已打开分享副本。修改后请保存文件，原有电路会保留。|Shared copy. Save edits to a file. Your previous circuit is preserved.',
+  invalidLink:
+    '链接无效或不完整，已保留原电路。|Invalid or incomplete link. Your previous circuit is unchanged.',
   feedback: '在 GitHub 反馈问题或建议|Give feedback on GitHub',
   cases: '实验案例|Examples',
   fresh: '新建电路|New circuit',
@@ -169,7 +207,7 @@ const words = {
   guide4:
     '示波器显示直流或正弦稳态，交流电源使用峰值。点击测量结果旁的「分析」，查看扫频或零初始储能的阶跃响应，导出 CSV。|The scope shows DC or sinusoidal steady state. AC uses peak values. Select Analyze in Measurements for Bode plots, zero-state step response and CSV export.',
   guide5:
-    '当前电路自动保留在本机浏览器中。用“保存”下载 JSON 文件，以便日后在其他设备打开。|This browser remembers the last circuit when local storage is available. Save downloads a portable JSON file.',
+    '自由画布可保存 JSON。三相实验台用线电压有效值，选择 Y 四线、Y 三线或 Δ，点击分享电路后复制链接保存。实验报告可直接填写空白字段，再下载 HTML 或打印为 PDF。|Save the board as JSON. Three-phase uses line RMS voltages and Y with neutral, floating Y or delta. Copy a link to preserve it. Fill blank report fields, then save HTML or print to PDF.',
   waiting: '已暂停，运行后更新测量|Paused. Resume for new readings.',
   ideal: '稳态仿真|Steady state',
   below: '范围|Range',
@@ -199,17 +237,18 @@ try {
 } catch {}
 function clean(data) {
   const x = EL.validate(data)
-  if (!['lp', 'hp', 'dc', 'rlc', 'switch', 'blank'].includes(x.key)) throw Error('file')
+  if (![...EL.cases, 'blank'].includes(x.key)) throw Error('file')
   return {
     key: x.key,
-    parts: x.parts.map(({ id, type, x, y, value, rot, f, closed }) => ({
+    parts: x.parts.map(({ id, type, x, y, value, rot, f, closed, tap }) => ({
       id,
       type,
       x,
       y,
       rot,
       value: limits[type] ? value : undefined,
-      f: type === 'AC' ? f : undefined,
+      f: EL.isAC({ type }) ? f : undefined,
+      tap: type === 'P' ? tap : undefined,
       closed: type === 'S' ? closed : undefined,
     })),
     wires: x.wires,
@@ -261,7 +300,7 @@ function replace(x, reset = false) {
   remember()
   d = x
   if (!reset) origin = structuredClone(x)
-  selected = part('C1')?.id || part('R2')?.id || d.parts[0]?.id || null
+  selected = part('P1')?.id || part('C1')?.id || part('R2')?.id || d.parts[0]?.id || null
   line = -1
   cancel()
   autoFit()
@@ -290,14 +329,31 @@ const unitVal = (p, k) => (k === 'f' ? p.f : p.value)
 const colors = ['#2284ec', '#e68a18'],
   trace = ['#50cdff', '#ffbd4a']
 const flip = (p) => p.rot % 2
-const compSymbol = (type, closed = true, tile = false) => {
+const compSymbol = (type, closed = true, tile = false, rot = 0) => {
   const shapes = {
+    P: 'M-48 0H-26M26 0H48 M-26 -9H26V9H-26Z M0 -' + (tile ? 26 : 48) + 'V-10M-5 -17L0 -10L5 -17',
     R: 'M-48 0H-26M26 0H48 M-26 -10H26V10H-26Z',
     C: 'M-48 0H-6M6 0H48 M-6 -21V21M6 -21V21',
     L: 'M-48 0H-32' + 'a8 10 0 0 1 16 0'.repeat(4) + 'H48',
     G: 'M0 0V21M-18 21H18M-12 28H12M-5 35H5',
     S: 'M-48 0H-19M19 0H48 M-15 0L15 ' + (closed ? '0' : '-22'),
     W: 'M-44 13H0V-13H44',
+  }
+  if (['I', 'J', 'A', 'U'].includes(type)) {
+    const symbol = {
+      A: 'M-9 10L0 -10L9 10M-5 2H5',
+      U: 'M-9 -10L0 10L9 -10',
+      I: 'M0 13V-13M-6 -5L0 -13L6 -5',
+      J: 'M-5 13V-13M-11 -5L-5 -13L1 -5M8 11C-2 6 18 -5 8 -11',
+    }[type]
+    const angle = tile ? 0 : ['A', 'U'].includes(type) ? -90 * rot : -90
+    return (
+      '<path d="M-48 0H-21M21 0H48"/><circle r="21" fill="white"/><path transform="rotate(' +
+      angle +
+      ')" d="' +
+      symbol +
+      '"/>'
+    )
   }
   if (type === 'AC' || type === 'DC') {
     const rad = tile ? 21 : 25
@@ -344,7 +400,11 @@ function tileSvg(t) {
     ends
       .map(
         ([x, y]) =>
-          '<circle cx="' + x + '" cy="' + y + '" r="4.2" fill="white" stroke="#2868ea" stroke-width="3"/>',
+          '<circle cx="' +
+          x +
+          '" cy="' +
+          y +
+          '" r="4.2" fill="white" stroke="#2868ea" stroke-width="3"/>',
       )
       .join('') +
     '</svg>'
@@ -362,12 +422,16 @@ function labels() {
   $('lang').textContent = en ? '中' : 'EN'
   $('tiles').innerHTML = [
     ['sources', 'AC', 'DC'],
+    ['current', 'I', 'J'],
     ['passive', 'R', 'C', 'L', 'S'],
-    ['links', 'G', 'W'],
+    ['tools', 'P', 'A', 'U', 'G'],
+    ['links', 'W'],
   ]
     .map(
       ([group, ...types]) =>
-        '<div class="group">' +
+        '<div class="group group-' +
+        group +
+        '">' +
         txt(group === 'passive' ? 'components' : group) +
         '</div>' +
         types
@@ -403,6 +467,7 @@ function labels() {
 words.components = '基础元件|Basic parts'
 words.links = '连接|Connections'
 function showDialog(title, body) {
+  $('dialog').classList.toggle('phaseDialog', title === 'three')
   $('dialog').classList.toggle('study', title === 'studies')
   $('dialog').setAttribute('aria-label', txt(title))
   $('dialogBody').innerHTML =
@@ -420,7 +485,7 @@ function showDialog(title, body) {
 $('cases').onclick = () => {
   showDialog(
     'cases',
-    ['lp', 'hp', 'rlc', 'dc', 'switch']
+    EL.cases
       .map(
         (k) =>
           '<button class="option" data-key="' +
@@ -453,9 +518,17 @@ const site = 'https://baldwincdanielm-ui.github.io/ElectroLab/'
 const repo = 'https://github.com/baldwincdanielm-ui/ElectroLab'
 const feedbackLink = () =>
   '<a class="feedback" target="_blank" rel="noopener noreferrer" href="' +
-  repo + '/issues/new/choose">' + txt('feedback') + ' ↗</a>'
+  repo +
+  '/issues/new/choose">' +
+  txt('feedback') +
+  ' ↗</a>'
 $('help').onclick = () =>
-  showDialog('help', [1, 2, 3, 4, 5].map((i) => '<p>' + txt(sharedView && i === 5 ? 'preview' : 'guide' + i) + '</p>').join('') + feedbackLink())
+  showDialog(
+    'help',
+    [1, 2, 3, 4, 5]
+      .map((i) => '<p>' + txt(sharedView && i === 5 ? 'preview' : 'guide' + i) + '</p>')
+      .join('') + feedbackLink(),
+  )
 
 // Fragment-only snapshot. The circuit schema uses ASCII IDs and numeric values.
 let sharedView = false
@@ -473,7 +546,8 @@ function openSnapshot() {
       const args = new URLSearchParams(hash.slice(1))
       const key = args.get('lab')
       study = args.get('view')
-      if (!['lp','hp','rlc','dc','switch'].includes(key)) throw Error('invalidLink')
+      if (key === 'three') return openThree(args)
+      if (!EL.cases.includes(key)) throw Error('invalidLink')
       copy = EL.example(key)
     } else {
       if (hash.length > 24000 || !/^#v1=[A-Za-z0-9_-]+$/.test(hash)) throw Error('invalidLink')
@@ -485,22 +559,34 @@ function openSnapshot() {
     running = true
     replace(copy)
     toast(txt('preview'))
-    if (['step','sweep'].includes(study)) openStudy(study)
+    if (['step', 'sweep'].includes(study)) openStudy(study)
   } catch {
     toast(txt('invalidLink'))
   }
 }
 $('share').onclick = () => {
   const url = circuitLink()
-  showDialog('share', '<p>' + txt('linkNote') + '</p>' +
-    '<div class="shareBox"><input id="shareUrl" readonly aria-label="' + txt('share') +
-    '"><button class="primary" id="copyLink">' + txt('copy') + '</button></div>' +
-    '<p role="status" id="copyStatus">' + (url.length > 2000 ? txt('longLink') : '') + '</p>' + feedbackLink())
+  showDialog(
+    'share',
+    '<p>' +
+      txt('linkNote') +
+      '</p>' +
+      '<div class="shareBox"><input id="shareUrl" readonly aria-label="' +
+      txt('share') +
+      '"><button class="primary" id="copyLink">' +
+      txt('copy') +
+      '</button></div>' +
+      '<p role="status" id="copyStatus">' +
+      (url.length > 2000 ? txt('longLink') : '') +
+      '</p>' +
+      feedbackLink(),
+  )
   const input = $('shareUrl')
   input.value = url
   input.onclick = () => input.select()
   $('copyLink').onclick = async () => {
-    const button = $('copyLink'), status = $('copyStatus')
+    const button = $('copyLink'),
+      status = $('copyStatus')
     try {
       await navigator.clipboard.writeText(url)
       button.textContent = txt('copied')
@@ -571,7 +657,8 @@ function terminal(pin) {
   const [id, i] = pin.split(':'),
     p = part(id),
     v = p.type === 'G' ? 0 : i === '0' ? -48 : 48
-  return [24 * p.x + v * [1, 0, -1, 0][p.rot], 24 * p.y + v * [0, 1, 0, -1][p.rot]]
+  const dir = (p.rot + (i === '2' ? 3 : 0)) % 4
+  return [24 * p.x + v * [1, 0, -1, 0][dir], 24 * p.y + v * [0, 1, 0, -1][dir]]
 }
 function pathFor(a, b) {
   const [x, y] = terminal(a),
@@ -630,6 +717,10 @@ function draw() {
       b = g ? 27 : v ? 54 : 32
     let textX = v ? (p.x <= 0 ? -46 : 46) : 0,
       textY = v ? -5 : -35
+    if (p.type === 'P') {
+      if (v) textX = p.rot === 1 ? -46 : 46
+      else textX = 40
+    }
     const h = g ? 17 : 0
     s += '<g data-id="' + p.id + '" transform="translate(' + p.x * 24 + ' ' + p.y * 24 + ')">'
     s +=
@@ -652,11 +743,17 @@ function draw() {
       ')" stroke="' +
       (sel ? '#1e5cfa' : '#20395b') +
       '" stroke-width="3.2">' +
-      compSymbol(p.type, p.closed) +
+      compSymbol(p.type, p.closed, false, p.rot) +
       '</g>'
     if (!g) {
       const anchor = v ? (textX < 0 ? 'end' : 'start') : 'middle'
       let val = limits[p.type] ? fmt(p.value, unit[p.type]) : txt(p.closed ? 'closed' : 'opened')
+      if (p.type === 'P') val += ' · ' + p.tap + '%'
+      if (p.type === 'A' || p.type === 'U') {
+        const z = p.type === 'A' ? result?.currents[p.id] : result?.differences[p.id]
+        val =
+          z && !dirty ? fmt(result.f ? mag(z) / Math.SQRT2 : z[0], p.type === 'A' ? 'A' : 'V', 4) : '—'
+      }
       s +=
         '<g stroke="none" text-anchor="' +
         anchor +
@@ -675,7 +772,7 @@ function draw() {
         '" font-size="16" font-weight="500" fill="#3e5574">' +
         val +
         '</text>'
-      if (p.type === 'AC')
+      if (EL.isAC(p))
         s +=
           '<text x="' +
           textX +
@@ -801,9 +898,10 @@ function place(t, xy) {
   do {
     id = (['AC', 'DC'].includes(t) ? 'V' : t) + n++
   } while (part(id))
-  let p = { id, type: t, x, y, rot: ['AC', 'DC', 'C'].includes(t) ? 1 : 0 }
-  if (limits[t]) p.value = { R: 1000, C: 1e-7, L: 0.01, AC: 5, DC: 9 }[t]
-  if (t === 'AC') p.f = 1000
+  let p = { id, type: t, x, y, rot: ['AC', 'DC', 'C', 'I', 'J', 'P', 'U'].includes(t) ? 1 : 0 }
+  if (limits[t]) p.value = { R: 1000, C: 1e-7, L: 0.01, AC: 5, DC: 9, I: 0.01, J: 0.01, P: 10000 }[t]
+  if (EL.isAC(p)) p.f = 1000
+  if (t === 'P') p.tap = 50
   if (t === 'S') p.closed = false
   remember()
   d.parts.push(p)
@@ -856,7 +954,7 @@ board.ondragover = (e) => e.preventDefault()
 board.ondrop = (e) => {
   e.preventDefault()
   const t = e.dataTransfer.getData('application/x-electrolab')
-  if (['AC', 'DC', 'R', 'L', 'C', 'G', 'S'].includes(t)) place(t, pos(e))
+  if (EL.types.includes(t)) place(t, pos(e))
 }
 $('pointer').onclick = () => {
   cancel()
@@ -1012,6 +1110,8 @@ document.onkeydown = (e) => {
   if (k === 'delete' || k === 'backspace') remove()
 }
 const preset = {
+  I: [0.001, 0.005, 0.01, 0.02],
+  P: [1000, 5000, 10000, 50000],
   C: [1e-8, 4.7e-8, 1e-7, 1e-6],
   L: [0.001, 0.01, 0.1, 1],
   R: [100, 1000, 4700, 10000],
@@ -1042,7 +1142,7 @@ function properties() {
     return
   }
   const t = p.type,
-    keys = !limits[t] ? [] : t === 'AC' ? ['AC', 'f'] : [t]
+    keys = !limits[t] ? [] : EL.isAC(p) ? [t, 'f'] : [t]
   const form = (k) => {
     const [lo, hi] = limits[k],
       val = unitVal(p, k),
@@ -1109,6 +1209,10 @@ function properties() {
     txt(t) +
     '</span></div></div>' +
     keys.map(form).join('') +
+    (t === 'P'
+      ? `<label class="label" for="tap">${txt('tap')} <output id="tapValue">${p.tap}%</output></label><input id="tap" type="range" min="0" max="100" step="1" value="${p.tap}"><div class="small">${txt('tapHelp')}</div>`
+      : '') +
+    (['A', 'U'].includes(t) ? '<p class="empty">' + txt(t + 'Help') + '</p>' : '') +
     (t === 'S'
       ? '<button id="toggle" class="primary">' +
         txt(p.closed ? 'closed' : 'opened') +
@@ -1129,12 +1233,26 @@ function properties() {
   if ($('rotate')) $('rotate').onclick = rotate
   $('del').onclick = remove
   if ($('toggle')) $('toggle').onclick = toggle
+  if (t === 'P') {
+    const tap = $('tap')
+    tap.style.setProperty('--at', p.tap + '%')
+    tap.oninput = () => {
+      if (!gesture) remember()
+      gesture = true
+      p.tap = Number(tap.value)
+      tap.style.setProperty('--at', p.tap + '%')
+      $('tapValue').textContent = p.tap + '%'
+      update(true, true)
+    }
+    tap.onchange = tap.onblur = () => (gesture = null)
+  }
   for (const k of keys) {
     const box = $('num' + k),
       u = $('unit' + k),
       r = $('range' + k),
       [lo, hi] = limits[k]
-    const colorTrack = () => r.style.setProperty('--at', (100 * (+r.value - r.min)) / (r.max - r.min) + '%')
+    const colorTrack = () =>
+      r.style.setProperty('--at', (100 * (+r.value - r.min)) / (r.max - r.min) + '%')
     colorTrack()
     function commit(v, sliding = false, keepUnit = false) {
       const num = Number(v.toPrecision(12))
@@ -1164,7 +1282,9 @@ function properties() {
     r.oninput = () => commit(Math.min(hi, Math.max(lo, +round(10 ** Number(r.value), 3))), true)
     r.onchange = r.onblur = () => (gesture = null)
     if (keys.length === 1)
-      document.querySelectorAll('[data-value]').forEach((b) => (b.onclick = () => commit(+b.dataset.value)))
+      document
+        .querySelectorAll('[data-value]')
+        .forEach((b) => (b.onclick = () => commit(+b.dataset.value)))
   }
   readout()
 }
@@ -1181,7 +1301,7 @@ function readout() {
         txt(k) +
         (result?.f ? ' RMS' : '') +
         '</span><b>' +
-        (!dirty && z ? fmt(mag(z) / rms, i ? 'A' : 'V') : '—') +
+        (!dirty && z ? fmt(result.f ? mag(z) / rms : z[0], i ? 'A' : 'V') : '—') +
         '</b></div>'
       )
     })
@@ -1195,7 +1315,11 @@ function meter() {
     '<div class="row ' + cl + '"><span>' + k + '</span><strong>' + (dirty ? '—' : v) + '</strong></div>'
   let display = (z) => (!z ? '—' : fmt(f ? mag(z) : z[0], 'V', 4))
   let delta = good && f && mag(b) > 1e-12 ? ((phase(b) - phase(a) + 540) % 360) - 180 : null
-  let gain = good ? (mag(b) < 1e-12 ? '−∞ dB' : (20 * Math.log10(mag(b) / mag(a))).toFixed(2) + ' dB') : '—'
+  let gain = good
+    ? mag(b) < 1e-12
+      ? '−∞ dB'
+      : (20 * Math.log10(mag(b) / mag(a))).toFixed(2) + ' dB'
+    : '—'
   $('meter').innerHTML =
     [a, b]
       .map((v, i) =>
@@ -1323,7 +1447,9 @@ function plot() {
           ctx.beginPath()
           ctx.arc(hover, mid - (v * H) / (2 * limit), 4, 0, Math.PI * 2)
           ctx.fill()
-          return '<br><span style="color:' + trace[i] + '">CH' + (i + 1) + ' ' + fmt(v, 'V', 4) + '</span>'
+          return (
+            '<br><span style="color:' + trace[i] + '">CH' + (i + 1) + ' ' + fmt(v, 'V', 4) + '</span>'
+          )
         })
         .join('')
   }
@@ -1370,11 +1496,21 @@ function update(keepFields = false, changed = true) {
   const targetLabel = key === 'rlc' ? (en ? 'Resonance' : '谐振频率') : en ? 'Cutoff' : '截止频率'
   const available = target && target >= limits.f[0] && target <= limits.f[1]
   $('guide').innerHTML =
-    '<h3>' + icon('idea') + txt('guide') + '</h3>' + txt(key + 'Tip') +
+    '<h3>' +
+    icon('idea') +
+    txt('guide') +
+    '</h3>' +
+    txt(key + 'Tip') +
     (target
-      ? '<button id="targetFreq" ' + (available ? '' : 'disabled') + ' title="' +
-        (en ? 'Set source frequency' : '点击将电源调至此频率') + '">' +
-        targetLabel + ' ' + fmt(target, 'Hz', 4) + '<span>↗</span></button>'
+      ? '<button id="targetFreq" ' +
+        (available ? '' : 'disabled') +
+        ' title="' +
+        (en ? 'Set source frequency' : '点击将电源调至此频率') +
+        '">' +
+        targetLabel +
+        ' ' +
+        fmt(target, 'Hz', 4) +
+        '<span>↗</span></button>'
       : '')
   if (available) $('targetFreq').onclick = () => setSourceFrequency(target)
   $('undo').disabled = !undo.length
@@ -1408,11 +1544,11 @@ function landmark(key) {
   const presetCircuit = ['lp', 'hp', 'rlc'].includes(key)
   return presetCircuit
     ? 1 /
-      (2 *
-        Math.PI *
-        (key === 'rlc'
-          ? Math.sqrt(part('L1').value * part('C1').value)
-          : part('R1').value * part('C1').value))
+        (2 *
+          Math.PI *
+          (key === 'rlc'
+            ? Math.sqrt(part('L1').value * part('C1').value)
+            : part('R1').value * part('C1').value))
     : null
 }
 

@@ -9,17 +9,37 @@ const EL = (() => {
     phase = (z) => (Math.atan2(z[1], z[0]) * 180) / Math.PI
   const zero = [0, 0],
     one = [1, 0]
-  const pins = (c) => (c.type === 'G' ? [c.id + ':0'] : [c.id + ':0', c.id + ':1'])
-  const source = (c) => ['AC', 'DC'].includes(c.type)
+  const pins = (c) =>
+    (c.type === 'G' ? [0] : c.type === 'P' ? [0, 1, 2] : [0, 1]).map((i) => c.id + ':' + i)
+  const isCurrent = (c) => ['I', 'J'].includes(c.type)
+  const isAC = (c) => ['AC', 'J'].includes(c.type)
+  const source = (c) => ['AC', 'DC'].includes(c.type) || isCurrent(c)
+  const types = ['AC', 'DC', 'I', 'J', 'R', 'L', 'C', 'S', 'G', 'P', 'A', 'U']
+  const cases = ['lp', 'hp', 'rlc', 'dc', 'switch', 'pot', 'meters', 'parallel']
   const limits = {
     AC: [0.01, 1000],
     DC: [0.01, 1000],
+    I: [1e-6, 100],
+    J: [1e-6, 100],
+    P: [1, 1e7],
     R: [0.1, 1e8],
     C: [1e-12, 1],
     L: [1e-6, 100],
     f: [0.1, 1e6],
   }
-  const unit = { AC: 'V', DC: 'V', R: 'Ω', L: 'H', C: 'F', f: 'Hz' }
+  const unit = { AC: 'V', DC: 'V', I: 'A', J: 'A', P: 'Ω', R: 'Ω', L: 'H', C: 'F', f: 'Hz' }
+  // Wiper percentage measured from terminal 1. End positions are ideal shorts.
+  function branches(parts) {
+    return parts.flatMap((p) => {
+      const [a, b, tap] = pins(p)
+      if (p.type === 'P')
+        return [
+          { id: p.id, type: 'R', a, b: tap, value: (p.value * (100 - p.tap)) / 100 },
+          { type: 'R', a: tap, b, value: (p.value * p.tap) / 100 },
+        ].filter((r) => r.value > 0)
+      return ['R', 'L', 'C'].includes(p.type) ? [{ ...p, a, b }] : []
+    })
+  }
   function validate(d) {
     if (
       !d ||
@@ -33,7 +53,7 @@ const EL = (() => {
     for (const p of d.parts) {
       if (
         !p ||
-        !['AC', 'DC', 'R', 'L', 'C', 'S', 'G'].includes(p.type) ||
+        !types.includes(p.type) ||
         typeof p.id !== 'string' ||
         !/^[A-Z][1-9][0-9]{0,3}$/.test(p.id) ||
         ids.has(p.id)
@@ -45,7 +65,8 @@ const EL = (() => {
         ![0, 1, 2, 3].includes(p.rot)
       )
         throw Error('file')
-      for (const k of [p.type, ...(p.type === 'AC' ? ['f'] : [])]) {
+      if (p.type === 'P' && (!Number.isInteger(p.tap) || p.tap < 0 || p.tap > 100)) throw Error('range')
+      for (const k of [p.type, ...(isAC(p) ? ['f'] : [])]) {
         if (limits[k]) {
           let v = k === 'f' ? p.f : p.value
           if (!Number.isFinite(v) || v < limits[k][0] || v > limits[k][1]) throw Error('range')
@@ -55,10 +76,16 @@ const EL = (() => {
     }
     let ends = new Set(d.parts.flatMap(pins))
     if (
-      d.wires.some((w) => !Array.isArray(w) || w.length !== 2 || w.some((x) => !ends.has(x)) || w[0] === w[1])
+      d.wires.some(
+        (w) => !Array.isArray(w) || w.length !== 2 || w.some((x) => !ends.has(x)) || w[0] === w[1],
+      )
     )
       throw Error('file')
-    if (!Array.isArray(d.probes) || d.probes.length !== 2 || d.probes.some((p) => p !== null && !ends.has(p)))
+    if (
+      !Array.isArray(d.probes) ||
+      d.probes.length !== 2 ||
+      d.probes.some((p) => p !== null && !ends.has(p))
+    )
       throw Error('file')
     return d
   }
@@ -67,7 +94,8 @@ const EL = (() => {
       all = parts.flatMap(pins),
       src = parts.filter(source)
     if (src.length !== 1) throw Error('source')
-    const v = src[0], dc = !transient && v.type === 'DC'
+    const v = src[0],
+      dc = !transient && !isAC(v)
     const grounds = parts.filter((p) => p.type === 'G')
     if (!grounds.length) throw Error('ground')
     const parent = new Map(all.map((x) => [x, x]))
@@ -81,26 +109,30 @@ const EL = (() => {
     for (let p of parts) {
       if (p.type === 'G') join(ref, pins(p)[0])
       if ((p.type === 'S' && p.closed) || (p.type === 'L' && dc)) join(...pins(p))
+      if (transient && p.type === 'A') join(...pins(p))
+      if (p.type === 'P' && (p.tap === 0 || p.tap === 100))
+        join(pins(p)[2], pins(p)[p.tap === 0 ? 1 : 0])
     }
     const ground = root(ref),
       nodes = [...new Set(all.map(root))].filter((k) => k !== ground)
     const indices = new Map(nodes.map((node, i) => [node, i]))
     const idx = (k) => indices.get(root(k)) ?? -1
     const [pos, minus] = pins(v).map(idx)
-    if (pos === minus) throw Error('short')
+    if (pos === minus && !isCurrent(v)) throw Error('short')
     return { parts, all, v, pos, minus, ground, root, idx, n: nodes.length }
   }
   function solve(d) {
     const { parts, all, v, pos, minus, ground, root, idx, n } = topology(d)
-    const f = v.type === 'AC' ? v.f : 0,
+    const meters = parts.filter((p) => p.type === 'A')
+    const f = isAC(v) ? v.f : 0,
       om = 2 * Math.PI * f,
-      N = n + 1,
+      N = n + 1 + meters.length,
       A = Array.from({ length: N }, () => Array(N + 1).fill(zero))
     function stamp(i, j, y) {
       if (i >= 0 && j >= 0) A[i][j] = add(A[i][j], y)
     }
     const Y = {}
-    for (let p of parts) {
+    for (let p of branches(parts)) {
       let y =
         p.type === 'R'
           ? [1 / p.value, 0]
@@ -110,18 +142,30 @@ const EL = (() => {
               ? [0, -1 / (om * p.value)]
               : null
       if (!y) continue
-      const [i, j] = pins(p).map(idx)
-      Y[p.id] = y
+      const [i, j] = [idx(p.a), idx(p.b)]
+      if (p.id) Y[p.id] = y
       stamp(i, i, y)
       stamp(j, j, y)
       stamp(i, j, neg(y))
       stamp(j, i, neg(y))
     }
-    stamp(pos, n, one)
-    stamp(n, pos, one)
-    stamp(minus, n, neg(one))
-    stamp(n, minus, neg(one))
-    A[n][N] = [v.value, 0]
+    function voltageBranch(i, j, k) {
+      stamp(i, k, one)
+      stamp(k, i, one)
+      stamp(j, k, neg(one))
+      stamp(k, j, neg(one))
+    }
+    if (isCurrent(v)) {
+      // Positive injection at pin 0. Current readings use passive sign convention.
+      stamp(pos, N, [v.value, 0])
+      stamp(minus, N, [-v.value, 0])
+      A[n][n] = one
+      A[n][N] = [-v.value, 0]
+    } else {
+      voltageBranch(pos, minus, n)
+      A[n][N] = [v.value, 0]
+    }
+    meters.forEach((p, i) => voltageBranch(...pins(p).map(idx), n + 1 + i))
     // Scale rows before Gaussian elimination with partial pivoting.
     for (let row of A) {
       const s = Math.max(...row.slice(0, N).map(mag))
@@ -153,13 +197,18 @@ const EL = (() => {
       const [a, b] = pins(p)
       let u = add(volts[a], neg(volts[b] || zero))
       differences[p.id] = u
-      currents[p.id] = source(p)
-        ? A[n][N]
-        : Y[p.id]
-          ? mul(u, Y[p.id])
-          : p.type === 'S' && !p.closed
-            ? zero
-            : null
+      if (p.type === 'P') {
+        currents[p.id] = p.tap === 100 ? null : mul(add(volts[a], neg(volts[pins(p)[2]])), Y[p.id])
+      } else if (p.type === 'A') currents[p.id] = A[n + 1 + meters.indexOf(p)][N]
+      else if (p.type === 'U') currents[p.id] = zero
+      else
+        currents[p.id] = source(p)
+          ? A[n][N]
+          : Y[p.id]
+            ? mul(u, Y[p.id])
+            : p.type === 'S' && !p.closed
+              ? zero
+              : null
     }
     const signals = d.probes.map((k) => volts[k] || null)
     return { signals, nets, volts, currents, differences, f, ground }
@@ -173,6 +222,40 @@ const EL = (() => {
       parts.push(p)
     }
     if (key === 'blank') return { key, parts, wires, probes: [null, null] }
+    if (key === 'pot') {
+      part('V1', 'DC', -8, 0, 1, 10)
+      part('P1', 'P', 0, 0, 1, 10000)
+      parts.at(-1).tap = 50
+      part('U1', 'U', 8, 2, 1)
+      part('G1', 'G', 0, 5, 0)
+      wires.push(
+        ['V1:0', 'P1:0'],
+        ['V1:1', 'G1:0'],
+        ['P1:1', 'G1:0'],
+        ['P1:2', 'U1:0'],
+        ['U1:1', 'G1:0'],
+      )
+      return { key, parts, wires, probes: ['V1:0', 'U1:0'] }
+    }
+    if (key === 'meters' || key === 'parallel') {
+      const ac = key === 'parallel'
+      part(ac ? 'J1' : 'I1', ac ? 'J' : 'I', -9, 0, 1, 0.01, ac ? 1000 : undefined)
+      part('A1', 'A', -4, -4, 0)
+      part('R1', 'R', 1, 0, 1, 1000)
+      part(ac ? 'C1' : 'U1', ac ? 'C' : 'U', 9, 0, 1, ac ? 1e-7 : undefined)
+      part('G1', 'G', 1, 4, 0)
+      const input = parts[0].id,
+        load = parts[3].id
+      wires.push(
+        [input + ':0', 'A1:0'],
+        ['A1:1', 'R1:0'],
+        ['R1:0', load + ':0'],
+        [input + ':1', 'G1:0'],
+        ['R1:1', 'G1:0'],
+        [load + ':1', 'G1:0'],
+      )
+      return { key, parts, wires, probes: [input + ':0', load + ':0'] }
+    }
     const dc = key === 'dc' || key === 'switch',
       hi = key === 'hp',
       rlc = key === 'rlc'
@@ -191,6 +274,26 @@ const EL = (() => {
     else wires.push([right + ':1', 'G1:0'])
     return { key, parts, wires, probes: ['V1:0', right + ':0'] }
   }
-  return { solve, topology, validate, example, pins, source, mag, phase, limits, unit }
+  return {
+    solve,
+    topology,
+    validate,
+    example,
+    pins,
+    source,
+    mag,
+    phase,
+    limits,
+    unit,
+    isAC,
+    isCurrent,
+    types,
+    cases,
+    branches,
+    add,
+    neg,
+    div,
+    mul,
+  }
 })()
 if (typeof module !== 'undefined') module.exports = EL

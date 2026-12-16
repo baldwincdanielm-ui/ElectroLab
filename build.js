@@ -6,9 +6,13 @@ const license = fs.readFileSync(path.join(__dirname, 'LICENSE'), 'utf8').trim()
 s = s.replace('<!--LICENSE-->', () => '<!--\n' + license + '\n-->')
 for (let [key, file] of [
   ['STYLE', 'app.css'],
+  ['EXTRA', 'extra.css'],
   ['SOLVER', 'solver.js'],
   ['ANALYSIS', 'analysis.js'],
+  ['THREE', 'three.js'],
   ['APP', 'app.js'],
+  ['REPORT', 'report.js'],
+  ['PHASEUI', 'phase-ui.js'],
   ['CHART', 'chart.js'],
 ])
   s = s.replace('/*' + key + '*/', () => read(file))

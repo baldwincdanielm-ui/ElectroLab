@@ -1,6 +1,6 @@
 {
   "name": "electrolab-offline",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "license": "MIT",
   "homepage": "https://baldwincdanielm-ui.github.io/ElectroLab/",
   "bugs": "https://github.com/baldwincdanielm-ui/ElectroLab/issues",
@@ -9,7 +9,7 @@
   "scripts": {
     "build": "node build.js",
     "test": "node --test tests/*.test.js",
-    "test:browser": "node tests/browser.cjs"
+    "test:browser": "node tests/browser.cjs && node tests/instruments.cjs"
   },
   "devDependencies": {
     "playwright-core": "1.66.0"

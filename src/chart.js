@@ -5,7 +5,7 @@ function openStudy(mode) {
   const v = d.parts.find(source)
   if (!v || d.parts.filter(source).length !== 1) return toast(txt('source'))
   if (d.probes.includes(null)) return toast(txt('needProbes'))
-  const ac = v.type === 'AC'
+  const ac = EL.isAC(v)
   const kind = circuitKind(),
     mark = landmark(kind)
   const rc = kind === 'lp' || kind === 'hp'
@@ -22,7 +22,7 @@ function openStudy(mode) {
     `
     <div class="studyBar"><div class="studyTabs">
       ${button('sweep', 'sweep')}${button('step', 'step')}
-    </div>${button('exportCsv', 'exportCsv')}</div>
+    </div><div class="studyExports">${button('studyReport', 'report')}${button('exportCsv', 'exportCsv')}</div></div>
     <form id="studyForm" novalidate>
       <div id="sweepRange">${field('fromHz', 'fromHz', Math.max(0.1, decade / 100))}
         ${field('toHz', 'toHz', Math.min(1e6, decade * 1000))}</div>
@@ -52,7 +52,11 @@ function openStudy(mode) {
   function invalidate(message) {
     rows = null
     $('studyError').textContent = message
-    $('instrument').hidden = $('studyActions').hidden = $('exportCsv').disabled = true
+    $('instrument').hidden =
+      $('studyActions').hidden =
+      $('studyReport').disabled =
+      $('exportCsv').disabled =
+        true
   }
   function calculate() {
     const step = mode === 'step'
@@ -62,7 +66,7 @@ function openStudy(mode) {
     $('stepRange').hidden = !step
     $('applyHz').hidden = step
     $('studyNote').textContent = step
-      ? '0 → ' + fmt(v.value, 'V') + ' · ' + txt('stepNote')
+      ? '0 → ' + fmt(v.value, unit[v.type]) + ' · ' + txt('stepNote')
       : txt('sweepNote')
     try {
       const span = $('span').valueAsNumber * 10 ** Number($('spanUnit').value)
@@ -78,7 +82,7 @@ function openStudy(mode) {
         $('landmark').textContent = label + ' = ' + fmt(target, step ? 's' : 'Hz', 5)
       }
       $('studyError').textContent = ''
-      $('instrument').hidden = $('exportCsv').disabled = false
+      $('instrument').hidden = $('studyReport').disabled = $('exportCsv').disabled = false
       $('studyActions').hidden = step && !hasTarget
       scrub.max = rows.length - 1
       scrub.value = hasTarget ? marker : step ? 100 : nearest(v.f)
@@ -154,6 +158,7 @@ function openStudy(mode) {
     mode = 'step'
     calculate()
   }
+  $('studyReport').onclick = () => circuitReport({ mode, rows, index: Number(scrub.value) })
   $('exportCsv').onclick = () => {
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([Studies.csv(mode, rows)], { type: 'text/csv;charset=utf-8' }))
@@ -262,6 +267,6 @@ function drawStudy(svg, mode, rows) {
   }
 }
 
-$('analyze').onclick = () => openStudy(d.parts.find(source)?.type === 'AC' ? 'sweep' : 'step')
+$('analyze').onclick = () => openStudy(d.parts.some(EL.isAC) ? 'sweep' : 'step')
 openSnapshot()
 window.addEventListener('hashchange', openSnapshot)

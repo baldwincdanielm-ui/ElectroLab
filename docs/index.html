@@ -27,7 +27,7 @@ SOFTWARE.
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ElectroLab · 电路实验室</title>
-<meta name="description" content="在浏览器中搭建电路，比较输入和输出波形。ElectroLab is a bilingual DC and AC circuit simulator with a dual-channel oscilloscope.">
+<meta name="description" content="搭建电路，比较星形与三角形接法，生成实验报告。Offline bilingual circuit lab with three-phase analysis, Bode plots, step response and printable reports.">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 38 38'%3E%3Crect width='38' height='38' rx='11' fill='%23205bfe'/%3E%3Cpath d='M5 20h7l4-11 6 20 4-11h7' stroke='white' stroke-width='3' fill='none'/%3E%3C/svg%3E">
 <style>* {
@@ -1215,12 +1215,421 @@ dialog.study { width: min(820px, 96vw); max-width: 96vw; }
   #studyForm, .studyBar { gap: 4px; }
   #studyForm div { gap: 5px; }
 }
+
+/* Additional instruments and printable report preview */
+.group-current,
+.group-links {
+  display: none;
+}
+#three {
+  background: #eaf1ff;
+  color: #164fc9;
+}
+#three:hover {
+  background: #d9e6ff;
+}
+#tiles [data-type='W'] {
+  grid-column: span 2;
+  flex-direction: row;
+  height: 36px;
+}
+#tiles [data-type='W'] svg {
+  height: 21px;
+}
+@media (min-width: 931px) {
+  #tiles {
+    gap: 5px;
+  }
+  #tiles .group {
+    margin-top: 6px;
+  }
+  .tile {
+    height: clamp(52px, 7.2vh, 78px);
+    gap: 2px;
+    font-size: 12px;
+    padding: 2px;
+  }
+  .tile svg {
+    height: 27px;
+  }
+  .library .hint {
+    margin-block: 8px 4px;
+  }
+}
+@media (max-width: 1310px) {
+  header {
+    gap: 8px;
+    padding-inline: 10px;
+  }
+  .nav {
+    gap: 2px;
+  }
+  .nav #share,
+  .nav #fresh {
+    font-size: 0;
+    gap: 0;
+  }
+}
+@media (max-width: 1120px) {
+  .nav button:not(#lang, #run, #three) {
+    font-size: 0;
+    gap: 0;
+  }
+}
+@media (max-width: 930px) {
+  #tiles {
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+  }
+  #tiles .tile,
+  #tiles [data-type='W'] {
+    height: 48px;
+    gap: 2px;
+    font-size: 11px;
+    padding: 1px;
+  }
+  #tiles .tile svg {
+    height: 24px;
+  }
+  #tiles [data-type='W'] {
+    flex-direction: column;
+  }
+}
+@media (max-width: 690px) {
+  #tiles {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  #tiles [data-type='W'] {
+    grid-column: span 4;
+    flex-direction: row;
+    height: 30px;
+  }
+  .brand {
+    font-size: 0;
+    gap: 0;
+  }
+  .nav button:not(#lang, #run) {
+    padding: 4px;
+    min-width: 26px;
+  }
+  .left {
+    padding-left: 0;
+  }
+  .nav {
+    gap: 0;
+  }
+  header {
+    gap: 2px;
+    padding-inline: 5px;
+  }
+  #lang {
+    margin: 0 2px;
+    padding-inline: 3px;
+  }
+}
+@media (max-width: 365px) {
+  .brand {
+    display: none;
+  }
+  .nav button:not(#lang, #run) {
+    padding: 3px;
+    min-width: 24px;
+  }
+}
+.studyExports,
+.phBtns,
+.phaseTop,
+.loadTitle,
+#reportActions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+#studyReport,
+.phBtns button,
+#htmlDownload {
+  color: #1b51c6;
+  background: #edf3ff;
+  font-weight: 600;
+}
+.studyBar {
+  flex-wrap: wrap;
+}
+dialog.phaseDialog {
+  width: min(1090px, 96vw);
+  max-width: 96vw;
+  padding: 20px;
+}
+.phaseTop,
+.loadTitle {
+  justify-content: space-between;
+}
+.phaseTop {
+  margin-bottom: 14px;
+}
+.phaseGrid {
+  display: grid;
+  grid-template-columns: minmax(320px, 36fr) minmax(0, 64fr);
+  gap: 14px;
+}
+.phConfig,
+.phVisual {
+  min-width: 0;
+}
+.phConfig {
+  background: #f6f8fc;
+  border: 1px solid #e0e7f2;
+  padding: 14px;
+  border-radius: 12px;
+}
+.phConfig label,
+.phLoads span {
+  font-size: 12px;
+  color: #52647c;
+}
+.phSource {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr;
+  gap: 7px;
+}
+.phConfig input:not([type='checkbox']),
+.phConfig select,
+#phUrl {
+  border: 1px solid #cdd8e8;
+  border-radius: 6px;
+  min-width: 0;
+  width: 100%;
+  padding: 6px 5px;
+  font: 14px var(--mono);
+  background: white;
+  color: #152c49;
+  height: 33px;
+  display: block;
+}
+#phUrl {
+  margin-bottom: 10px;
+}
+.phSource label {
+  min-width: 0;
+}
+.phSource input,
+.phSource select {
+  margin-top: 4px;
+}
+.loadTitle {
+  margin: 14px 0 10px;
+}
+.loadTitle select {
+  width: auto;
+  font-family: inherit;
+  font-size: 13px;
+  max-width: 52%;
+}
+.studyTabs button {
+  transition: none;
+}
+.studyTabs button[aria-pressed='true'] {
+  color: white;
+  background: #1c56e4;
+}
+.phLoads {
+  display: grid;
+  grid-template-columns: 22px repeat(3, minmax(0, 1fr)) 36px;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 11px;
+}
+.phLoads input[type='checkbox'] {
+  accent-color: #205bfe;
+  justify-self: center;
+  width: 17px;
+  height: 17px;
+}
+.phConfig .phBtns button {
+  font-size: 12px;
+  background: #e4ecfb;
+  padding: 4px 7px;
+}
+.phConfig p,
+#phNote {
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 10px 0 0;
+}
+#phMetrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+  gap: 10px 6px;
+  font-size: 12px;
+  color: #aebfd6;
+  background: #132641;
+  padding: 13px 14px;
+  border-radius: 11px;
+}
+#phMetrics strong {
+  display: block;
+  color: #fff;
+  font: 600 clamp(13px, 1.2vw, 16px) var(--mono);
+  margin-top: 5px;
+  overflow-wrap: anywhere;
+}
+#phMetrics:empty {
+  display: none;
+}
+.phPictures {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 10px;
+}
+.phPictures figure {
+  margin: 0;
+  background: white;
+  border: 1px solid #dce3ee;
+  border-radius: 12px;
+  padding: 12px 6px 6px;
+  text-align: center;
+}
+.phPictures figcaption {
+  font-size: 12px;
+  font-weight: 600;
+  color: #435979;
+}
+.phPictures svg {
+  width: 100%;
+  max-height: 235px;
+}
+#phPlot {
+  max-width: 100%;
+  font-size: 12px;
+  color: #164fc9;
+  border: 0;
+  background: white;
+  font-weight: 600;
+}
+#phError:not(:empty) {
+  background: #fff2ec;
+  color: #a03917;
+  padding: 10px;
+  margin: 10px 0;
+  border-radius: 7px;
+}
+.phTable {
+  overflow: auto;
+  margin-top: 12px;
+  border-radius: 8px;
+}
+.phTable table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  white-space: nowrap;
+}
+.phTable th {
+  background: #edf3fc;
+  color: #415777;
+  font-size: 12px;
+}
+.phTable td,
+.phTable th {
+  padding: 8px;
+  border-bottom: 1px solid #dce4ef;
+}
+.phTable td {
+  font: 13px var(--mono);
+}
+.phTable tbody tr:nth-child(1) td:first-child {
+  color: #ac5900;
+}
+.phTable tbody tr:nth-child(2) td:first-child {
+  color: #008369;
+}
+.phTable tbody tr:nth-child(3) td:first-child {
+  color: #cf4050;
+}
+.phBtns #phReport {
+  color: white;
+  background: var(--blue);
+}
+#reportViewer {
+  width: min(890px, 97vw);
+  max-width: 97vw;
+  height: 93dvh;
+  max-height: 93dvh;
+  padding: 0;
+}
+#reportViewer[open] {
+  display: flex;
+  flex-direction: column;
+}
+#reportActions {
+  padding: 12px;
+  border-bottom: 1px solid var(--border);
+}
+#paper {
+  width: 100%;
+  border: 0;
+  flex: 1;
+}
+@media (max-width: 840px) {
+  .phaseGrid {
+    grid-template-columns: 1fr;
+  }
+  dialog.phaseDialog {
+    padding: 12px;
+  }
+  .phaseTop,
+  .phBtns {
+    gap: 5px;
+  }
+  .phaseDialog button,
+  #reportActions button {
+    font-size: 12px;
+    padding: 5px;
+  }
+  .phConfig {
+    padding: 10px;
+  }
+  #phMetrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 510px) {
+  #reportActions strong {
+    display: none;
+  }
+  .phPictures {
+    grid-template-columns: 1fr;
+  }
+  .phSource {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .phSource label {
+    font-size: 10px;
+  }
+  .phaseTop .studyTabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    width: 100%;
+  }
+  .phaseTop .studyTabs button {
+    white-space: normal;
+    padding: 3px;
+  }
+  .phLoads {
+    column-gap: 4px;
+  }
+  .phLoads span {
+    font-size: 10px;
+  }
+}
 </style>
 </head>
 <body>
 <header>
 <div class="brand"><svg viewBox="0 0 38 38"><rect width="38" height="38" rx="11" fill="#205bfe"/><path d="M5 20h7l4-11 6 20 4-11h7" stroke="white" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>ElectroLab</div>
-<div class="nav left"><button id="cases" data-icon="book" data-t="cases"></button><button id="fresh" data-icon="plus" data-t="fresh"></button><button id="share" data-icon="share" data-t="share"></button></div>
+<div class="nav left"><button id="cases" data-icon="book" data-t="cases"></button><button id="three" data-icon="three" data-t="three"></button><button id="fresh" data-icon="plus" data-t="fresh"></button><button id="share" data-icon="share" data-t="share"></button><button id="report" data-icon="report" data-t="report"></button></div>
 <div class="nav right"><button id="load" data-icon="folder" data-t="open"></button><input type="file" hidden id="file" accept=".json"><button id="save" data-icon="save" data-t="save"></button><button id="lang">EN</button><button id="run" class="primary"></button></div>
 </header>
 <main>
@@ -1250,6 +1659,7 @@ dialog.study { width: min(820px, 96vw); max-width: 96vw; }
 <section class="panel measure"><h2><i data-i="meter"></i><span data-t="measure"></span><span class="spacer"></span><button id="analyze" data-t="analysis" data-icon="chart"></button></h2><div id="meter"></div></section>
 </main>
 <dialog id="dialog"><div id="dialogBody"></div></dialog>
+<dialog id="reportViewer"><div id="reportActions"></div><iframe id="paper" title="ElectroLab"></iframe></dialog>
 <div id="toast" role="status"></div>
 <script>// Ideal single-source, sinusoidal steady-state or DC circuit analysis. SI units.
 // A signal [a,b] means a*sin(wt) + b*cos(wt); values are peak, not RMS.
@@ -1262,17 +1672,37 @@ const EL = (() => {
     phase = (z) => (Math.atan2(z[1], z[0]) * 180) / Math.PI
   const zero = [0, 0],
     one = [1, 0]
-  const pins = (c) => (c.type === 'G' ? [c.id + ':0'] : [c.id + ':0', c.id + ':1'])
-  const source = (c) => ['AC', 'DC'].includes(c.type)
+  const pins = (c) =>
+    (c.type === 'G' ? [0] : c.type === 'P' ? [0, 1, 2] : [0, 1]).map((i) => c.id + ':' + i)
+  const isCurrent = (c) => ['I', 'J'].includes(c.type)
+  const isAC = (c) => ['AC', 'J'].includes(c.type)
+  const source = (c) => ['AC', 'DC'].includes(c.type) || isCurrent(c)
+  const types = ['AC', 'DC', 'I', 'J', 'R', 'L', 'C', 'S', 'G', 'P', 'A', 'U']
+  const cases = ['lp', 'hp', 'rlc', 'dc', 'switch', 'pot', 'meters', 'parallel']
   const limits = {
     AC: [0.01, 1000],
     DC: [0.01, 1000],
+    I: [1e-6, 100],
+    J: [1e-6, 100],
+    P: [1, 1e7],
     R: [0.1, 1e8],
     C: [1e-12, 1],
     L: [1e-6, 100],
     f: [0.1, 1e6],
   }
-  const unit = { AC: 'V', DC: 'V', R: 'Ω', L: 'H', C: 'F', f: 'Hz' }
+  const unit = { AC: 'V', DC: 'V', I: 'A', J: 'A', P: 'Ω', R: 'Ω', L: 'H', C: 'F', f: 'Hz' }
+  // Wiper percentage measured from terminal 1. End positions are ideal shorts.
+  function branches(parts) {
+    return parts.flatMap((p) => {
+      const [a, b, tap] = pins(p)
+      if (p.type === 'P')
+        return [
+          { id: p.id, type: 'R', a, b: tap, value: (p.value * (100 - p.tap)) / 100 },
+          { type: 'R', a: tap, b, value: (p.value * p.tap) / 100 },
+        ].filter((r) => r.value > 0)
+      return ['R', 'L', 'C'].includes(p.type) ? [{ ...p, a, b }] : []
+    })
+  }
   function validate(d) {
     if (
       !d ||
@@ -1286,7 +1716,7 @@ const EL = (() => {
     for (const p of d.parts) {
       if (
         !p ||
-        !['AC', 'DC', 'R', 'L', 'C', 'S', 'G'].includes(p.type) ||
+        !types.includes(p.type) ||
         typeof p.id !== 'string' ||
         !/^[A-Z][1-9][0-9]{0,3}$/.test(p.id) ||
         ids.has(p.id)
@@ -1298,7 +1728,8 @@ const EL = (() => {
         ![0, 1, 2, 3].includes(p.rot)
       )
         throw Error('file')
-      for (const k of [p.type, ...(p.type === 'AC' ? ['f'] : [])]) {
+      if (p.type === 'P' && (!Number.isInteger(p.tap) || p.tap < 0 || p.tap > 100)) throw Error('range')
+      for (const k of [p.type, ...(isAC(p) ? ['f'] : [])]) {
         if (limits[k]) {
           let v = k === 'f' ? p.f : p.value
           if (!Number.isFinite(v) || v < limits[k][0] || v > limits[k][1]) throw Error('range')
@@ -1308,10 +1739,16 @@ const EL = (() => {
     }
     let ends = new Set(d.parts.flatMap(pins))
     if (
-      d.wires.some((w) => !Array.isArray(w) || w.length !== 2 || w.some((x) => !ends.has(x)) || w[0] === w[1])
+      d.wires.some(
+        (w) => !Array.isArray(w) || w.length !== 2 || w.some((x) => !ends.has(x)) || w[0] === w[1],
+      )
     )
       throw Error('file')
-    if (!Array.isArray(d.probes) || d.probes.length !== 2 || d.probes.some((p) => p !== null && !ends.has(p)))
+    if (
+      !Array.isArray(d.probes) ||
+      d.probes.length !== 2 ||
+      d.probes.some((p) => p !== null && !ends.has(p))
+    )
       throw Error('file')
     return d
   }
@@ -1320,7 +1757,8 @@ const EL = (() => {
       all = parts.flatMap(pins),
       src = parts.filter(source)
     if (src.length !== 1) throw Error('source')
-    const v = src[0], dc = !transient && v.type === 'DC'
+    const v = src[0],
+      dc = !transient && !isAC(v)
     const grounds = parts.filter((p) => p.type === 'G')
     if (!grounds.length) throw Error('ground')
     const parent = new Map(all.map((x) => [x, x]))
@@ -1334,26 +1772,30 @@ const EL = (() => {
     for (let p of parts) {
       if (p.type === 'G') join(ref, pins(p)[0])
       if ((p.type === 'S' && p.closed) || (p.type === 'L' && dc)) join(...pins(p))
+      if (transient && p.type === 'A') join(...pins(p))
+      if (p.type === 'P' && (p.tap === 0 || p.tap === 100))
+        join(pins(p)[2], pins(p)[p.tap === 0 ? 1 : 0])
     }
     const ground = root(ref),
       nodes = [...new Set(all.map(root))].filter((k) => k !== ground)
     const indices = new Map(nodes.map((node, i) => [node, i]))
     const idx = (k) => indices.get(root(k)) ?? -1
     const [pos, minus] = pins(v).map(idx)
-    if (pos === minus) throw Error('short')
+    if (pos === minus && !isCurrent(v)) throw Error('short')
     return { parts, all, v, pos, minus, ground, root, idx, n: nodes.length }
   }
   function solve(d) {
     const { parts, all, v, pos, minus, ground, root, idx, n } = topology(d)
-    const f = v.type === 'AC' ? v.f : 0,
+    const meters = parts.filter((p) => p.type === 'A')
+    const f = isAC(v) ? v.f : 0,
       om = 2 * Math.PI * f,
-      N = n + 1,
+      N = n + 1 + meters.length,
       A = Array.from({ length: N }, () => Array(N + 1).fill(zero))
     function stamp(i, j, y) {
       if (i >= 0 && j >= 0) A[i][j] = add(A[i][j], y)
     }
     const Y = {}
-    for (let p of parts) {
+    for (let p of branches(parts)) {
       let y =
         p.type === 'R'
           ? [1 / p.value, 0]
@@ -1363,18 +1805,30 @@ const EL = (() => {
               ? [0, -1 / (om * p.value)]
               : null
       if (!y) continue
-      const [i, j] = pins(p).map(idx)
-      Y[p.id] = y
+      const [i, j] = [idx(p.a), idx(p.b)]
+      if (p.id) Y[p.id] = y
       stamp(i, i, y)
       stamp(j, j, y)
       stamp(i, j, neg(y))
       stamp(j, i, neg(y))
     }
-    stamp(pos, n, one)
-    stamp(n, pos, one)
-    stamp(minus, n, neg(one))
-    stamp(n, minus, neg(one))
-    A[n][N] = [v.value, 0]
+    function voltageBranch(i, j, k) {
+      stamp(i, k, one)
+      stamp(k, i, one)
+      stamp(j, k, neg(one))
+      stamp(k, j, neg(one))
+    }
+    if (isCurrent(v)) {
+      // Positive injection at pin 0. Current readings use passive sign convention.
+      stamp(pos, N, [v.value, 0])
+      stamp(minus, N, [-v.value, 0])
+      A[n][n] = one
+      A[n][N] = [-v.value, 0]
+    } else {
+      voltageBranch(pos, minus, n)
+      A[n][N] = [v.value, 0]
+    }
+    meters.forEach((p, i) => voltageBranch(...pins(p).map(idx), n + 1 + i))
     // Scale rows before Gaussian elimination with partial pivoting.
     for (let row of A) {
       const s = Math.max(...row.slice(0, N).map(mag))
@@ -1406,13 +1860,18 @@ const EL = (() => {
       const [a, b] = pins(p)
       let u = add(volts[a], neg(volts[b] || zero))
       differences[p.id] = u
-      currents[p.id] = source(p)
-        ? A[n][N]
-        : Y[p.id]
-          ? mul(u, Y[p.id])
-          : p.type === 'S' && !p.closed
-            ? zero
-            : null
+      if (p.type === 'P') {
+        currents[p.id] = p.tap === 100 ? null : mul(add(volts[a], neg(volts[pins(p)[2]])), Y[p.id])
+      } else if (p.type === 'A') currents[p.id] = A[n + 1 + meters.indexOf(p)][N]
+      else if (p.type === 'U') currents[p.id] = zero
+      else
+        currents[p.id] = source(p)
+          ? A[n][N]
+          : Y[p.id]
+            ? mul(u, Y[p.id])
+            : p.type === 'S' && !p.closed
+              ? zero
+              : null
     }
     const signals = d.probes.map((k) => volts[k] || null)
     return { signals, nets, volts, currents, differences, f, ground }
@@ -1426,6 +1885,40 @@ const EL = (() => {
       parts.push(p)
     }
     if (key === 'blank') return { key, parts, wires, probes: [null, null] }
+    if (key === 'pot') {
+      part('V1', 'DC', -8, 0, 1, 10)
+      part('P1', 'P', 0, 0, 1, 10000)
+      parts.at(-1).tap = 50
+      part('U1', 'U', 8, 2, 1)
+      part('G1', 'G', 0, 5, 0)
+      wires.push(
+        ['V1:0', 'P1:0'],
+        ['V1:1', 'G1:0'],
+        ['P1:1', 'G1:0'],
+        ['P1:2', 'U1:0'],
+        ['U1:1', 'G1:0'],
+      )
+      return { key, parts, wires, probes: ['V1:0', 'U1:0'] }
+    }
+    if (key === 'meters' || key === 'parallel') {
+      const ac = key === 'parallel'
+      part(ac ? 'J1' : 'I1', ac ? 'J' : 'I', -9, 0, 1, 0.01, ac ? 1000 : undefined)
+      part('A1', 'A', -4, -4, 0)
+      part('R1', 'R', 1, 0, 1, 1000)
+      part(ac ? 'C1' : 'U1', ac ? 'C' : 'U', 9, 0, 1, ac ? 1e-7 : undefined)
+      part('G1', 'G', 1, 4, 0)
+      const input = parts[0].id,
+        load = parts[3].id
+      wires.push(
+        [input + ':0', 'A1:0'],
+        ['A1:1', 'R1:0'],
+        ['R1:0', load + ':0'],
+        [input + ':1', 'G1:0'],
+        ['R1:1', 'G1:0'],
+        [load + ':1', 'G1:0'],
+      )
+      return { key, parts, wires, probes: [input + ':0', load + ':0'] }
+    }
     const dc = key === 'dc' || key === 'switch',
       hi = key === 'hp',
       rlc = key === 'rlc'
@@ -1444,7 +1937,27 @@ const EL = (() => {
     else wires.push([right + ':1', 'G1:0'])
     return { key, parts, wires, probes: ['V1:0', right + ':0'] }
   }
-  return { solve, topology, validate, example, pins, source, mag, phase, limits, unit }
+  return {
+    solve,
+    topology,
+    validate,
+    example,
+    pins,
+    source,
+    mag,
+    phase,
+    limits,
+    unit,
+    isAC,
+    isCurrent,
+    types,
+    cases,
+    branches,
+    add,
+    neg,
+    div,
+    mul,
+  }
 })()
 if (typeof module !== 'undefined') module.exports = EL
 </script>
@@ -1465,7 +1978,7 @@ const Studies = ((el) => {
       throw Error('band')
     const input = structuredClone(d)
     const v = input.parts.find(el.source)
-    if (v?.type !== 'AC') throw Error('needAC')
+    if (!v || !el.isAC(v)) throw Error('needAC')
     const grid = new Set([start, stop])
     for (let i = 1; i < 320; i++) grid.add(start * (stop / start) ** (i / 320))
     for (const f of [v.f, ...marks]) if (Number.isFinite(f) && f >= start && f <= stop) grid.add(f)
@@ -1522,10 +2035,10 @@ const Studies = ((el) => {
   const intervals = 500
   function integrate(net, probes, duration, stride, initial) {
     const { n, idx, parts, v, pos, minus } = net
-    const branches = parts
-      .filter((p) => ['R', 'L', 'C'].includes(p.type))
+    const branches = el
+      .branches(parts)
       .map((p) => {
-        const [a, b] = el.pins(p).map(idx)
+        const [a, b] = [idx(p.a), idx(p.b)]
         return { a, b, type: p.type, value: p.value, last: 0, older: 0 }
       })
       .filter((p) => p.a !== p.b)
@@ -1547,10 +2060,13 @@ const Studies = ((el) => {
         stamp(a, b, -g)
         stamp(b, a, -g)
       }
-      stamp(pos, n, 1)
-      stamp(n, pos, 1)
-      stamp(minus, n, -1)
-      stamp(n, minus, -1)
+      if (el.isCurrent(v)) stamp(n, n, 1)
+      else {
+        stamp(pos, n, 1)
+        stamp(n, pos, 1)
+        stamp(minus, n, -1)
+        stamp(n, minus, -1)
+      }
       return factor(A)
     }
     let solve = prepare(1 / h)
@@ -1560,7 +2076,10 @@ const Studies = ((el) => {
     for (let i = 1; i <= intervals * stride; i++) {
       if (i === 2) solve = prepare(1.5 / h)
       rhs.fill(0)
-      rhs[n] = v.value
+      if (el.isCurrent(v)) {
+        if (pos >= 0) rhs[pos] += v.value
+        if (minus >= 0) rhs[minus] -= v.value
+      } else rhs[n] = v.value
       for (const p of reactive) {
         const history = (4 * p.last - p.older) / 3
         p.current = p.type === 'C' ? -p.g * history : history
@@ -1586,7 +2105,11 @@ const Studies = ((el) => {
     // an unenergized inductor is zero. Reject incompatible ideal initial states.
     const first = structuredClone(d)
     for (const p of first.parts) {
-      if (el.source(p)) p.type = 'DC'
+      if (el.source(p)) p.type = el.isCurrent(p) ? 'I' : 'DC'
+      if (p.type === 'A') {
+        p.type = 'S'
+        p.closed = true
+      }
       if (['C', 'L'].includes(p.type)) {
         p.closed = p.type === 'C'
         p.type = 'S'
@@ -1603,7 +2126,10 @@ const Studies = ((el) => {
     for (const stride of [4, 8, 16]) {
       const rows = run(stride)
       const stable = [1, 2].every((k) => {
-        const peak = Math.max(net.v.value * 1e-8, ...rows.map((r) => Math.abs(r[k])))
+        const peak = Math.max(
+          el.isCurrent(net.v) ? 1e-12 : net.v.value * 1e-8,
+          ...rows.map((r) => Math.abs(r[k])),
+        )
         return (
           Number.isFinite(peak) && rows.every((r, i) => Math.abs(r[k] - previous[i][k]) <= peak * 0.001)
         )
@@ -1623,10 +2149,107 @@ const Studies = ((el) => {
 })(typeof module === 'undefined' ? EL : require('./solver.js'))
 if (typeof module !== 'undefined') module.exports = Studies
 </script>
+<script>// Balanced ideal supply. All voltages and currents are RMS phasors.
+// Branches run A/B/C -> load star point, or AB, BC, CA respectively.
+const Three = ((el) => {
+  const { add, neg, mul, div, mag } = el
+  const zero = [0, 0],
+    one = [1, 0]
+  const sub = (a, b) => add(a, neg(b))
+  const sum = (zs) => zs.reduce(add, zero)
+  const between = (v, a, b) => Number.isFinite(v) && a <= v && v <= b
+  const connections = ['yn', 'y', 'delta']
+  function preset(name = 'balanced') {
+    const loads = [0, 1, 2].map((i) => ({
+      r: name === 'unequal' ? [30, 60, 90][i] : 30,
+      l: name === 'inductive' ? 80 : 0,
+      c: name === 'capacitive' ? 100 : 0,
+      open: false,
+    }))
+    return { line: 380, hz: 50, seq: 'ABC', wiring: 'yn', loads }
+  }
+  function validate(s) {
+    if (
+      !s ||
+      !connections.includes(s.wiring) ||
+      !['ABC', 'ACB'].includes(s.seq) ||
+      !between(s.line, 0.1, 1e4) ||
+      !between(s.hz, 0.1, 1e5) ||
+      !Array.isArray(s.loads) ||
+      s.loads.length !== 3 ||
+      !s.loads.every(
+        (p) =>
+          p &&
+          between(p.r, 0, 1e6) &&
+          between(p.l, 0, 1e6) &&
+          between(p.c, 0, 1e6) &&
+          typeof p.open === 'boolean',
+      )
+    )
+      throw Error('phaseRange')
+  }
+  function solve(s) {
+    validate(s)
+    const delta = s.wiring === 'delta',
+      floating = s.wiring === 'y'
+    const u = s.line / Math.sqrt(3),
+      w = 2 * Math.PI * s.hz
+    const supply = [0, -1, 1].map((i) => {
+      const angle = (i * (s.seq === 'ABC' ? 1 : -1) * 2 * Math.PI) / 3
+      return [u * Math.cos(angle), u * Math.sin(angle)]
+    })
+    const lines = supply.map((v, i) => sub(v, supply[(i + 1) % 3]))
+    const z = s.loads.map((p) => {
+      if (p.open) return null
+      const xl = (w * p.l) / 1000,
+        xc = p.c ? 1e6 / (w * p.c) : 0
+      const impedance = [p.r, xl - xc]
+      if (mag(impedance) < 1e-10 * Math.max(1, xl, xc)) throw Error('phaseShort')
+      return impedance
+    })
+    const adm = z.map((a) => (a ? div(one, a) : zero))
+    const total = sum(adm)
+    if (floating && mag(total) <= 1e-10 * adm.reduce((v, y) => v + mag(y), 0))
+      throw Error('phaseFloating')
+    const shift = floating ? div(sum(adm.map((g, i) => mul(g, supply[i]))), total) : zero
+    const volts = delta ? lines : supply.map((v) => sub(v, shift))
+    const currents = volts.map((v, i) => mul(v, adm[i]))
+    const lineI = delta ? currents.map((a, i) => sub(a, currents[(i + 2) % 3])) : currents
+    const neutral = s.wiring === 'yn' ? sum(currents) : zero
+    const powers = currents.map(([a, b], i) => mul(volts[i], [a, -b]))
+    const [p, q] = sum(powers),
+      apparent = Math.hypot(p, q)
+    // Vector sum convention. The arithmetic sum is useful for unbalanced loads.
+    const kvaSum = powers.reduce((t, a) => t + mag(a), 0)
+    const pf = apparent > kvaSum * 1e-12 ? Math.max(0, Math.min(1, p / apparent)) : null
+    return {
+      supply,
+      lines,
+      shift,
+      volts,
+      currents,
+      lineI,
+      neutral,
+      z,
+      powers,
+      p,
+      q,
+      apparent,
+      kvaSum,
+      pf,
+    }
+  }
+  return { solve, preset, validate, connections }
+})(typeof module === 'undefined' ? EL : require('./solver.js'))
+if (typeof module !== 'undefined') module.exports = Three
+</script>
 <script>'use strict'
 const $ = (id) => document.getElementById(id),
   { mag, phase, source, pins, unit, limits } = EL
 const paths = {
+  three:
+    'M12 4V12M12 12L4 18M12 12L20 18M9 4a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M1 19a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M17 19a3 3 0 1 0 6 0a3 3 0 1 0 -6 0',
+  report: 'M5 2H14L19 7V22H5Z M14 2V7H19 M8 12H16M8 16H14',
   chart: 'M3 3V20H22M6 8H10Q13 8 15 12T21 16',
   share: 'M9 12H15 M10 6H8A6 6 0 0 0 8 18H10 M14 6H16A6 6 0 0 1 16 18H14',
   book: 'M3 5Q8 3 12 6Q17 3 21 5V20Q16 18 12 21Q7 18 3 20Z M12 6V21',
@@ -1662,15 +2285,44 @@ const icon = (k) =>
   paths[k] +
   '"/></svg>'
 const words = {
+  three: '三相实验|Three-phase',
+  report: '实验报告|Report',
+  tools: '测量与调节|Meters & controls',
+  pot: '电位器分压|Potentiometer',
+  meters: '伏安法测电阻|Ohm’s law',
+  parallel: '恒流源与并联 RC|Parallel RC',
+  potTip:
+    '调节 P1 的滑片，观察 U1 电压。并联负载后再比较。|Adjust P1 and read U1. Add a parallel load to compare.',
+  metersTip:
+    '调节 I1，用 U1 电压除以 A1 电流，求出 R1。|Vary I1. Divide U1 by A1 to find the resistance.',
+  parallelTip:
+    '改变 J1 的频率，观察并联 RC 两端电压。两探头等电位。|Vary J1 frequency and read the voltage across the parallel RC. Both probes share one potential.',
+  I: '直流电流源|DC current',
+  J: '交流电流源|AC current',
+  A: '电流表|Ammeter',
+  U: '电压表|Voltmeter',
+  P: '电位器|Pot',
+  Ival: '电流|Current',
+  Jval: '峰值电流|Peak current',
+  Pval: '总电阻|Resistance',
+  tap: '滑片位置|Wiper',
+  tapHelp:
+    '0% 接 1 端，100% 接 0 端。电流读数取 0 端流入值。|0% at pin 1, 100% at pin 0. Current is measured at pin 0.',
+  AHelp: '理想电流表串联接入，内阻为零。|Ideal zero-resistance ammeter. Connect in series.',
+  UHelp: '理想电压表并联接入，内阻无限大。|Ideal open-circuit voltmeter. Connect in parallel.',
   analysis: '分析|Analyze',
   studies: '电路分析|Circuit analysis',
   sweep: '扫频 · 波特图|Bode plot',
   step: '阶跃响应|Step response',
-  needAC: '扫频需要交流电源。可选择 RC 低通实验。|Choose an AC source for the sweep, e.g. the RC low-pass example.',
+  needAC:
+    '扫频需要交流电源。可选择 RC 低通实验。|Choose an AC source for the sweep, e.g. the RC low-pass example.',
   needProbes: '请先在示波器上连接 CH1 和 CH2。|Connect both scope probes first.',
-  noGain: '探头信号为零，无法绘制增益和相位。请检查探头位置。|Zero probe signal. Check both probe locations.',
-  initial: '初始状态无解或不唯一。请检查电容短接、电感开路时的接线。|Initial state is singular. Check the circuit with capacitors shorted and inductors open.',
-  precision: '结果未通过数值检查。请缩短时间或检查元件参数。|Numerical check failed. Try a shorter duration or check the component values.',
+  noGain:
+    '探头信号为零，无法绘制增益和相位。请检查探头位置。|Zero probe signal. Check both probe locations.',
+  initial:
+    '初始状态无解或不唯一。请检查电容短接、电感开路时的接线。|Initial state is singular. Check the circuit with capacitors shorted and inductors open.',
+  precision:
+    '结果未通过数值检查。请缩短时间或检查元件参数。|Numerical check failed. Try a shorter duration or check the component values.',
   band: '频率应在 0.1 Hz 至 1 MHz 之间，且起点小于终点。|Use increasing frequencies from 0.1 Hz to 1 MHz.',
   duration: '时长应在 1 ns 至 1,000,000 s 之间。|Duration must be between 1 ns and 1,000,000 s.',
   fromHz: '起点 (Hz)|Start (Hz)',
@@ -1680,16 +2332,22 @@ const words = {
   exportCsv: '导出 CSV|Export CSV',
   setFreq: '将此频率应用到电源|Set source frequency',
   cursor: '测量游标|Measurement cursor',
-  sweepNote: '以 CH1 为参考，显示 CH2 的增益与相位差。点击曲线或用方向键移动游标。|Gain and phase of CH2 relative to CH1. Click the plot or use the arrow keys.',
-  stepNote: '电容与电感初始储能为零。开关保持当前状态。|Zero initial energy. Switch positions stay fixed.',
+  sweepNote:
+    '以 CH1 为参考，显示 CH2 的增益与相位差。点击曲线或用方向键移动游标。|Gain and phase of CH2 relative to CH1. Click the plot or use the arrow keys.',
+  stepNote:
+    '电容与电感初始储能为零。开关保持当前状态。|Zero initial energy. Switch positions stay fixed.',
   share: '分享电路|Share circuit',
-  linkNote: '链接包含元件参数、接线和探头位置。拿到链接的人可以查看和修改自己的副本。|Anyone with this link can view the components, wiring and probes, and edit their own copy.',
+  linkNote:
+    '链接包含元件参数、接线和探头位置。拿到链接的人可以查看和修改自己的副本。|Anyone with this link can view the components, wiring and probes, and edit their own copy.',
   copy: '复制链接|Copy link',
   copied: '已复制|Copied',
   manual: '请手动复制选中的链接|Copy the selected URL manually',
-  longLink: '电路较大，部分应用可能截断链接。建议同时保存 JSON 文件。|This long link may be truncated. Save a JSON copy as well.',
-  preview: '已打开分享副本。修改后请保存文件，原有电路会保留。|Shared copy. Save edits to a file. Your previous circuit is preserved.',
-  invalidLink: '链接无效或不完整，已保留原电路。|Invalid or incomplete link. Your previous circuit is unchanged.',
+  longLink:
+    '电路较大，部分应用可能截断链接。建议同时保存 JSON 文件。|This long link may be truncated. Save a JSON copy as well.',
+  preview:
+    '已打开分享副本。修改后请保存文件，原有电路会保留。|Shared copy. Save edits to a file. Your previous circuit is preserved.',
+  invalidLink:
+    '链接无效或不完整，已保留原电路。|Invalid or incomplete link. Your previous circuit is unchanged.',
   feedback: '在 GitHub 反馈问题或建议|Give feedback on GitHub',
   cases: '实验案例|Examples',
   fresh: '新建电路|New circuit',
@@ -1794,7 +2452,7 @@ const words = {
   guide4:
     '示波器显示直流或正弦稳态，交流电源使用峰值。点击测量结果旁的「分析」，查看扫频或零初始储能的阶跃响应，导出 CSV。|The scope shows DC or sinusoidal steady state. AC uses peak values. Select Analyze in Measurements for Bode plots, zero-state step response and CSV export.',
   guide5:
-    '当前电路自动保留在本机浏览器中。用“保存”下载 JSON 文件，以便日后在其他设备打开。|This browser remembers the last circuit when local storage is available. Save downloads a portable JSON file.',
+    '自由画布可保存 JSON。三相实验台用线电压有效值，选择 Y 四线、Y 三线或 Δ，点击分享电路后复制链接保存。实验报告可直接填写空白字段，再下载 HTML 或打印为 PDF。|Save the board as JSON. Three-phase uses line RMS voltages and Y with neutral, floating Y or delta. Copy a link to preserve it. Fill blank report fields, then save HTML or print to PDF.',
   waiting: '已暂停，运行后更新测量|Paused. Resume for new readings.',
   ideal: '稳态仿真|Steady state',
   below: '范围|Range',
@@ -1824,17 +2482,18 @@ try {
 } catch {}
 function clean(data) {
   const x = EL.validate(data)
-  if (!['lp', 'hp', 'dc', 'rlc', 'switch', 'blank'].includes(x.key)) throw Error('file')
+  if (![...EL.cases, 'blank'].includes(x.key)) throw Error('file')
   return {
     key: x.key,
-    parts: x.parts.map(({ id, type, x, y, value, rot, f, closed }) => ({
+    parts: x.parts.map(({ id, type, x, y, value, rot, f, closed, tap }) => ({
       id,
       type,
       x,
       y,
       rot,
       value: limits[type] ? value : undefined,
-      f: type === 'AC' ? f : undefined,
+      f: EL.isAC({ type }) ? f : undefined,
+      tap: type === 'P' ? tap : undefined,
       closed: type === 'S' ? closed : undefined,
     })),
     wires: x.wires,
@@ -1886,7 +2545,7 @@ function replace(x, reset = false) {
   remember()
   d = x
   if (!reset) origin = structuredClone(x)
-  selected = part('C1')?.id || part('R2')?.id || d.parts[0]?.id || null
+  selected = part('P1')?.id || part('C1')?.id || part('R2')?.id || d.parts[0]?.id || null
   line = -1
   cancel()
   autoFit()
@@ -1915,14 +2574,31 @@ const unitVal = (p, k) => (k === 'f' ? p.f : p.value)
 const colors = ['#2284ec', '#e68a18'],
   trace = ['#50cdff', '#ffbd4a']
 const flip = (p) => p.rot % 2
-const compSymbol = (type, closed = true, tile = false) => {
+const compSymbol = (type, closed = true, tile = false, rot = 0) => {
   const shapes = {
+    P: 'M-48 0H-26M26 0H48 M-26 -9H26V9H-26Z M0 -' + (tile ? 26 : 48) + 'V-10M-5 -17L0 -10L5 -17',
     R: 'M-48 0H-26M26 0H48 M-26 -10H26V10H-26Z',
     C: 'M-48 0H-6M6 0H48 M-6 -21V21M6 -21V21',
     L: 'M-48 0H-32' + 'a8 10 0 0 1 16 0'.repeat(4) + 'H48',
     G: 'M0 0V21M-18 21H18M-12 28H12M-5 35H5',
     S: 'M-48 0H-19M19 0H48 M-15 0L15 ' + (closed ? '0' : '-22'),
     W: 'M-44 13H0V-13H44',
+  }
+  if (['I', 'J', 'A', 'U'].includes(type)) {
+    const symbol = {
+      A: 'M-9 10L0 -10L9 10M-5 2H5',
+      U: 'M-9 -10L0 10L9 -10',
+      I: 'M0 13V-13M-6 -5L0 -13L6 -5',
+      J: 'M-5 13V-13M-11 -5L-5 -13L1 -5M8 11C-2 6 18 -5 8 -11',
+    }[type]
+    const angle = tile ? 0 : ['A', 'U'].includes(type) ? -90 * rot : -90
+    return (
+      '<path d="M-48 0H-21M21 0H48"/><circle r="21" fill="white"/><path transform="rotate(' +
+      angle +
+      ')" d="' +
+      symbol +
+      '"/>'
+    )
   }
   if (type === 'AC' || type === 'DC') {
     const rad = tile ? 21 : 25
@@ -1969,7 +2645,11 @@ function tileSvg(t) {
     ends
       .map(
         ([x, y]) =>
-          '<circle cx="' + x + '" cy="' + y + '" r="4.2" fill="white" stroke="#2868ea" stroke-width="3"/>',
+          '<circle cx="' +
+          x +
+          '" cy="' +
+          y +
+          '" r="4.2" fill="white" stroke="#2868ea" stroke-width="3"/>',
       )
       .join('') +
     '</svg>'
@@ -1987,12 +2667,16 @@ function labels() {
   $('lang').textContent = en ? '中' : 'EN'
   $('tiles').innerHTML = [
     ['sources', 'AC', 'DC'],
+    ['current', 'I', 'J'],
     ['passive', 'R', 'C', 'L', 'S'],
-    ['links', 'G', 'W'],
+    ['tools', 'P', 'A', 'U', 'G'],
+    ['links', 'W'],
   ]
     .map(
       ([group, ...types]) =>
-        '<div class="group">' +
+        '<div class="group group-' +
+        group +
+        '">' +
         txt(group === 'passive' ? 'components' : group) +
         '</div>' +
         types
@@ -2028,6 +2712,7 @@ function labels() {
 words.components = '基础元件|Basic parts'
 words.links = '连接|Connections'
 function showDialog(title, body) {
+  $('dialog').classList.toggle('phaseDialog', title === 'three')
   $('dialog').classList.toggle('study', title === 'studies')
   $('dialog').setAttribute('aria-label', txt(title))
   $('dialogBody').innerHTML =
@@ -2045,7 +2730,7 @@ function showDialog(title, body) {
 $('cases').onclick = () => {
   showDialog(
     'cases',
-    ['lp', 'hp', 'rlc', 'dc', 'switch']
+    EL.cases
       .map(
         (k) =>
           '<button class="option" data-key="' +
@@ -2078,9 +2763,17 @@ const site = 'https://baldwincdanielm-ui.github.io/ElectroLab/'
 const repo = 'https://github.com/baldwincdanielm-ui/ElectroLab'
 const feedbackLink = () =>
   '<a class="feedback" target="_blank" rel="noopener noreferrer" href="' +
-  repo + '/issues/new/choose">' + txt('feedback') + ' ↗</a>'
+  repo +
+  '/issues/new/choose">' +
+  txt('feedback') +
+  ' ↗</a>'
 $('help').onclick = () =>
-  showDialog('help', [1, 2, 3, 4, 5].map((i) => '<p>' + txt(sharedView && i === 5 ? 'preview' : 'guide' + i) + '</p>').join('') + feedbackLink())
+  showDialog(
+    'help',
+    [1, 2, 3, 4, 5]
+      .map((i) => '<p>' + txt(sharedView && i === 5 ? 'preview' : 'guide' + i) + '</p>')
+      .join('') + feedbackLink(),
+  )
 
 // Fragment-only snapshot. The circuit schema uses ASCII IDs and numeric values.
 let sharedView = false
@@ -2098,7 +2791,8 @@ function openSnapshot() {
       const args = new URLSearchParams(hash.slice(1))
       const key = args.get('lab')
       study = args.get('view')
-      if (!['lp','hp','rlc','dc','switch'].includes(key)) throw Error('invalidLink')
+      if (key === 'three') return openThree(args)
+      if (!EL.cases.includes(key)) throw Error('invalidLink')
       copy = EL.example(key)
     } else {
       if (hash.length > 24000 || !/^#v1=[A-Za-z0-9_-]+$/.test(hash)) throw Error('invalidLink')
@@ -2110,22 +2804,34 @@ function openSnapshot() {
     running = true
     replace(copy)
     toast(txt('preview'))
-    if (['step','sweep'].includes(study)) openStudy(study)
+    if (['step', 'sweep'].includes(study)) openStudy(study)
   } catch {
     toast(txt('invalidLink'))
   }
 }
 $('share').onclick = () => {
   const url = circuitLink()
-  showDialog('share', '<p>' + txt('linkNote') + '</p>' +
-    '<div class="shareBox"><input id="shareUrl" readonly aria-label="' + txt('share') +
-    '"><button class="primary" id="copyLink">' + txt('copy') + '</button></div>' +
-    '<p role="status" id="copyStatus">' + (url.length > 2000 ? txt('longLink') : '') + '</p>' + feedbackLink())
+  showDialog(
+    'share',
+    '<p>' +
+      txt('linkNote') +
+      '</p>' +
+      '<div class="shareBox"><input id="shareUrl" readonly aria-label="' +
+      txt('share') +
+      '"><button class="primary" id="copyLink">' +
+      txt('copy') +
+      '</button></div>' +
+      '<p role="status" id="copyStatus">' +
+      (url.length > 2000 ? txt('longLink') : '') +
+      '</p>' +
+      feedbackLink(),
+  )
   const input = $('shareUrl')
   input.value = url
   input.onclick = () => input.select()
   $('copyLink').onclick = async () => {
-    const button = $('copyLink'), status = $('copyStatus')
+    const button = $('copyLink'),
+      status = $('copyStatus')
     try {
       await navigator.clipboard.writeText(url)
       button.textContent = txt('copied')
@@ -2196,7 +2902,8 @@ function terminal(pin) {
   const [id, i] = pin.split(':'),
     p = part(id),
     v = p.type === 'G' ? 0 : i === '0' ? -48 : 48
-  return [24 * p.x + v * [1, 0, -1, 0][p.rot], 24 * p.y + v * [0, 1, 0, -1][p.rot]]
+  const dir = (p.rot + (i === '2' ? 3 : 0)) % 4
+  return [24 * p.x + v * [1, 0, -1, 0][dir], 24 * p.y + v * [0, 1, 0, -1][dir]]
 }
 function pathFor(a, b) {
   const [x, y] = terminal(a),
@@ -2255,6 +2962,10 @@ function draw() {
       b = g ? 27 : v ? 54 : 32
     let textX = v ? (p.x <= 0 ? -46 : 46) : 0,
       textY = v ? -5 : -35
+    if (p.type === 'P') {
+      if (v) textX = p.rot === 1 ? -46 : 46
+      else textX = 40
+    }
     const h = g ? 17 : 0
     s += '<g data-id="' + p.id + '" transform="translate(' + p.x * 24 + ' ' + p.y * 24 + ')">'
     s +=
@@ -2277,11 +2988,17 @@ function draw() {
       ')" stroke="' +
       (sel ? '#1e5cfa' : '#20395b') +
       '" stroke-width="3.2">' +
-      compSymbol(p.type, p.closed) +
+      compSymbol(p.type, p.closed, false, p.rot) +
       '</g>'
     if (!g) {
       const anchor = v ? (textX < 0 ? 'end' : 'start') : 'middle'
       let val = limits[p.type] ? fmt(p.value, unit[p.type]) : txt(p.closed ? 'closed' : 'opened')
+      if (p.type === 'P') val += ' · ' + p.tap + '%'
+      if (p.type === 'A' || p.type === 'U') {
+        const z = p.type === 'A' ? result?.currents[p.id] : result?.differences[p.id]
+        val =
+          z && !dirty ? fmt(result.f ? mag(z) / Math.SQRT2 : z[0], p.type === 'A' ? 'A' : 'V', 4) : '—'
+      }
       s +=
         '<g stroke="none" text-anchor="' +
         anchor +
@@ -2300,7 +3017,7 @@ function draw() {
         '" font-size="16" font-weight="500" fill="#3e5574">' +
         val +
         '</text>'
-      if (p.type === 'AC')
+      if (EL.isAC(p))
         s +=
           '<text x="' +
           textX +
@@ -2426,9 +3143,10 @@ function place(t, xy) {
   do {
     id = (['AC', 'DC'].includes(t) ? 'V' : t) + n++
   } while (part(id))
-  let p = { id, type: t, x, y, rot: ['AC', 'DC', 'C'].includes(t) ? 1 : 0 }
-  if (limits[t]) p.value = { R: 1000, C: 1e-7, L: 0.01, AC: 5, DC: 9 }[t]
-  if (t === 'AC') p.f = 1000
+  let p = { id, type: t, x, y, rot: ['AC', 'DC', 'C', 'I', 'J', 'P', 'U'].includes(t) ? 1 : 0 }
+  if (limits[t]) p.value = { R: 1000, C: 1e-7, L: 0.01, AC: 5, DC: 9, I: 0.01, J: 0.01, P: 10000 }[t]
+  if (EL.isAC(p)) p.f = 1000
+  if (t === 'P') p.tap = 50
   if (t === 'S') p.closed = false
   remember()
   d.parts.push(p)
@@ -2481,7 +3199,7 @@ board.ondragover = (e) => e.preventDefault()
 board.ondrop = (e) => {
   e.preventDefault()
   const t = e.dataTransfer.getData('application/x-electrolab')
-  if (['AC', 'DC', 'R', 'L', 'C', 'G', 'S'].includes(t)) place(t, pos(e))
+  if (EL.types.includes(t)) place(t, pos(e))
 }
 $('pointer').onclick = () => {
   cancel()
@@ -2637,6 +3355,8 @@ document.onkeydown = (e) => {
   if (k === 'delete' || k === 'backspace') remove()
 }
 const preset = {
+  I: [0.001, 0.005, 0.01, 0.02],
+  P: [1000, 5000, 10000, 50000],
   C: [1e-8, 4.7e-8, 1e-7, 1e-6],
   L: [0.001, 0.01, 0.1, 1],
   R: [100, 1000, 4700, 10000],
@@ -2667,7 +3387,7 @@ function properties() {
     return
   }
   const t = p.type,
-    keys = !limits[t] ? [] : t === 'AC' ? ['AC', 'f'] : [t]
+    keys = !limits[t] ? [] : EL.isAC(p) ? [t, 'f'] : [t]
   const form = (k) => {
     const [lo, hi] = limits[k],
       val = unitVal(p, k),
@@ -2734,6 +3454,10 @@ function properties() {
     txt(t) +
     '</span></div></div>' +
     keys.map(form).join('') +
+    (t === 'P'
+      ? `<label class="label" for="tap">${txt('tap')} <output id="tapValue">${p.tap}%</output></label><input id="tap" type="range" min="0" max="100" step="1" value="${p.tap}"><div class="small">${txt('tapHelp')}</div>`
+      : '') +
+    (['A', 'U'].includes(t) ? '<p class="empty">' + txt(t + 'Help') + '</p>' : '') +
     (t === 'S'
       ? '<button id="toggle" class="primary">' +
         txt(p.closed ? 'closed' : 'opened') +
@@ -2754,12 +3478,26 @@ function properties() {
   if ($('rotate')) $('rotate').onclick = rotate
   $('del').onclick = remove
   if ($('toggle')) $('toggle').onclick = toggle
+  if (t === 'P') {
+    const tap = $('tap')
+    tap.style.setProperty('--at', p.tap + '%')
+    tap.oninput = () => {
+      if (!gesture) remember()
+      gesture = true
+      p.tap = Number(tap.value)
+      tap.style.setProperty('--at', p.tap + '%')
+      $('tapValue').textContent = p.tap + '%'
+      update(true, true)
+    }
+    tap.onchange = tap.onblur = () => (gesture = null)
+  }
   for (const k of keys) {
     const box = $('num' + k),
       u = $('unit' + k),
       r = $('range' + k),
       [lo, hi] = limits[k]
-    const colorTrack = () => r.style.setProperty('--at', (100 * (+r.value - r.min)) / (r.max - r.min) + '%')
+    const colorTrack = () =>
+      r.style.setProperty('--at', (100 * (+r.value - r.min)) / (r.max - r.min) + '%')
     colorTrack()
     function commit(v, sliding = false, keepUnit = false) {
       const num = Number(v.toPrecision(12))
@@ -2789,7 +3527,9 @@ function properties() {
     r.oninput = () => commit(Math.min(hi, Math.max(lo, +round(10 ** Number(r.value), 3))), true)
     r.onchange = r.onblur = () => (gesture = null)
     if (keys.length === 1)
-      document.querySelectorAll('[data-value]').forEach((b) => (b.onclick = () => commit(+b.dataset.value)))
+      document
+        .querySelectorAll('[data-value]')
+        .forEach((b) => (b.onclick = () => commit(+b.dataset.value)))
   }
   readout()
 }
@@ -2806,7 +3546,7 @@ function readout() {
         txt(k) +
         (result?.f ? ' RMS' : '') +
         '</span><b>' +
-        (!dirty && z ? fmt(mag(z) / rms, i ? 'A' : 'V') : '—') +
+        (!dirty && z ? fmt(result.f ? mag(z) / rms : z[0], i ? 'A' : 'V') : '—') +
         '</b></div>'
       )
     })
@@ -2820,7 +3560,11 @@ function meter() {
     '<div class="row ' + cl + '"><span>' + k + '</span><strong>' + (dirty ? '—' : v) + '</strong></div>'
   let display = (z) => (!z ? '—' : fmt(f ? mag(z) : z[0], 'V', 4))
   let delta = good && f && mag(b) > 1e-12 ? ((phase(b) - phase(a) + 540) % 360) - 180 : null
-  let gain = good ? (mag(b) < 1e-12 ? '−∞ dB' : (20 * Math.log10(mag(b) / mag(a))).toFixed(2) + ' dB') : '—'
+  let gain = good
+    ? mag(b) < 1e-12
+      ? '−∞ dB'
+      : (20 * Math.log10(mag(b) / mag(a))).toFixed(2) + ' dB'
+    : '—'
   $('meter').innerHTML =
     [a, b]
       .map((v, i) =>
@@ -2948,7 +3692,9 @@ function plot() {
           ctx.beginPath()
           ctx.arc(hover, mid - (v * H) / (2 * limit), 4, 0, Math.PI * 2)
           ctx.fill()
-          return '<br><span style="color:' + trace[i] + '">CH' + (i + 1) + ' ' + fmt(v, 'V', 4) + '</span>'
+          return (
+            '<br><span style="color:' + trace[i] + '">CH' + (i + 1) + ' ' + fmt(v, 'V', 4) + '</span>'
+          )
         })
         .join('')
   }
@@ -2995,11 +3741,21 @@ function update(keepFields = false, changed = true) {
   const targetLabel = key === 'rlc' ? (en ? 'Resonance' : '谐振频率') : en ? 'Cutoff' : '截止频率'
   const available = target && target >= limits.f[0] && target <= limits.f[1]
   $('guide').innerHTML =
-    '<h3>' + icon('idea') + txt('guide') + '</h3>' + txt(key + 'Tip') +
+    '<h3>' +
+    icon('idea') +
+    txt('guide') +
+    '</h3>' +
+    txt(key + 'Tip') +
     (target
-      ? '<button id="targetFreq" ' + (available ? '' : 'disabled') + ' title="' +
-        (en ? 'Set source frequency' : '点击将电源调至此频率') + '">' +
-        targetLabel + ' ' + fmt(target, 'Hz', 4) + '<span>↗</span></button>'
+      ? '<button id="targetFreq" ' +
+        (available ? '' : 'disabled') +
+        ' title="' +
+        (en ? 'Set source frequency' : '点击将电源调至此频率') +
+        '">' +
+        targetLabel +
+        ' ' +
+        fmt(target, 'Hz', 4) +
+        '<span>↗</span></button>'
       : '')
   if (available) $('targetFreq').onclick = () => setSourceFrequency(target)
   $('undo').disabled = !undo.length
@@ -3033,11 +3789,11 @@ function landmark(key) {
   const presetCircuit = ['lp', 'hp', 'rlc'].includes(key)
   return presetCircuit
     ? 1 /
-      (2 *
-        Math.PI *
-        (key === 'rlc'
-          ? Math.sqrt(part('L1').value * part('C1').value)
-          : part('R1').value * part('C1').value))
+        (2 *
+          Math.PI *
+          (key === 'rlc'
+            ? Math.sqrt(part('L1').value * part('C1').value)
+            : part('R1').value * part('C1').value))
     : null
 }
 
@@ -3051,13 +3807,650 @@ new ResizeObserver(() => {
 new ResizeObserver(plot).observe($('plot'))
 </script>
 <script>'use strict'
+function downloadText(name, data, mime) {
+  const a = document.createElement('a')
+  a.download = name
+  a.href = URL.createObjectURL(new Blob([data], { type: mime + ';charset=utf-8' }))
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000)
+}
+function tableHTML(columns, rows) {
+  const line = (items, tag) =>
+    '<tr>' + items.map((v) => '<' + tag + '>' + v + '</' + tag + '>').join('') + '</tr>'
+  return (
+    '<table><thead>' +
+    line(columns, 'th') +
+    '</thead><tbody>' +
+    rows.map((row) => line(row, 'td')).join('') +
+    '</tbody></table>'
+  )
+}
+const paperStyle = `
+*{box-sizing:border-box}body{margin:0 auto;max-width:810px;padding:32px 42px;font:14px/1.65 "Segoe UI","Microsoft YaHei",sans-serif;color:#172d46}
+small{color:#47617c}header{display:flex;justify-content:space-between;color:#174dc0;letter-spacing:.6px;border-bottom:2px solid #2357cd;padding:0 0 8px}
+h1{font-size:23px;margin:16px 0 10px}h2{font-size:16px;color:#204b95;margin:14px 0 5px;break-after:avoid}
+p{margin:5px 0 9px}table{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeric:tabular-nums}
+th,td{padding:5px 6px;border-bottom:1px solid #d5deed;text-align:left;overflow-wrap:anywhere}th{background:#eef4ff;color:#1b457d}
+tr,figure,.pair,.notes{break-inside:avoid}figure{margin:8px 0;text-align:center;border:1px solid #dce5ef;border-radius:8px;padding:8px}
+svg{display:block;width:100%;height:auto;max-height:224px}figcaption{color:#435a77;font-size:12px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}.identity{display:flex;gap:12px;flex-wrap:wrap}
+[contenteditable]{display:inline-block;border-bottom:1px solid #9aadc4;min-width:92px;min-height:1.5em;white-space:pre-wrap;overflow-wrap:anywhere;vertical-align:bottom}
+.notes{display:block;min-height:52px;padding:6px;border:1px solid #c3d2e7}
+footer{font-size:11px;color:#536787;margin-top:18px;border-top:1px solid #c3d2e7;padding-top:6px}
+@page{size:A4;margin:15mm}
+@media print{body{max-width:none;padding:0;font-size:10pt;print-color-adjust:exact}th,td{font-size:9pt}svg{max-height:48mm}}
+@media print{
+  body{line-height:1.48}
+  h2{margin:10px 0 3px}
+  h1{margin:11px 0 8px}
+  .pair svg{max-height:44mm}
+  th,td{padding:4px 5px}
+  footer{margin-top:10px}
+  .studyPage{break-before:page}
+  .studyPage svg{max-height:95mm}
+  .studyPage text{font-size:14px}
+  .studyPage td,.studyPage th{padding:8px 5px}
+  .studyBase svg{max-height:75mm}
+}
+@media screen and (max-width:550px){body{padding:12px;font-size:12px}td,th{padding:3px 2px;font-size:10px}.pair{grid-template-columns:1fr}}
+`
+function report(title, body, key) {
+  const dialog = $('reportViewer'),
+    frame = $('paper')
+  const date = new Date().toLocaleDateString(en ? 'en-CA' : 'zh-CN')
+  const heading = tr('仿真实验报告', 'Simulation report') + ' · ' + title
+  const fields = [tr('姓名', 'Name'), tr('学号', 'Student ID'), tr('班级', 'Class')]
+  const html = `<!doctype html><html lang="${en ? 'en' : 'zh-CN'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>${heading}</title><style>${paperStyle}</style></head><body>
+  <header><b>ElectroLab　/　0.4.0</b><span>${date}</span></header><h1>${heading}</h1>
+  <div class="identity">${fields.map((label) => `<label>${label} <span contenteditable="plaintext-only" aria-label="${label}"></span></label>`).join('')}</div>
+  ${body}
+  <h2>${tr('个人记录与误差分析', 'Observations and error analysis')}</h2>
+  <div contenteditable="plaintext-only" class="notes" aria-label="${tr('个人记录', 'Notes')}"></div>
+  <footer>${tr('数据来源为理想电路仿真。实际器件的公差、寄生参数和测量误差需另行验证。', 'Ideal circuit simulation. Verify tolerances, parasitics and instrument errors separately.')}</footer></body></html>`
+  $('reportActions').innerHTML = `<strong>${txt('report')}</strong><span class="spacer"></span>
+  <button id="htmlDownload" disabled>${tr('下载 HTML', 'Save HTML')}</button>
+  <button class="primary" id="printReport" disabled>${tr('打印 / PDF', 'Print / PDF')}</button>
+  <button id="dismissReport" aria-label="${txt('close')}">${icon('close')}</button>`
+  frame.onload = () => {
+    if (!frame.contentDocument?.querySelector('.notes')) return
+    $('htmlDownload').disabled = $('printReport').disabled = false
+  }
+  frame.srcdoc = html
+  $('htmlDownload').onclick = () => {
+    const snapshot = frame.contentDocument.documentElement.cloneNode(true)
+    // Only copy plain student-entered text into the offline file.
+    snapshot
+      .querySelectorAll('[contenteditable]')
+      .forEach((node) => (node.textContent = node.textContent))
+    downloadText(
+      'ElectroLab-' + key + '-report.html',
+      '<!doctype html>' + snapshot.outerHTML,
+      'text/html',
+    )
+  }
+  $('printReport').onclick = () => frame.contentWindow.print()
+  $('dismissReport').onclick = () => dialog.close()
+  dialog.onclose = () => {
+    frame.onload = null
+    frame.srcdoc = ''
+  }
+  dialog.setAttribute('aria-label', heading)
+  dialog.showModal()
+}
+const section = (title, content) => '<h2>' + title + '</h2>' + content
+function phaseReport(s, r) {
+  const delta = s.wiring === 'delta',
+    labels = phaseLabels(s)
+  const rows = s.loads.map((p, i) => [
+    labels[i],
+    p.r,
+    p.l,
+    p.c,
+    p.open ? txt('opened') : phValue(r.z[i], 'Ω'),
+  ])
+  const law = delta
+    ? tr(
+        '支路承受线电压。线电流由相邻支路电流相减，例如 Iₐ = Iₐᵦ − I꜀ₐ。',
+        'Each branch sees the line voltage. I_A = I_AB − I_CA.',
+      )
+    : s.wiring === 'yn'
+      ? tr(
+          '星点与电源中性点等电位。中线回流为三条线电流的相量和。',
+          'The neutral fixes the star point. Return current is the phasor sum of the line currents.',
+        )
+      : tr(
+          '星点悬浮。用 Uₙ′ = Σ(YₖUₖ)/ΣYₖ 求位移电压，再由各支路压差求电流。',
+          'Floating star point. Compute U_N′ = Σ(Yk Uk)/ΣYk before solving branch currents.',
+        )
+  const balanced = s.loads.every((p) => !p.open && ['r', 'l', 'c'].every((k) => p[k] === s.loads[0][k]))
+  const theory = balanced
+    ? tr('平衡负载下，', 'For balanced loads, ') +
+      (delta ? 'Uph = UL, IL = √3 Iph' : 'Uph = UL / √3, IL = Iph') +
+      ' · ' +
+      tr('线电流', 'Line current') +
+      ' = ' +
+      phNum(mag(r.lineI[0]), 'A')
+    : tr('支路电压范围为 ', 'Branch voltages range from ') +
+      phNum(Math.min(...r.volts.map(mag)), 'V') +
+      tr(' 至 ', ' to ') +
+      phNum(Math.max(...r.volts.map(mag)), 'V') +
+      tr('。三条线电流的相量和为 ', '. The phasor sum of line currents is ') +
+      phValue(r.neutral, 'A')
+  const compare =
+    tr(
+      '保持电源与各支路阻抗不变，三种接法的总有功功率分别为',
+      'Total active power with identical supply and branch impedances',
+    ) +
+    ' ' +
+    Three.connections
+      .map((wiring, i) => {
+        const name = ['Yₙ', 'Y', 'Δ'][i]
+        try {
+          return name + ' ' + phNum(Three.solve({ ...s, wiring }).p, 'W')
+        } catch (e) {
+          if (e.message !== 'phaseFloating') throw e
+          return name + ' —'
+        }
+      })
+      .join(' · ')
+  report(
+    txt('three') + ' / ' + txt(s.wiring),
+    section(
+      tr('目的与原理', 'Objective and method'),
+      '<p>' +
+        tr(
+          '分析接法和负载对线电流及功率的影响。',
+          'Study how connections and loads affect current and power. ',
+        ) +
+        law +
+        '</p>',
+    ) +
+      section(
+        tr('电源与负载', 'Supply and loads'),
+        `<p>${s.seq} · ${s.hz} Hz · ${tr('线电压', 'Line voltage')} ${s.line} V RMS · ${tr('电源相电压', 'Phase voltage')} ${phNum(mag(r.supply[0]), 'V')} RMS</p>` +
+          tableHTML([tr('支路', 'Branch'), 'R (Ω)', 'L (mH)', 'C (µF)', 'Z'], rows) +
+          `<div class="pair"><figure>${diagram(s)}<figcaption>${txt(s.wiring)}</figcaption></figure><figure>${vectors(r)}<figcaption>${tr('虚线为电源相电压，实线为线电流，分别归一化', 'Dashed supply U and solid line I, separately scaled')}</figcaption></figure></div>`,
+      ) +
+      section(
+        tr('仿真数据 · 有效值，相角参考 A 相', 'RMS results · phase A reference'),
+        metering(s, r) +
+          '<p>' +
+          totals(s, r)
+            .map(([k, v]) => k + ' = ' + v)
+            .join('　') +
+          '</p>',
+      ) +
+      section(
+        tr('结果分析', 'Interpretation'),
+        '<p>' + theory + '</p><p>' + phaseSummary(s, r) + '</p><p>' + compare + '</p>',
+      ),
+    s.wiring,
+  )
+}
+function circuitFigure() {
+  const original = board.querySelector('g'),
+    { x, y, width, height } = original.getBBox()
+  const copy = original.cloneNode(true)
+  copy.removeAttribute('transform')
+  copy.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'))
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x - 14} ${y - 14} ${width + 28} ${height + 28}">${copy.outerHTML}</svg>`
+}
+function circuitReport(study = null) {
+  // Reports use the current snapshot, even if the main scope is frozen.
+  let z
+  try {
+    z = EL.solve(d)
+  } catch (e) {
+    if (!study) return toast(txt(e.message))
+  }
+  const sourcePart = d.parts.find(source)
+  const name = txt(circuitKind())
+  const rows = d.parts
+    .filter((p) => p.type !== 'G')
+    .map((p) => {
+      const t = p.type
+      const val = limits[t]
+        ? fmt(p.value, unit[t], 6) + (t === 'P' ? ' · ' + p.tap + '%' : '')
+        : t === 'S'
+          ? txt(p.closed ? 'closed' : 'opened')
+          : '—'
+      const read = (q, u) => (!q ? '—' : fmt(z.f ? mag(q) / Math.SQRT2 : q[0], u, 5))
+      return [p.id, txt(t), val, read(z?.differences[p.id], 'V'), read(z?.currents[p.id], 'A')]
+    })
+  const f = EL.isAC(sourcePart) ? sourcePart.f : 0
+  const base = tr('初始电路与稳态工作点', 'Circuit and steady-state operating point')
+  const desc = f
+    ? fmt(f, 'Hz', 6) + ' · ' + tr('交流源取峰值，表中读数为有效值', 'Source peak, RMS readings')
+    : 'DC · ' + tr('0 端至 1 端为正方向', 'Positive from pin 0 to pin 1')
+  let content =
+    section(
+      tr('实验目的', 'Objective'),
+      '<p>' +
+        (study
+          ? study.mode === 'step'
+            ? tr(
+                '观察零初始储能下两个测量点对阶跃输入的响应。',
+                'Observe the zero-state step response at both probes.',
+              )
+            : tr(
+                '测量 CH2 相对 CH1 的幅频与相频特性。',
+                'Measure the gain and phase of CH2 relative to CH1.',
+              )
+          : tr(
+              '用节点分析法计算工作点，对比各支路电压与电流。',
+              'Use nodal analysis to compare branch voltages and currents.',
+            )) +
+        '</p>',
+    ) +
+    section(
+      base,
+      `<figure>${circuitFigure()}<figcaption>${desc} · CH1 = ${d.probes[0] || '—'} · CH2 = ${d.probes[1] || '—'}</figcaption></figure>` +
+        tableHTML(['ID', txt('parts'), tr('参数', 'Value'), 'U', 'I'], rows),
+    )
+  if (study) {
+    const { mode, rows: samples, index } = study,
+      step = mode === 'step'
+    const cols = step
+      ? ['t (s)', 'CH1 (V)', 'CH2 (V)']
+      : ['f (Hz)', 'G (dB)', 'φ (°)', 'CH1 peak (V)', 'CH2 peak (V)']
+    const sample = (i) => samples[i].map((v) => (v == null ? '—' : round(v, 6)))
+    const graph = $('trace').cloneNode(true)
+    graph.setAttribute('viewBox', '0 0 ' + $('trace').clientWidth + ' ' + $('trace').clientHeight)
+    graph.querySelectorAll('text').forEach((t) => {
+      t.setAttribute('font-size', '11')
+      t.setAttribute('fill', '#405675')
+    })
+    graph.querySelectorAll('[stroke="#314662"]').forEach((a) => a.setAttribute('stroke', '#d1dbea'))
+    for (const [a, b] of [
+      ['#68c2ff', '#1066b4'],
+      ['#ffb754', '#ad5200'],
+      ['#ebf1ff', '#5f7890'],
+    ]) {
+      graph.querySelectorAll('[stroke="' + a + '"]').forEach((n) => n.setAttribute('stroke', b))
+      graph.querySelectorAll('[fill="' + a + '"]').forEach((n) => n.setAttribute('fill', b))
+    }
+    const end = samples.length - 1,
+      selected = [
+        ...new Set([0, Math.floor(end / 4), Math.floor(end / 2), Math.floor((3 * end) / 4), end, index]),
+      ].sort((a, b) => a - b)
+    content =
+      '<div class="studyBase">' +
+      content +
+      '</div><div class="studyPage">' +
+      section(
+        txt(mode),
+        `<p>${step ? '0 → ' + fmt(sourcePart.value, unit[sourcePart.type]) + ' · ' + txt('stepNote') : tr('对数扫频，增益为 20 log₁₀(|CH2| / |CH1|)。', 'Log sweep with gain 20 log₁₀(|CH2| / |CH1|).')}</p><figure>${graph.outerHTML}<figcaption>${step ? 'CH1 / CH2' : 'G / φ'} · ${tr('蓝线 / 橙线', 'Blue / orange')} · ${samples.length} ${tr('个采样点', 'samples')}</figcaption></figure>` +
+          tableHTML(cols, selected.map(sample)),
+      ) +
+      section(
+        tr('游标读数', 'Cursor'),
+        '<p>' +
+          sample(index)
+            .map((v, i) => cols[i] + ' = ' + v)
+            .join('　') +
+          '</p>',
+      ) +
+      '</div>'
+  } else {
+    const [a, b] = z.signals
+    const measured = z.signals.map(
+      (v, i) => 'CH' + (i + 1) + ' = ' + (v ? (f ? phValue(v, 'V') : fmt(v[0], 'V', 5)) : '—'),
+    )
+    if (a && b && mag(a) > 1e-12 && mag(b) > 1e-12) {
+      measured.push(txt('gain') + ' = ' + (20 * Math.log10(mag(b) / mag(a))).toFixed(3) + ' dB')
+      if (f)
+        measured.push(
+          txt('phase') + ' = ' + (((phase(b) - phase(a) + 540) % 360) - 180).toFixed(2) + '°',
+        )
+    }
+    const [u, v] = z.differences[sourcePart.id],
+      [i, j] = z.currents[sourcePart.id]
+    const power = -(u * i + v * j) / (f ? 2 : 1)
+    content += section(
+      tr('结果分析', 'Results'),
+      '<p>' +
+        measured.join('　') +
+        '</p><p>' +
+        tr('电源输出有功功率', 'Active power supplied') +
+        ' = ' +
+        phNum(power, 'W') +
+        (f ? ' · ' + tr('通道相量按峰值标注', 'Probe phasors use peak values') : '') +
+        '</p>',
+    )
+  }
+  report(name + (study ? ' / ' + txt(study.mode) : ''), content, study?.mode || d.key)
+}
+$('report').onclick = () => circuitReport()
+</script>
+<script>'use strict'
+const tr = (zh, english) => (en ? english : zh)
+Object.assign(words, {
+  yn: '星形 · 四线|Star · 4-wire',
+  y: '星形 · 三线|Star · 3-wire',
+  delta: '三角形|Delta',
+  phaseShort:
+    '存在零阻抗支路，请修改负载或将该支路开路。|Zero impedance. Change the load or open that branch.',
+  phaseFloating:
+    '星点电位不唯一，请检查开路或导纳抵消。|Undefined star point. Check open loads or admittance cancellation.',
+  phaseRange:
+    '线电压 0.1–10000 V，频率 0.1–100000 Hz，R、L、C 取 0 至 10⁶。|Line voltage 0.1–10000 V, frequency 0.1–100000 Hz, R/L/C from 0 to 10⁶.',
+})
+const phaseColors = ['#c36c04', '#008369', '#cf4050']
+const phases = ['A', 'B', 'C'],
+  pairs = ['AB', 'BC', 'CA']
+const phaseLabels = (s) => (s.wiring === 'delta' ? pairs : phases)
+const phNum = (n, u = '') => (Math.abs(n) < 1e-9 ? (u ? '0 ' + u : '0') : u ? fmt(n, u, 5) : round(n, 6))
+const phAngle = (z) =>
+  mag(z) < 1e-9 ? '—' : (Math.abs(phase(z)) < 0.005 ? 0 : phase(z)).toFixed(2) + '°'
+const phValue = (z, u = '') => phNum(mag(z), u) + (mag(z) < 1e-9 ? '' : ' ∠ ' + phAngle(z))
+function diagram(s, r) {
+  const delta = s.wiring === 'delta'
+  const cx = 155,
+    cy = 116
+  const pts = [
+    [155, 25],
+    [62, 169],
+    [248, 169],
+  ]
+  const wire = (a, b, c, dash = '') =>
+    `<path d="M${a.join(' ')}L${b.join(' ')}" stroke="${c}" stroke-width="2" stroke-dasharray="${dash}"/>`
+  let lines = '',
+    dots = ''
+  pts.forEach((pt, i) => {
+    const end = delta ? pts[(i + 1) % 3] : [cx, cy],
+      c = phaseColors[i]
+    let ang = (Math.atan2(end[1] - pt[1], end[0] - pt[0]) * 180) / Math.PI
+    if (ang > 90) ang -= 180
+    if (ang < -90) ang += 180
+    lines += wire(pt, end, c)
+    const mid = [(pt[0] + end[0]) / 2, (pt[1] + end[1]) / 2]
+    lines += `<g transform="translate(${mid.join(' ')}) rotate(${ang})"><rect x="-23" y="-10" width="46" height="20" fill="white" stroke="${c}" rx="3" stroke-width="1.6"/><text y="4" fill="${c}" font-size="11">${s.loads[i].open ? '∞' : 'Z' + phaseLabels(s)[i]}</text></g>`
+    dots += `<circle cx="${pt[0]}" cy="${pt[1]}" r="4" fill="${c}"/><text x="${pt[0] + [0, -15, 15][i]}" y="${pt[1] + [-8, 5, 5][i]}" fill="${c}">${phases[i]}</text>`
+  })
+  if (!delta) {
+    if (s.wiring === 'yn') lines += wire([cx, cy], [cx, 184], '#52647c')
+    dots +=
+      `<circle cx="155" cy="116" r="4" fill="#425577"/><text x="171" y="111">N′</text>` +
+      (s.wiring === 'yn' ? '<text x="155" y="198">N</text>' : '')
+  }
+  return `<svg viewBox="0 0 310 210" text-anchor="middle" fill="#34465e" font-size="14" font-weight="600" role="img" aria-label="${txt(s.wiring)}">${lines + dots}</svg>`
+}
+function vectors(r) {
+  const max = Math.max(...r.lineI.map(mag), 1e-12)
+  let paths = '<path stroke="#cad6e5" d="M30 105H280M155 8V202"/>'
+  for (const radius of [24, 48, 72, 88])
+    paths += `<circle r="${radius}" stroke="#dce4f0" fill="none" cx="155" cy="105"/>`
+  function arrow(z, i, scale, thin) {
+    const angle = -phase(z),
+      length = mag(z) * scale
+    if (length < 1e-6) return ''
+    const c = phaseColors[i]
+    return `<g transform="translate(155 105) rotate(${angle})"><path d="M0 0H${length}" stroke="${c}" stroke-width="${thin ? 1.6 : 3}" ${thin ? 'stroke-dasharray="4 3"' : ''}/><path d="M${length} 0l-7 -4v8Z" fill="${c}"/></g>`
+  }
+  r.supply.forEach((v, i) => {
+    paths += arrow(v, i, 88 / mag(v), true)
+    paths += `<text x="${155 + (103 * v[0]) / mag(v)}" y="${110 - (103 * v[1]) / mag(v)}" fill="${phaseColors[i]}" font-weight="600">${phases[i]}</text>`
+  })
+  r.lineI.forEach((v, i) => (paths += arrow(v, i, 69 / max, false)))
+  return `<svg viewBox="0 0 310 210" text-anchor="middle" font-size="13" role="img" aria-label="${tr('相量图', 'Phasors')}">${paths}</svg>`
+}
+function phaseWave(s, r, mode) {
+  const traces = r[mode]
+  const peak = Math.SQRT2 * Math.max(...traces.map(mag))
+  const u = mode === 'lineI' ? 'A' : 'V'
+  const labels = mode === 'volts' ? phaseLabels(s) : phases
+  const period = 1 / s.hz
+  let out = ''
+  for (let i = 0; i <= 4; i++) {
+    const x = 46 + i * 60
+    out += `<path d="M${x} 34V174" stroke="#dae2ed"/><text x="${x}" y="193">${fmt((period * i) / 4, 's', 3)}</text>`
+  }
+  for (const i of [-1, 0, 1]) {
+    const y = 104 - 70 * i
+    out += `<path stroke="#c8d3e3" d="M46 ${y}H286"/><text x="42" y="${y + 3}" text-anchor="end">${fmt(i * peak, u, 3)}</text>`
+  }
+  traces.forEach(([a, b], k) => {
+    const pts = Array.from({ length: 241 }, (_, j) => {
+      const w = (j * Math.PI) / 120
+      const val = Math.SQRT2 * (a * Math.sin(w) + b * Math.cos(w))
+      return 46 + j + ',' + (104 - (70 * val) / (peak || 1)).toFixed(2)
+    })
+    out += `<text x="${99 + 64 * k}" y="18" fill="${phaseColors[k]}" font-weight="700">${labels[k]}</text><polyline fill="none" stroke="${phaseColors[k]}" stroke-width="1.8" points="${pts.join(' ')}"/>`
+  })
+  return `<svg viewBox="0 0 310 210" font-size="10" text-anchor="middle" fill="#415777" role="img" aria-label="${tr('一个周期的瞬时值', 'Instantaneous values, one cycle')}">${out}</svg>`
+}
+function metering(s, r) {
+  const headers = [
+    tr('支路', 'Branch'),
+    'U (V)',
+    'I (A)',
+    tr('线电流 (A)', 'Line I (A)'),
+    'P (W)',
+    'Q (var)',
+  ]
+  const rows = phaseLabels(s).map((label, i) => [
+    label,
+    phValue(r.volts[i]),
+    phValue(r.currents[i]),
+    phases[i] + ' · ' + phValue(r.lineI[i]),
+    phNum(r.powers[i][0]),
+    phNum(r.powers[i][1]),
+  ])
+  return tableHTML(headers, rows)
+}
+function totals(s, r) {
+  const list = [
+    [tr('有功 P', 'Active P'), phNum(r.p, 'W')],
+    [tr('无功 Q', 'Reactive Q'), phNum(r.q, 'var')],
+    ['|ΣS|', phNum(r.apparent, 'VA')],
+    ['P / |ΣS|', r.pf == null ? '—' : r.pf.toFixed(4)],
+  ]
+  if (s.wiring !== 'delta')
+    list.push(
+      [tr('中线电流', 'Neutral I'), phNum(mag(r.neutral), 'A')],
+      [tr('星点位移', 'Star shift'), phNum(mag(r.shift), 'V')],
+    )
+  return list
+}
+function phaseSummary(s, r) {
+  const lineMax = Math.max(...r.lineI.map(mag))
+  const caveat = tr('功率因数按总复功率计算。', 'Power factor uses the vector sum of complex powers.')
+  return (
+    tr('最大线电流 ', 'Largest line current ') +
+    phNum(lineMax, 'A') +
+    ' · ' +
+    tr('各支路视在功率之和 ', 'Sum of branch VA ') +
+    phNum(r.kvaSum, 'VA') +
+    tr('。 ', '. ') +
+    caveat
+  )
+}
+function phaseCSV(s, r) {
+  return (
+    [
+      'branch,line,line_rms_V,hz,sequence,wiring,R_ohm,L_mH,C_uF,open,U_V,U_deg,I_A,I_deg,line_A,line_deg,P_W,Q_var,total_W,total_var,neutral_A,shift_V',
+      ...s.loads.map((p, i) => {
+        const polar = (z) => [mag(z), mag(z) < 1e-9 ? '' : phase(z)]
+        return [
+          phaseLabels(s)[i],
+          phases[i],
+          s.line,
+          s.hz,
+          s.seq,
+          s.wiring,
+          p.r,
+          p.l,
+          p.c,
+          +p.open,
+          ...polar(r.volts[i]),
+          ...polar(r.currents[i]),
+          ...polar(r.lineI[i]),
+          ...r.powers[i],
+          r.p,
+          r.q,
+          ...(s.wiring === 'delta' ? ['', ''] : [mag(r.neutral), mag(r.shift)]),
+        ].join(',')
+      }),
+    ].join('\r\n') + '\r\n'
+  )
+}
+
+let phaseSession = Three.preset()
+function openThree(args) {
+  let s = structuredClone(phaseSession)
+  const external = args instanceof URLSearchParams
+  if (external) {
+    const raw = args.get('data')
+    if (raw && raw.length > 1200) throw Error('file')
+    s = raw ? JSON.parse(raw) : Three.preset(args.get('example'))
+    if (args.has('wiring')) s.wiring = args.get('wiring')
+    Three.validate(s)
+    // Only keep the declared fields of an imported configuration.
+    s = {
+      line: s.line,
+      hz: s.hz,
+      seq: s.seq,
+      wiring: s.wiring,
+      loads: s.loads.map(({ r, l, c, open }) => ({ r, l, c, open })),
+    }
+  }
+  if ($('dialog').open) $('dialog').close()
+  const btn = (id, label) => `<button id="${id}">${label}</button>`
+  const box = (id, label) => `<label>${label}<input type="number" step="any" id="${id}"></label>`
+  showDialog(
+    'three',
+    `
+    <div class="phaseTop"><div class="studyTabs">${Three.connections.map((k) => btn('ph-' + k, (k === 'delta' ? 'Δ ' : 'Y ') + txt(k))).join('')}</div>
+    <div class="phBtns">${btn('phShare', txt('share'))}${btn('phCsv', txt('exportCsv'))}${btn('phReport', txt('report'))}</div></div>
+    <input id="phUrl" aria-label="${txt('share')}" readonly hidden>
+    <div class="phaseGrid">
+    <div class="phConfig">
+    <div class="phSource">${box('lineV', tr('线电压 (V RMS)', 'Line (V RMS)'))}${box('lineHz', tr('频率 (Hz)', 'Freq (Hz)'))}
+    <label>${tr('相序', 'Sequence')}<select id="lineSeq"><option>ABC</option><option>ACB</option></select></label></div>
+    <div class="loadTitle"><b>${tr('每支路串联负载', 'Series loads')}</b><select id="phExample" aria-label="${txt('cases')}">
+      <option value="">${txt('cases')}</option>${[
+        ['balanced', tr('平衡电阻', 'Balanced R')],
+        ['unequal', tr('不平衡电阻', 'Unequal R')],
+        ['inductive', tr('感性负载', 'Inductive')],
+        ['capacitive', tr('容性负载', 'Capacitive')],
+      ]
+        .map(([k, t]) => '<option value="' + k + '">' + t + '</option>')
+        .join('')}
+    </select></div>
+    <div class="phLoads"><span></span><span>R (Ω)</span><span>L (mH)</span><span>C (µF)</span><span>${tr('开路', 'Open')}</span>
+    ${phases.map((k, i) => `<b id="branch${i}" style="color:${phaseColors[i]}"></b>${['r', 'l', 'c', 'open'].map((key) => `<input id="${key + i}" type="${key === 'open' ? 'checkbox' : 'number'}" step="any">`).join('')}`).join('')}</div>
+    <div class="phBtns">${btn('phEqual', tr('第一行同步至全部', 'Copy first row to all'))}${btn('phReset', tr('恢复默认', 'Reset'))}</div>
+    <p>${tr('L 或 C 填 0 表示省略该元件。电压、电流均为有效值，相角以电源 A 相为基准。', 'Zero L or C omits that part. RMS values, source phase A at 0°.')}</p>
+    </div>
+    <div class="phVisual"><div id="phMetrics"></div><div class="phPictures">
+    <figure><figcaption>${tr('负载接线', 'Load wiring')}</figcaption><div id="phWiring"></div></figure>
+    <figure><select id="phPlot" aria-label="${tr('三相视图', 'Phase view')}">
+      <option value="vectors">${tr('相量 · 电源相电压与线电流', 'Phasors · supply U and line I')}</option>
+      <option value="lineI">${tr('波形 · 线电流', 'Wave · line I')}</option>
+      <option value="volts">${tr('波形 · 负载支路电压', 'Wave · branch U')}</option>
+    </select><div id="phVectors"></div></figure>
+    </div></div></div>
+    <div role="alert" id="phError"></div>
+    <div class="phTable" id="phTable"></div><p id="phNote"></p>
+  `,
+  )
+  let result
+  function fill() {
+    $('lineV').value = s.line
+    $('lineHz').value = s.hz
+    $('lineSeq').value = s.seq
+    s.loads.forEach((p, i) => {
+      for (const k of ['r', 'l', 'c']) $(k + i).value = p[k]
+      $('open' + i).checked = p.open
+    })
+    refresh()
+  }
+  function refresh() {
+    $('phUrl').hidden = true
+    for (const k of Three.connections) $('ph-' + k).setAttribute('aria-pressed', k === s.wiring)
+    s.line = $('lineV').valueAsNumber
+    s.hz = $('lineHz').valueAsNumber
+    s.seq = $('lineSeq').value
+    s.loads.forEach((p, i) => {
+      const label = phaseLabels(s)[i]
+      $('branch' + i).textContent = label
+      p.open = $('open' + i).checked
+      for (const k of ['r', 'l', 'c', 'open']) {
+        $(k + i).setAttribute('aria-label', label + ' ' + k.toUpperCase())
+        if (k !== 'open') p[k] = $(k + i).valueAsNumber
+      }
+    })
+    $('phWiring').innerHTML = diagram(s)
+    try {
+      result = Three.solve(s)
+      if (!external) phaseSession = structuredClone(s)
+      $('phError').textContent = ''
+      $('phMetrics').innerHTML = totals(s, result)
+        .map(([k, v]) => `<div>${k}<strong>${v}</strong></div>`)
+        .join('')
+      const plot = $('phPlot').value
+      $('phVectors').innerHTML = plot === 'vectors' ? vectors(result) : phaseWave(s, result, plot)
+      $('phTable').innerHTML = metering(s, result)
+      $('phNote').textContent =
+        phaseSummary(s, result) +
+        (plot === 'vectors'
+          ? tr(
+              '虚线为电源相电压，实线为线电流，两者分别缩放。',
+              ' Dashed supply voltages and solid line currents use separate scales.',
+            )
+          : tr('波形为一个周期内的瞬时值。', ' Waves show instantaneous values over one cycle.'))
+    } catch (e) {
+      if (!Object.hasOwn(words, e.message)) throw e
+      result = null
+      for (const key of ['phMetrics', 'phTable', 'phNote', 'phVectors']) $(key).replaceChildren()
+      $('phError').textContent = txt(e.message)
+    }
+    for (const id of ['phShare', 'phCsv', 'phReport']) $(id).disabled = !result
+  }
+  for (const k of Three.connections)
+    $('ph-' + k).onclick = () => {
+      s.wiring = k
+      refresh()
+    }
+  $('phPlot').onchange = refresh
+  document.querySelectorAll('.phConfig input,#lineSeq').forEach((input) => (input.oninput = refresh))
+  $('phExample').onchange = (e) => {
+    if (!e.target.value) return
+    s.loads = Three.preset(e.target.value).loads
+    e.target.value = ''
+    fill()
+  }
+  $('phEqual').onclick = () => {
+    s.loads = s.loads.map(() => ({ ...s.loads[0] }))
+    fill()
+  }
+  $('phReset').onclick = () => {
+    s = Three.preset()
+    fill()
+  }
+  $('phCsv').onclick = () =>
+    downloadText('ElectroLab-' + s.wiring + '.csv', phaseCSV(s, result), 'text/csv')
+  $('phReport').onclick = () => phaseReport(s, result)
+  $('phShare').onclick = () => {
+    const url = $('phUrl')
+    url.value = site + '#lab=three&data=' + encodeURIComponent(JSON.stringify(s))
+    url.hidden = false
+    url.focus()
+    url.select()
+  }
+  fill()
+}
+$('three').onclick = () => openThree()
+</script>
+<script>'use strict'
 
 // The instrument follows the probes on the board. Recalculate only on submit.
 function openStudy(mode) {
   const v = d.parts.find(source)
   if (!v || d.parts.filter(source).length !== 1) return toast(txt('source'))
   if (d.probes.includes(null)) return toast(txt('needProbes'))
-  const ac = v.type === 'AC'
+  const ac = EL.isAC(v)
   const kind = circuitKind(),
     mark = landmark(kind)
   const rc = kind === 'lp' || kind === 'hp'
@@ -3074,7 +4467,7 @@ function openStudy(mode) {
     `
     <div class="studyBar"><div class="studyTabs">
       ${button('sweep', 'sweep')}${button('step', 'step')}
-    </div>${button('exportCsv', 'exportCsv')}</div>
+    </div><div class="studyExports">${button('studyReport', 'report')}${button('exportCsv', 'exportCsv')}</div></div>
     <form id="studyForm" novalidate>
       <div id="sweepRange">${field('fromHz', 'fromHz', Math.max(0.1, decade / 100))}
         ${field('toHz', 'toHz', Math.min(1e6, decade * 1000))}</div>
@@ -3104,7 +4497,11 @@ function openStudy(mode) {
   function invalidate(message) {
     rows = null
     $('studyError').textContent = message
-    $('instrument').hidden = $('studyActions').hidden = $('exportCsv').disabled = true
+    $('instrument').hidden =
+      $('studyActions').hidden =
+      $('studyReport').disabled =
+      $('exportCsv').disabled =
+        true
   }
   function calculate() {
     const step = mode === 'step'
@@ -3114,7 +4511,7 @@ function openStudy(mode) {
     $('stepRange').hidden = !step
     $('applyHz').hidden = step
     $('studyNote').textContent = step
-      ? '0 → ' + fmt(v.value, 'V') + ' · ' + txt('stepNote')
+      ? '0 → ' + fmt(v.value, unit[v.type]) + ' · ' + txt('stepNote')
       : txt('sweepNote')
     try {
       const span = $('span').valueAsNumber * 10 ** Number($('spanUnit').value)
@@ -3130,7 +4527,7 @@ function openStudy(mode) {
         $('landmark').textContent = label + ' = ' + fmt(target, step ? 's' : 'Hz', 5)
       }
       $('studyError').textContent = ''
-      $('instrument').hidden = $('exportCsv').disabled = false
+      $('instrument').hidden = $('studyReport').disabled = $('exportCsv').disabled = false
       $('studyActions').hidden = step && !hasTarget
       scrub.max = rows.length - 1
       scrub.value = hasTarget ? marker : step ? 100 : nearest(v.f)
@@ -3206,6 +4603,7 @@ function openStudy(mode) {
     mode = 'step'
     calculate()
   }
+  $('studyReport').onclick = () => circuitReport({ mode, rows, index: Number(scrub.value) })
   $('exportCsv').onclick = () => {
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([Studies.csv(mode, rows)], { type: 'text/csv;charset=utf-8' }))
@@ -3314,7 +4712,7 @@ function drawStudy(svg, mode, rows) {
   }
 }
 
-$('analyze').onclick = () => openStudy(d.parts.find(source)?.type === 'AC' ? 'sweep' : 'step')
+$('analyze').onclick = () => openStudy(d.parts.some(EL.isAC) ? 'sweep' : 'step')
 openSnapshot()
 window.addEventListener('hashchange', openSnapshot)
 </script>

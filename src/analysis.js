@@ -15,7 +15,7 @@ const Studies = ((el) => {
       throw Error('band')
     const input = structuredClone(d)
     const v = input.parts.find(el.source)
-    if (v?.type !== 'AC') throw Error('needAC')
+    if (!v || !el.isAC(v)) throw Error('needAC')
     const grid = new Set([start, stop])
     for (let i = 1; i < 320; i++) grid.add(start * (stop / start) ** (i / 320))
     for (const f of [v.f, ...marks]) if (Number.isFinite(f) && f >= start && f <= stop) grid.add(f)
@@ -72,10 +72,10 @@ const Studies = ((el) => {
   const intervals = 500
   function integrate(net, probes, duration, stride, initial) {
     const { n, idx, parts, v, pos, minus } = net
-    const branches = parts
-      .filter((p) => ['R', 'L', 'C'].includes(p.type))
+    const branches = el
+      .branches(parts)
       .map((p) => {
-        const [a, b] = el.pins(p).map(idx)
+        const [a, b] = [idx(p.a), idx(p.b)]
         return { a, b, type: p.type, value: p.value, last: 0, older: 0 }
       })
       .filter((p) => p.a !== p.b)
@@ -97,10 +97,13 @@ const Studies = ((el) => {
         stamp(a, b, -g)
         stamp(b, a, -g)
       }
-      stamp(pos, n, 1)
-      stamp(n, pos, 1)
-      stamp(minus, n, -1)
-      stamp(n, minus, -1)
+      if (el.isCurrent(v)) stamp(n, n, 1)
+      else {
+        stamp(pos, n, 1)
+        stamp(n, pos, 1)
+        stamp(minus, n, -1)
+        stamp(n, minus, -1)
+      }
       return factor(A)
     }
     let solve = prepare(1 / h)
@@ -110,7 +113,10 @@ const Studies = ((el) => {
     for (let i = 1; i <= intervals * stride; i++) {
       if (i === 2) solve = prepare(1.5 / h)
       rhs.fill(0)
-      rhs[n] = v.value
+      if (el.isCurrent(v)) {
+        if (pos >= 0) rhs[pos] += v.value
+        if (minus >= 0) rhs[minus] -= v.value
+      } else rhs[n] = v.value
       for (const p of reactive) {
         const history = (4 * p.last - p.older) / 3
         p.current = p.type === 'C' ? -p.g * history : history
@@ -136,7 +142,11 @@ const Studies = ((el) => {
     // an unenergized inductor is zero. Reject incompatible ideal initial states.
     const first = structuredClone(d)
     for (const p of first.parts) {
-      if (el.source(p)) p.type = 'DC'
+      if (el.source(p)) p.type = el.isCurrent(p) ? 'I' : 'DC'
+      if (p.type === 'A') {
+        p.type = 'S'
+        p.closed = true
+      }
       if (['C', 'L'].includes(p.type)) {
         p.closed = p.type === 'C'
         p.type = 'S'
@@ -153,7 +163,10 @@ const Studies = ((el) => {
     for (const stride of [4, 8, 16]) {
       const rows = run(stride)
       const stable = [1, 2].every((k) => {
-        const peak = Math.max(net.v.value * 1e-8, ...rows.map((r) => Math.abs(r[k])))
+        const peak = Math.max(
+          el.isCurrent(net.v) ? 1e-12 : net.v.value * 1e-8,
+          ...rows.map((r) => Math.abs(r[k])),
+        )
         return (
           Number.isFinite(peak) && rows.every((r, i) => Math.abs(r[k] - previous[i][k]) <= peak * 0.001)
         )
