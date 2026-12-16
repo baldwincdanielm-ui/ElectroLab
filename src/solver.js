@@ -62,14 +62,12 @@ const EL = (() => {
       throw Error('file')
     return d
   }
-  function solve(d) {
+  function topology(d, transient = false) {
     const { parts, wires } = validate(d),
       all = parts.flatMap(pins),
       src = parts.filter(source)
     if (src.length !== 1) throw Error('source')
-    const v = src[0],
-      f = v.type === 'AC' ? v.f : 0,
-      om = 2 * Math.PI * f
+    const v = src[0], dc = !transient && v.type === 'DC'
     const grounds = parts.filter((p) => p.type === 'G')
     if (!grounds.length) throw Error('ground')
     const parent = new Map(all.map((x) => [x, x]))
@@ -82,14 +80,20 @@ const EL = (() => {
     const ref = pins(grounds[0])[0]
     for (let p of parts) {
       if (p.type === 'G') join(ref, pins(p)[0])
-      if ((p.type === 'S' && p.closed) || (p.type === 'L' && !f)) join(...pins(p))
+      if ((p.type === 'S' && p.closed) || (p.type === 'L' && dc)) join(...pins(p))
     }
     const ground = root(ref),
       nodes = [...new Set(all.map(root))].filter((k) => k !== ground)
-    const idx = (k) => nodes.indexOf(root(k))
+    const indices = new Map(nodes.map((node, i) => [node, i]))
+    const idx = (k) => indices.get(root(k)) ?? -1
     const [pos, minus] = pins(v).map(idx)
     if (pos === minus) throw Error('short')
-    const n = nodes.length,
+    return { parts, all, v, pos, minus, ground, root, idx, n: nodes.length }
+  }
+  function solve(d) {
+    const { parts, all, v, pos, minus, ground, root, idx, n } = topology(d)
+    const f = v.type === 'AC' ? v.f : 0,
+      om = 2 * Math.PI * f,
       N = n + 1,
       A = Array.from({ length: N }, () => Array(N + 1).fill(zero))
     function stamp(i, j, y) {
@@ -187,6 +191,6 @@ const EL = (() => {
     else wires.push([right + ':1', 'G1:0'])
     return { key, parts, wires, probes: ['V1:0', right + ':0'] }
   }
-  return { solve, validate, example, pins, source, mag, phase, limits, unit }
+  return { solve, topology, validate, example, pins, source, mag, phase, limits, unit }
 })()
 if (typeof module !== 'undefined') module.exports = EL

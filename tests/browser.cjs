@@ -33,6 +33,41 @@ const { chromium } = require('playwright-core')
     const url = pathToFileURL(path.resolve(__dirname, '../ElectroLab.html')).href
     await p.goto(url)
     await check('4.234')
+    await click('#analyze')
+    const studyReadout = async (value) => assert((await read('#readings')).includes(value), await read('#readings'))
+    await studyReadout('-3.01 dB')
+    await studyReadout('-45.00°')
+    const plot = await p.locator('#trace').boundingBox()
+    // Midpoint between the left and right grid lines, excluding axis labels.
+    await p.mouse.click(plot.x + (plot.width + 62 - 24) / 2, plot.y + 50)
+    await studyReadout('3.1623 kHz')
+    await click('#landmark')
+    await click('#applyHz')
+    await check('-3.01 dB')
+    await click('#undo')
+    await check('4.234')
+    await click('#analyze')
+    await input('#fromHz','0')
+    assert(await p.locator('#exportCsv').isDisabled())
+    assert((await read('#studyError')).includes('0.1 Hz'))
+    await input('#fromHz','10')
+    const downloadCsv = async () => {
+      const [file] = await Promise.all([p.waitForEvent('download'),click('#exportCsv')])
+      return require('node:fs').readFileSync(await file.path(),'utf8').trim().split(/\r?\n/)
+    }
+    const sweep = await downloadCsv()
+    assert(sweep[0].startsWith('frequency_Hz,gain_dB,phase_deg'))
+    assert(sweep.some(line => Math.abs(Number(line.split(',')[1])+3.0103)<0.00001))
+    await click('#step')
+    await studyReadout('3.1606 V')
+    const step = await downloadCsv()
+    assert.equal(step.length,502)
+    assert.equal(step[1],'0,5,0')
+    assert(Math.abs(Number(step[101].split(',')[2])-3.1606)<0.00001)
+    await p.press('#scrub','End')
+    await studyReadout('4.9663 V')
+    await click('#close')
+    await check('4.234')
     await click('#targetFreq')
     await check('-3.01 dB')
     await check('-45.00°')
@@ -131,12 +166,24 @@ const { chromium } = require('playwright-core')
     await check('3 V')
     await p.goto(url + '#lab=dc')
     await p.waitForFunction(() => document.querySelector('#meter').innerText.includes('6 V'))
+    await click('#analyze')
+    assert(await p.locator('#sweep').isDisabled())
+    await studyReadout('6 V')
+    await click('#close')
     await p.goto(url + '#v1=invalid')
     await p.waitForFunction(() => document.querySelector('#toast').innerText.includes('无效'))
     await check('6 V')
     await p.goto(url)
     await p.reload()
     await check('4.234')
+    await p.goto(url + '#lab=lp&view=step')
+    await studyReadout('3.1606 V')
+    await p.goto(url + '#lab=hp&view=sweep')
+    await p.waitForFunction(() => document.querySelector('#readings')?.innerText.includes('45.00°') && document.querySelector('#title').innerText.includes('高通'))
+    assert(!(await read('#readings')).includes('-45.00°'))
+    await click('#close')
+    await p.goto(url)
+    await p.reload()
     await p.setInputFiles('#file', {
       name: 'bad.json',
       mimeType: 'application/json',
@@ -149,11 +196,20 @@ const { chromium } = require('playwright-core')
       for (let i=0; i<2; i++) {
         await click('#lang')
         assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'overflow at ' + width)
+        await click('#analyze')
+        for (const mode of ['#sweep','#step']) {
+          await click(mode)
+          assert(await p.evaluate(() => {
+            const dialog = document.querySelector('dialog')
+            return dialog.scrollWidth <= dialog.clientWidth && !!document.querySelector('#cross circle')
+          }), 'analysis layout at ' + width)
+        }
+        await click('#close')
       }
     }
     assert.deepEqual(errors, [])
     console.log(
-      'PASS: examples, editing, probes, pause, language, file I/O, custom wiring, drag and drop, snapshot links, storage isolation, invalid input and responsive layout',
+      'PASS: Bode, step response, CSV, examples, editing, probes, pause, language, file I/O, custom wiring, drag and drop, snapshot links, storage isolation, invalid input and responsive layout',
     )
   } catch (e) {
     console.error(errors)

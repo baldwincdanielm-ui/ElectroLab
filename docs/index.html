@@ -1136,6 +1136,85 @@ input[type='range']::-webkit-slider-thumb {
     padding: 3px;
   }
 }
+
+/* Analysis instrument */
+[hidden] { display: none !important; }
+.measure h2 { gap: 6px; padding-inline: 12px; }
+#analyze, #landmark, #recalc {
+  color: #144ac7;
+  background: var(--sky);
+  font-size: 13px;
+  font-weight: 600;
+}
+#analyze:hover, #landmark:hover, #recalc:hover { background: #dbe7ff; }
+@media (min-width: 691px) and (max-width: 1370px) {
+  .measure h2 { font-size: 14px; }
+  .measure h2 i { display: none; }
+}
+dialog.study { width: min(820px, 96vw); max-width: 96vw; }
+.studyBar, .studyTabs, #studyForm, #studyForm div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.studyBar { justify-content: space-between; }
+.studyTabs { background: #eff3f9; padding: 3px; border-radius: 10px; gap: 3px; }
+.studyTabs button { font-weight: 600; color: #536681; }
+.studyTabs button[aria-pressed=true] {
+  background: white;
+  color: #144ac7;
+  box-shadow: 0 1px 4px #17294423;
+}
+#exportCsv { border: 1px solid var(--border); font-weight: 600; }
+#studyForm { margin-block: 14px; flex-wrap: wrap; align-items: end; }
+#studyForm div { align-items: end; flex-wrap: wrap; }
+#studyForm label { color: #52647c; font-size: 12px; }
+#studyForm input, #studyForm select {
+  width: 124px;
+  height: 32px;
+  display: block;
+  font: 14px var(--mono);
+  border: 1px solid #cbd6e9;
+  border-radius: 6px;
+  padding-inline: 8px;
+  margin-top: 4px;
+  color: var(--ink);
+}
+#studyForm select { width: 68px; }
+#instrument { background: #112139; border-radius: 12px; padding: 0 8px 13px; }
+.studyReadings {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  padding: 14px 16px;
+  margin: 0 6px 6px;
+  border-bottom: 1px solid #314662;
+  color: #b3c5dc;
+  font-size: 12px;
+}
+.studyReadings strong { display: block; font: 600 19px var(--mono); color: white; margin-top: 4px; }
+.studyReadings div:nth-child(2) strong { color: #68c2ff; }
+.studyReadings div:nth-child(3) strong { color: #ffb754; }
+#trace { width: 100%; height: clamp(244px, 39vh, 388px); cursor: crosshair; touch-action: pan-y; }
+#trace text { font: 12px var(--mono); fill: #b3c5dc; user-select: none; }
+#scrub { display: block; margin: 8px 16px 4px 54px; width: calc(100% - 70px); cursor: pointer; }
+#studyError:not(:empty) { color: #a33216; background: #fff4ea; padding: 14px; border-radius: 8px; }
+#studyNote { font-size: 13px; line-height: 1.6; }
+#applyHz { margin-left: auto; }
+#studyActions { flex-wrap: wrap; }
+@media (max-width: 510px) {
+  #scrub { margin-left: 39px; width: calc(100% - 55px); }
+}
+@media (max-width: 540px) {
+  dialog.study h2 { font-size: 15px; }
+  dialog.study { padding: 12px; }
+  .study button { padding: 5px 6px; font-size: 12px; }
+  #studyForm input { width: 86px; }
+  .studyReadings { padding: 12px 0; gap: 5px; margin-inline: 0; font-size: 11px; }
+  .studyReadings strong { font-size: clamp(11px, 3.45vw, 15px); }
+  #trace text { font-size: 10px; }
+  #studyForm, .studyBar { gap: 4px; }
+  #studyForm div { gap: 5px; }
+}
 </style>
 </head>
 <body>
@@ -1168,7 +1247,7 @@ input[type='range']::-webkit-slider-thumb {
 <select aria-label="Time base" id="time"></select><button id="enlarge" data-icon="expand" data-tip="large"></button></div>
 <div id="plot"><canvas id="wave"></canvas><div id="tooltip"></div></div>
 </section>
-<section class="panel measure"><h2><i data-i="meter"></i><span data-t="measure"></span></h2><div id="meter"></div></section>
+<section class="panel measure"><h2><i data-i="meter"></i><span data-t="measure"></span><span class="spacer"></span><button id="analyze" data-t="analysis" data-icon="chart"></button></h2><div id="meter"></div></section>
 </main>
 <dialog id="dialog"><div id="dialogBody"></div></dialog>
 <div id="toast" role="status"></div>
@@ -1236,14 +1315,12 @@ const EL = (() => {
       throw Error('file')
     return d
   }
-  function solve(d) {
+  function topology(d, transient = false) {
     const { parts, wires } = validate(d),
       all = parts.flatMap(pins),
       src = parts.filter(source)
     if (src.length !== 1) throw Error('source')
-    const v = src[0],
-      f = v.type === 'AC' ? v.f : 0,
-      om = 2 * Math.PI * f
+    const v = src[0], dc = !transient && v.type === 'DC'
     const grounds = parts.filter((p) => p.type === 'G')
     if (!grounds.length) throw Error('ground')
     const parent = new Map(all.map((x) => [x, x]))
@@ -1256,14 +1333,20 @@ const EL = (() => {
     const ref = pins(grounds[0])[0]
     for (let p of parts) {
       if (p.type === 'G') join(ref, pins(p)[0])
-      if ((p.type === 'S' && p.closed) || (p.type === 'L' && !f)) join(...pins(p))
+      if ((p.type === 'S' && p.closed) || (p.type === 'L' && dc)) join(...pins(p))
     }
     const ground = root(ref),
       nodes = [...new Set(all.map(root))].filter((k) => k !== ground)
-    const idx = (k) => nodes.indexOf(root(k))
+    const indices = new Map(nodes.map((node, i) => [node, i]))
+    const idx = (k) => indices.get(root(k)) ?? -1
     const [pos, minus] = pins(v).map(idx)
     if (pos === minus) throw Error('short')
-    const n = nodes.length,
+    return { parts, all, v, pos, minus, ground, root, idx, n: nodes.length }
+  }
+  function solve(d) {
+    const { parts, all, v, pos, minus, ground, root, idx, n } = topology(d)
+    const f = v.type === 'AC' ? v.f : 0,
+      om = 2 * Math.PI * f,
       N = n + 1,
       A = Array.from({ length: N }, () => Array(N + 1).fill(zero))
     function stamp(i, j, y) {
@@ -1361,14 +1444,190 @@ const EL = (() => {
     else wires.push([right + ':1', 'G1:0'])
     return { key, parts, wires, probes: ['V1:0', right + ':0'] }
   }
-  return { solve, validate, example, pins, source, mag, phase, limits, unit }
+  return { solve, topology, validate, example, pins, source, mag, phase, limits, unit }
 })()
 if (typeof module !== 'undefined') module.exports = EL
+</script>
+<script>// Independent studies on a snapshot. Nothing here writes to the editor's circuit.
+const Studies = ((el) => {
+  function requireProbes(d) {
+    el.validate(d)
+    if (d.probes.some((p) => !p)) throw Error('needProbes')
+  }
+
+  // Include exact landmarks as well as the logarithmic grid (important for high Q).
+  function sweep(d, start, stop, marks = []) {
+    requireProbes(d)
+    if (
+      !(start >= el.limits.f[0] && start < stop && stop <= el.limits.f[1]) ||
+      ![start, stop].every(Number.isFinite)
+    )
+      throw Error('band')
+    const input = structuredClone(d)
+    const v = input.parts.find(el.source)
+    if (v?.type !== 'AC') throw Error('needAC')
+    const grid = new Set([start, stop])
+    for (let i = 1; i < 320; i++) grid.add(start * (stop / start) ** (i / 320))
+    for (const f of [v.f, ...marks]) if (Number.isFinite(f) && f >= start && f <= stop) grid.add(f)
+    const rows = [...grid]
+      .sort((a, b) => a - b)
+      .map((f) => {
+        v.f = f
+        const [a, b] = el.solve(input).signals
+        const x = el.mag(a),
+          y = el.mag(b)
+        if (![x, y].every(Number.isFinite)) throw Error('precision')
+        if (x <= 1e-12 || y <= 1e-12) return [f, null, null, x, y]
+        const gain = 20 * Math.log10(y / x)
+        const phase = ((el.phase(b) - el.phase(a) + 540) % 360) - 180
+        return [f, gain, phase, x, y]
+      })
+    if (!rows.some((row) => row[1] != null)) throw Error('noGain')
+    return rows
+  }
+
+  // Row-scaled LU. The conductance matrix stays fixed between BDF2 samples.
+  function factor(A) {
+    const size = A.length
+    const order = A.map((_, i) => i)
+    const scales = A.map((row) => Math.max(...row.map(Math.abs)))
+    for (let i = 0; i < size; i++) {
+      if (!scales[i]) throw Error('floating')
+      for (let j = 0; j < size; j++) A[i][j] /= scales[i]
+    }
+    for (let k = 0; k < size; k++) {
+      let pivot = k
+      for (let i = k + 1; i < size; i++) if (Math.abs(A[i][k]) > Math.abs(A[pivot][k])) pivot = i
+      if (Math.abs(A[pivot][k]) < 1e-13) throw Error('precision')
+      ;[A[k], A[pivot]] = [A[pivot], A[k]]
+      ;[order[k], order[pivot]] = [order[pivot], order[k]]
+      for (let i = k + 1; i < size; i++) {
+        const ratio = (A[i][k] /= A[k][k])
+        for (let j = k + 1; j < size; j++) A[i][j] -= ratio * A[k][j]
+      }
+    }
+    return (rhs, x) => {
+      for (let i = 0; i < size; i++) {
+        let y = rhs[order[i]] / scales[order[i]]
+        for (let j = 0; j < i; j++) y -= A[i][j] * x[j]
+        x[i] = y
+      }
+      for (let i = size - 1; i >= 0; i--) {
+        for (let j = i + 1; j < size; j++) x[i] -= A[i][j] * x[j]
+        x[i] /= A[i][i]
+      }
+    }
+  }
+
+  const intervals = 500
+  function integrate(net, probes, duration, stride, initial) {
+    const { n, idx, parts, v, pos, minus } = net
+    const branches = parts
+      .filter((p) => ['R', 'L', 'C'].includes(p.type))
+      .map((p) => {
+        const [a, b] = el.pins(p).map(idx)
+        return { a, b, type: p.type, value: p.value, last: 0, older: 0 }
+      })
+      .filter((p) => p.a !== p.b)
+    const h = duration / (intervals * stride)
+    const rhs = new Float64Array(n + 1),
+      x = new Float64Array(n + 1)
+    // Backward Euler for the first step, then derivative (3x - 4x1 + x2)/(2h).
+    // Each reactive branch is a conductance in parallel with a history current.
+    function prepare(alpha) {
+      const A = Array.from({ length: n + 1 }, () => new Float64Array(n + 1))
+      const stamp = (i, j, g) => {
+        if (i >= 0 && j >= 0) A[i][j] += g
+      }
+      for (const p of branches) {
+        const { a, b, type, value } = p
+        const g = (p.g = type === 'R' ? 1 / value : type === 'C' ? alpha * value : 1 / (alpha * value))
+        stamp(a, a, g)
+        stamp(b, b, g)
+        stamp(a, b, -g)
+        stamp(b, a, -g)
+      }
+      stamp(pos, n, 1)
+      stamp(n, pos, 1)
+      stamp(minus, n, -1)
+      stamp(n, minus, -1)
+      return factor(A)
+    }
+    let solve = prepare(1 / h)
+    const reactive = branches.filter((p) => p.type !== 'R')
+    const volts = (i) => (i < 0 ? 0 : x[i])
+    const rows = [[0, ...initial]]
+    for (let i = 1; i <= intervals * stride; i++) {
+      if (i === 2) solve = prepare(1.5 / h)
+      rhs.fill(0)
+      rhs[n] = v.value
+      for (const p of reactive) {
+        const history = (4 * p.last - p.older) / 3
+        p.current = p.type === 'C' ? -p.g * history : history
+        if (p.a >= 0) rhs[p.a] -= p.current
+        if (p.b >= 0) rhs[p.b] += p.current
+      }
+      solve(rhs, x)
+      for (const p of reactive) {
+        const u = volts(p.a) - volts(p.b)
+        p.older = p.last
+        p.last = p.type === 'C' ? u : p.g * u + p.current
+      }
+      if (i % stride === 0) rows.push([duration * (i / stride / intervals), ...probes.map(volts)])
+    }
+    return rows
+  }
+
+  function step(d, duration) {
+    requireProbes(d)
+    if (!Number.isFinite(duration) || duration < 1e-9 || duration > 1e6) throw Error('duration')
+    const net = el.topology(d, true)
+    // At t=0+ a discharged capacitor shorts its terminals and the current in
+    // an unenergized inductor is zero. Reject incompatible ideal initial states.
+    const first = structuredClone(d)
+    for (const p of first.parts) {
+      if (el.source(p)) p.type = 'DC'
+      if (['C', 'L'].includes(p.type)) {
+        p.closed = p.type === 'C'
+        p.type = 'S'
+      }
+    }
+    let initial
+    try {
+      initial = el.solve(first).signals.map((z) => z[0])
+    } catch {
+      throw Error('initial')
+    }
+    const run = (stride) => integrate(net, d.probes.map(net.idx), duration, stride, initial)
+    let previous = run(2)
+    for (const stride of [4, 8, 16]) {
+      const rows = run(stride)
+      const stable = [1, 2].every((k) => {
+        const peak = Math.max(net.v.value * 1e-8, ...rows.map((r) => Math.abs(r[k])))
+        return (
+          Number.isFinite(peak) && rows.every((r, i) => Math.abs(r[k] - previous[i][k]) <= peak * 0.001)
+        )
+      })
+      if (stable) return rows
+      previous = rows
+    }
+    throw Error('precision')
+  }
+
+  function csv(mode, rows) {
+    const header =
+      mode === 'step' ? 'time_s,ch1_V,ch2_V' : 'frequency_Hz,gain_dB,phase_deg,ch1_peak_V,ch2_peak_V'
+    return [header, ...rows.map((row) => row.join(',')), ''].join('\r\n')
+  }
+  return { sweep, step, csv }
+})(typeof module === 'undefined' ? EL : require('./solver.js'))
+if (typeof module !== 'undefined') module.exports = Studies
 </script>
 <script>'use strict'
 const $ = (id) => document.getElementById(id),
   { mag, phase, source, pins, unit, limits } = EL
 const paths = {
+  chart: 'M3 3V20H22M6 8H10Q13 8 15 12T21 16',
   share: 'M9 12H15 M10 6H8A6 6 0 0 0 8 18H10 M14 6H16A6 6 0 0 1 16 18H14',
   book: 'M3 5Q8 3 12 6Q17 3 21 5V20Q16 18 12 21Q7 18 3 20Z M12 6V21',
   plus: 'M5 12H19M12 5V19',
@@ -1403,6 +1662,26 @@ const icon = (k) =>
   paths[k] +
   '"/></svg>'
 const words = {
+  analysis: '分析|Analyze',
+  studies: '电路分析|Circuit analysis',
+  sweep: '扫频 · 波特图|Bode plot',
+  step: '阶跃响应|Step response',
+  needAC: '扫频需要交流电源。可选择 RC 低通实验。|Choose an AC source for the sweep, e.g. the RC low-pass example.',
+  needProbes: '请先在示波器上连接 CH1 和 CH2。|Connect both scope probes first.',
+  noGain: '探头信号为零，无法绘制增益和相位。请检查探头位置。|Zero probe signal. Check both probe locations.',
+  initial: '初始状态无解或不唯一。请检查电容短接、电感开路时的接线。|Initial state is singular. Check the circuit with capacitors shorted and inductors open.',
+  precision: '结果未通过数值检查。请缩短时间或检查元件参数。|Numerical check failed. Try a shorter duration or check the component values.',
+  band: '频率应在 0.1 Hz 至 1 MHz 之间，且起点小于终点。|Use increasing frequencies from 0.1 Hz to 1 MHz.',
+  duration: '时长应在 1 ns 至 1,000,000 s 之间。|Duration must be between 1 ns and 1,000,000 s.',
+  fromHz: '起点 (Hz)|Start (Hz)',
+  toHz: '终点 (Hz)|Stop (Hz)',
+  span: '时长|Duration',
+  refresh: '重算|Recalculate',
+  exportCsv: '导出 CSV|Export CSV',
+  setFreq: '将此频率应用到电源|Set source frequency',
+  cursor: '测量游标|Measurement cursor',
+  sweepNote: '以 CH1 为参考，显示 CH2 的增益与相位差。点击曲线或用方向键移动游标。|Gain and phase of CH2 relative to CH1. Click the plot or use the arrow keys.',
+  stepNote: '电容与电感初始储能为零。开关保持当前状态。|Zero initial energy. Switch positions stay fixed.',
   share: '分享电路|Share circuit',
   linkNote: '链接包含元件参数、接线和探头位置。拿到链接的人可以查看和修改自己的副本。|Anyone with this link can view the components, wiring and probes, and edit their own copy.',
   copy: '复制链接|Copy link',
@@ -1513,7 +1792,7 @@ const words = {
   guide3:
     '点击示波器的 CH1 或 CH2，再选导线或端点，测量该点对地电压。增益、相位差按 CH2 相对 CH1 计算。悬停波形可读数。|Choose CH1 or CH2, then a wire or terminal. Both voltages use ground as reference. Gain and phase compare CH2 to CH1. Hover for samples.',
   guide4:
-    '仅计算单个理想电压源的直流或正弦稳态。电源用峰值，示波器按真实时间刻度展示一个固定窗口。暂停冻结读数，修改参数后点击运行刷新。无瞬态、损耗或器件额定值模型。|One ideal DC or sinusoidal source. AC input uses peak values. The scope shows a fixed time window. Pause freezes readings until resumed. No transient, loss or rating models.',
+    '示波器显示直流或正弦稳态，交流电源使用峰值。点击测量结果旁的「分析」，查看扫频或零初始储能的阶跃响应，导出 CSV。|The scope shows DC or sinusoidal steady state. AC uses peak values. Select Analyze in Measurements for Bode plots, zero-state step response and CSV export.',
   guide5:
     '当前电路自动保留在本机浏览器中。用“保存”下载 JSON 文件，以便日后在其他设备打开。|This browser remembers the last circuit when local storage is available. Save downloads a portable JSON file.',
   waiting: '已暂停，运行后更新测量|Paused. Resume for new readings.',
@@ -1749,6 +2028,8 @@ function labels() {
 words.components = '基础元件|Basic parts'
 words.links = '连接|Connections'
 function showDialog(title, body) {
+  $('dialog').classList.toggle('study', title === 'studies')
+  $('dialog').setAttribute('aria-label', txt(title))
   $('dialogBody').innerHTML =
     '<h2>' +
     txt(title) +
@@ -1812,9 +2093,11 @@ function openSnapshot() {
   const hash = location.hash
   if (!hash.startsWith('#v1=') && !hash.startsWith('#lab=')) return
   try {
-    let copy
+    let copy, study
     if (hash.startsWith('#lab=')) {
-      const key = hash.slice(5)
+      const args = new URLSearchParams(hash.slice(1))
+      const key = args.get('lab')
+      study = args.get('view')
       if (!['lp','hp','rlc','dc','switch'].includes(key)) throw Error('invalidLink')
       copy = EL.example(key)
     } else {
@@ -1823,9 +2106,11 @@ function openSnapshot() {
       copy = clean(JSON.parse(data))
     }
     sharedView = true
+    if ($('dialog').open) $('dialog').close()
     running = true
     replace(copy)
     toast(txt('preview'))
+    if (['step','sweep'].includes(study)) openStudy(study)
   } catch {
     toast(txt('invalidLink'))
   }
@@ -2704,51 +2989,19 @@ function update(keepFields = false, changed = true) {
   $('run').title = txt(running ? 'pause' : 'run') + ' · ' + txt('ideal')
   $('run').setAttribute('aria-label', $('run').title)
   $('status').textContent = dirty ? txt('waiting') : err ? txt(err) : ''
-  const model = EL.example(d.key)
-  const isOriginal =
-    d.parts.length === model.parts.length &&
-    model.parts.every((p) => part(p.id)?.type === p.type) &&
-    JSON.stringify(d.wires) === JSON.stringify(model.wires)
-  const key = isOriginal ? d.key : 'blank'
+  const key = circuitKind()
   $('title').textContent = txt(key)
-  const presetCircuit = ['lp', 'hp', 'rlc'].includes(key)
-  let target = presetCircuit
-    ? 1 /
-      (2 *
-        Math.PI *
-        (key === 'rlc'
-          ? Math.sqrt(part('L1').value * part('C1').value)
-          : part('R1').value * part('C1').value))
-    : null
+  const target = landmark(key)
   const targetLabel = key === 'rlc' ? (en ? 'Resonance' : '谐振频率') : en ? 'Cutoff' : '截止频率'
   const available = target && target >= limits.f[0] && target <= limits.f[1]
   $('guide').innerHTML =
-    '<h3>' +
-    icon('idea') +
-    txt('guide') +
-    '</h3>' +
-    txt(key + 'Tip') +
+    '<h3>' + icon('idea') + txt('guide') + '</h3>' + txt(key + 'Tip') +
     (target
-      ? '<button id="targetFreq" ' +
-        (available ? '' : 'disabled') +
-        ' title="' +
-        (en ? 'Set source frequency' : '点击将电源调至此频率') +
-        '">' +
-        targetLabel +
-        ' ' +
-        fmt(target, 'Hz', 4) +
-        '<span>↗</span></button>'
+      ? '<button id="targetFreq" ' + (available ? '' : 'disabled') + ' title="' +
+        (en ? 'Set source frequency' : '点击将电源调至此频率') + '">' +
+        targetLabel + ' ' + fmt(target, 'Hz', 4) + '<span>↗</span></button>'
       : '')
-  if (available)
-    $('targetFreq').onclick = () => {
-      remember()
-      part('V1').f = target
-      selected = 'V1'
-      line = -1
-      cancel()
-      running = true
-      update()
-    }
+  if (available) $('targetFreq').onclick = () => setSourceFrequency(target)
   $('undo').disabled = !undo.length
   $('redo').disabled = !redo.length
   draw()
@@ -2758,15 +3011,311 @@ function update(keepFields = false, changed = true) {
   plot()
   persist()
 }
+function setSourceFrequency(f) {
+  remember()
+  const v = d.parts.find(source)
+  v.f = f
+  selected = v.id
+  line = -1
+  cancel()
+  running = true
+  update()
+}
+function circuitKind() {
+  const model = EL.example(d.key)
+  const isOriginal =
+    d.parts.length === model.parts.length &&
+    model.parts.every((p) => part(p.id)?.type === p.type) &&
+    JSON.stringify(d.wires) === JSON.stringify(model.wires)
+  return isOriginal ? d.key : 'blank'
+}
+function landmark(key) {
+  const presetCircuit = ['lp', 'hp', 'rlc'].includes(key)
+  return presetCircuit
+    ? 1 /
+      (2 *
+        Math.PI *
+        (key === 'rlc'
+          ? Math.sqrt(part('L1').value * part('C1').value)
+          : part('R1').value * part('C1').value))
+    : null
+}
+
 labels()
 autoFit()
 update()
-openSnapshot()
-window.addEventListener('hashchange', openSnapshot)
 new ResizeObserver(() => {
   draw()
   plot()
 }).observe($('surface'))
 new ResizeObserver(plot).observe($('plot'))
+</script>
+<script>'use strict'
+
+// The instrument follows the probes on the board. Recalculate only on submit.
+function openStudy(mode) {
+  const v = d.parts.find(source)
+  if (!v || d.parts.filter(source).length !== 1) return toast(txt('source'))
+  if (d.probes.includes(null)) return toast(txt('needProbes'))
+  const ac = v.type === 'AC'
+  const kind = circuitKind(),
+    mark = landmark(kind)
+  const rc = kind === 'lp' || kind === 'hp'
+  const tau = rc ? part('R1').value * part('C1').value : null
+  const duration = Math.max(1e-9, Math.min(1e6, tau ? 5 * tau : mark ? 2 / mark : ac ? 1 / v.f : 0.01))
+  const unitIndex = Math.max(-9, Math.min(0, scaleFor(duration)))
+  const center = Math.min(1e6, Math.max(0.1, mark || v.f || 1000))
+  const decade = 10 ** Math.floor(Math.log10(center))
+  const field = (id, label, value) =>
+    `<label>${txt(label)}<input type="number" step="any" id="${id}" value="${value}"></label>`
+  const button = (id, label, cls = '') => `<button id="${id}" class="${cls}">${txt(label)}</button>`
+  showDialog(
+    'studies',
+    `
+    <div class="studyBar"><div class="studyTabs">
+      ${button('sweep', 'sweep')}${button('step', 'step')}
+    </div>${button('exportCsv', 'exportCsv')}</div>
+    <form id="studyForm" novalidate>
+      <div id="sweepRange">${field('fromHz', 'fromHz', Math.max(0.1, decade / 100))}
+        ${field('toHz', 'toHz', Math.min(1e6, decade * 1000))}</div>
+      <div id="stepRange">${field('span', 'span', round(duration / 10 ** unitIndex, 9))}
+        <select id="spanUnit" aria-label="${en ? 'Time unit' : '时间单位'}">
+        ${[-9, -6, -3, 0].map((k, i) => `<option value="${k}" ${k === unitIndex ? 'selected' : ''}>${['ns', 'µs', 'ms', 's'][i]}</option>`).join('')}
+        </select></div>
+      ${button('recalc', 'refresh')}
+    </form>
+    <div id="studyError" role="alert"></div>
+    <div id="instrument">
+      <div class="studyReadings" id="readings"></div>
+      <svg id="trace" role="img" xmlns="http://www.w3.org/2000/svg"></svg>
+      <input id="scrub" type="range" aria-label="${txt('cursor')}" min="0" step="1">
+    </div>
+    <p id="studyNote"></p>
+    <div class="studyBar" id="studyActions"><button id="landmark"></button>
+      ${button('applyHz', 'setFreq', 'primary')}</div>`,
+  )
+  const dialog = $('dialog'),
+    scrub = $('scrub'),
+    svg = $('trace')
+  dialog.querySelector('h2').firstChild.textContent += ' · ' + txt(kind)
+  $('sweep').disabled = !ac
+  $('sweep').title = ac ? '' : txt('needAC')
+  let rows, marker, frame
+  function invalidate(message) {
+    rows = null
+    $('studyError').textContent = message
+    $('instrument').hidden = $('studyActions').hidden = $('exportCsv').disabled = true
+  }
+  function calculate() {
+    const step = mode === 'step'
+    $('step').setAttribute('aria-pressed', step)
+    $('sweep').setAttribute('aria-pressed', !step)
+    $('sweepRange').hidden = step
+    $('stepRange').hidden = !step
+    $('applyHz').hidden = step
+    $('studyNote').textContent = step
+      ? '0 → ' + fmt(v.value, 'V') + ' · ' + txt('stepNote')
+      : txt('sweepNote')
+    try {
+      const span = $('span').valueAsNumber * 10 ** Number($('spanUnit').value)
+      rows = step
+        ? Studies.step(d, span)
+        : Studies.sweep(d, $('fromHz').valueAsNumber, $('toHz').valueAsNumber, [mark])
+      const target = step ? tau : mark
+      const hasTarget = target && target >= rows[0][0] && target <= rows.at(-1)[0]
+      marker = hasTarget ? nearest(target) : -1
+      $('landmark').hidden = !hasTarget
+      if (hasTarget) {
+        const label = step ? 'τ' : kind === 'rlc' ? 'f₀' : 'fc'
+        $('landmark').textContent = label + ' = ' + fmt(target, step ? 's' : 'Hz', 5)
+      }
+      $('studyError').textContent = ''
+      $('instrument').hidden = $('exportCsv').disabled = false
+      $('studyActions').hidden = step && !hasTarget
+      scrub.max = rows.length - 1
+      scrub.value = hasTarget ? marker : step ? 100 : nearest(v.f)
+      render()
+    } catch (error) {
+      if (!Object.hasOwn(words, error.message)) throw error
+      invalidate(txt(error.message))
+    }
+  }
+  function nearest(x) {
+    return rows.reduce(
+      (best, row, i) => (Math.abs(row[0] - x) < Math.abs(rows[best][0] - x) ? i : best),
+      0,
+    )
+  }
+  function render() {
+    if (!rows || !svg.clientWidth) return
+    frame = drawStudy(svg, mode, rows)
+    readCursor()
+  }
+  function readCursor() {
+    const i = Number(scrub.value),
+      [x, a, b] = rows[i],
+      step = mode === 'step'
+    const val = (n, unit) => (n == null ? '—' : n.toFixed(2) + unit)
+    const items = [
+      [txt(step ? 'time' : 'frequency'), fmt(x, step ? 's' : 'Hz', 5)],
+      [step ? 'CH1' : txt('gain'), step ? fmt(a, 'V', 5) : val(a, ' dB')],
+      [step ? 'CH2' : txt('phase'), step ? fmt(b, 'V', 5) : val(b, '°')],
+    ]
+    $('readings').innerHTML = items
+      .map(([k, value]) => `<div>${k}<strong>${value}</strong></div>`)
+      .join('')
+    scrub.setAttribute('aria-valuetext', items.map((item) => item.join(' ')).join(', '))
+    scrub.style.setProperty('--at', (100 * i) / (rows.length - 1) + '%')
+    $('applyHz').disabled = a == null
+    frame.cursor(i)
+  }
+  function pick(e) {
+    if (!rows || !frame) return
+    const x = e.clientX - svg.getBoundingClientRect().left
+    scrub.value = nearest(frame.inverse(x))
+    readCursor()
+  }
+  svg.onpointerdown = (e) => {
+    svg.setPointerCapture(e.pointerId)
+    pick(e)
+  }
+  svg.onpointermove = (e) => {
+    if (svg.hasPointerCapture(e.pointerId)) pick(e)
+  }
+  scrub.oninput = readCursor
+  $('landmark').onclick = () => {
+    scrub.value = marker
+    readCursor()
+  }
+  $('applyHz').onclick = () => {
+    if (!rows || mode !== 'sweep') return
+    dialog.close()
+    setSourceFrequency(rows[Number(scrub.value)][0])
+  }
+  $('studyForm').onsubmit = (e) => {
+    e.preventDefault()
+    calculate()
+  }
+  $('studyForm').oninput = () =>
+    invalidate(en ? 'Recalculate to update the plot.' : '参数已修改，请点击重算。')
+  $('sweep').onclick = () => {
+    mode = 'sweep'
+    calculate()
+  }
+  $('step').onclick = () => {
+    mode = 'step'
+    calculate()
+  }
+  $('exportCsv').onclick = () => {
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(new Blob([Studies.csv(mode, rows)], { type: 'text/csv;charset=utf-8' }))
+    a.download = 'ElectroLab-' + kind + '-' + mode + '.csv'
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000)
+  }
+  const observer = new ResizeObserver(render)
+  observer.observe(svg)
+  dialog.addEventListener('close', () => observer.disconnect(), { once: true })
+  calculate()
+}
+
+function drawStudy(svg, mode, rows) {
+  const step = mode === 'step'
+  const w = svg.clientWidth,
+    h = svg.clientHeight,
+    left = w < 450 ? 47 : 62,
+    right = w - 24
+  const start = rows[0][0],
+    end = rows.at(-1)[0]
+  const scale = step ? end : Math.log(end / start)
+  const X = (f) => left + ((right - left) * (step ? f : Math.log(f / start))) / scale
+  const inverse = (x) => {
+    const t = Math.min(1, Math.max(0, (x - left) / (right - left)))
+    return step ? t * end : start * Math.exp(t * scale)
+  }
+  const colors = ['#68c2ff', '#ffb754']
+  const ticks = w < 470 ? 3 : 5
+  const top = 16,
+    bottom = h - 31,
+    gap = 28,
+    mid = (bottom + top) / 2
+  let out = ''
+  const line = (x, y, u, v, c) => `<path d="M${x} ${y}L${u} ${v}" stroke="${c}"/>`
+  const text = (x, y, s, anchor = 'end') => `<text x="${x}" y="${y}" text-anchor="${anchor}">${s}</text>`
+  const divisions = step ? ticks : Math.min(ticks, Math.max(1, Math.round(Math.log10(end / start))))
+  for (let i = 0; i <= divisions; i++) {
+    const x = left + (i * (right - left)) / divisions
+    const f = inverse(x)
+    out += line(x, top, x, bottom, '#314662')
+    out += text(
+      x,
+      bottom + 20,
+      fmt(f, step ? 's' : 'Hz', !step && divisions === 1 ? 7 : 3),
+      i === divisions ? 'end' : i === 0 ? 'start' : 'middle',
+    )
+  }
+  const values = rows.flatMap((r) => r.slice(1, 3))
+  const ys = []
+  for (let k = 0; k < 2; k++) {
+    const y0 = step || k === 0 ? top : mid + gap / 2
+    const y1 = step || k === 1 ? bottom : mid - gap / 2
+    const data = step ? values : rows.map((r) => r[k + 1]).filter((y) => y != null)
+    let min = Math.min(0, ...data),
+      max = Math.max(0, ...data)
+    if (min === max) {
+      min = -1
+      max = 1
+    }
+    const N = step ? 5 : 3
+    const unit = 10 ** Math.floor(Math.log10((max - min) / N))
+    const delta = Math.ceil((max - min) / N / unit) * unit
+    min = Math.floor(min / delta) * delta
+    const count = Math.ceil((max - min) / delta)
+    max = min + count * delta
+    const Y = (y) => y1 - ((y - min) / (max - min)) * (y1 - y0)
+    ys.push(Y)
+    if (!step || k === 0) {
+      for (let j = 0; j <= count; j++) {
+        const y = min + j * delta,
+          py = Y(y)
+        out += line(left, py, right, py, Math.abs(y) < delta * 1e-8 ? '#516782' : '#314662')
+        out += text(left - 8, py + 4, step ? fmt(y, 'V', 3) : round(y, 3) + (k ? '°' : ''))
+      }
+    }
+    let path = '',
+      prev = null
+    for (const row of rows) {
+      const y = row[k + 1]
+      if (y != null) {
+        const wrap = !step && k === 1 && Math.abs(prev - y) > 180
+        path += (prev == null || wrap ? 'M' : 'L') + X(row[0]).toFixed(2) + ' ' + Y(y).toFixed(2)
+      }
+      prev = y
+    }
+    out += `<path d="${path}" stroke="${colors[k]}" stroke-width="2.4" fill="none" stroke-linejoin="round"/>`
+  }
+  svg.setAttribute('aria-label', txt(mode))
+  svg.innerHTML = out + '<g id="cross"></g>'
+  return {
+    inverse,
+    cursor(i) {
+      const row = rows[i],
+        x = X(row[0])
+      $('cross').innerHTML =
+        `<path d="M${x} ${top}V${bottom}" stroke="#ebf1ff" stroke-dasharray="4 4"/>` +
+        ys
+          .map((Y, k) =>
+            row[k + 1] == null
+              ? ''
+              : `<circle cx="${x}" cy="${Y(row[k + 1])}" r="4.5" stroke="#122138" stroke-width="2" fill="${colors[k]}"/>`,
+          )
+          .join('')
+    },
+  }
+}
+
+$('analyze').onclick = () => openStudy(d.parts.find(source)?.type === 'AC' ? 'sweep' : 'step')
+openSnapshot()
+window.addEventListener('hashchange', openSnapshot)
 </script>
 </body></html>

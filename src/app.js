@@ -2,6 +2,7 @@
 const $ = (id) => document.getElementById(id),
   { mag, phase, source, pins, unit, limits } = EL
 const paths = {
+  chart: 'M3 3V20H22M6 8H10Q13 8 15 12T21 16',
   share: 'M9 12H15 M10 6H8A6 6 0 0 0 8 18H10 M14 6H16A6 6 0 0 1 16 18H14',
   book: 'M3 5Q8 3 12 6Q17 3 21 5V20Q16 18 12 21Q7 18 3 20Z M12 6V21',
   plus: 'M5 12H19M12 5V19',
@@ -36,6 +37,26 @@ const icon = (k) =>
   paths[k] +
   '"/></svg>'
 const words = {
+  analysis: '分析|Analyze',
+  studies: '电路分析|Circuit analysis',
+  sweep: '扫频 · 波特图|Bode plot',
+  step: '阶跃响应|Step response',
+  needAC: '扫频需要交流电源。可选择 RC 低通实验。|Choose an AC source for the sweep, e.g. the RC low-pass example.',
+  needProbes: '请先在示波器上连接 CH1 和 CH2。|Connect both scope probes first.',
+  noGain: '探头信号为零，无法绘制增益和相位。请检查探头位置。|Zero probe signal. Check both probe locations.',
+  initial: '初始状态无解或不唯一。请检查电容短接、电感开路时的接线。|Initial state is singular. Check the circuit with capacitors shorted and inductors open.',
+  precision: '结果未通过数值检查。请缩短时间或检查元件参数。|Numerical check failed. Try a shorter duration or check the component values.',
+  band: '频率应在 0.1 Hz 至 1 MHz 之间，且起点小于终点。|Use increasing frequencies from 0.1 Hz to 1 MHz.',
+  duration: '时长应在 1 ns 至 1,000,000 s 之间。|Duration must be between 1 ns and 1,000,000 s.',
+  fromHz: '起点 (Hz)|Start (Hz)',
+  toHz: '终点 (Hz)|Stop (Hz)',
+  span: '时长|Duration',
+  refresh: '重算|Recalculate',
+  exportCsv: '导出 CSV|Export CSV',
+  setFreq: '将此频率应用到电源|Set source frequency',
+  cursor: '测量游标|Measurement cursor',
+  sweepNote: '以 CH1 为参考，显示 CH2 的增益与相位差。点击曲线或用方向键移动游标。|Gain and phase of CH2 relative to CH1. Click the plot or use the arrow keys.',
+  stepNote: '电容与电感初始储能为零。开关保持当前状态。|Zero initial energy. Switch positions stay fixed.',
   share: '分享电路|Share circuit',
   linkNote: '链接包含元件参数、接线和探头位置。拿到链接的人可以查看和修改自己的副本。|Anyone with this link can view the components, wiring and probes, and edit their own copy.',
   copy: '复制链接|Copy link',
@@ -146,7 +167,7 @@ const words = {
   guide3:
     '点击示波器的 CH1 或 CH2，再选导线或端点，测量该点对地电压。增益、相位差按 CH2 相对 CH1 计算。悬停波形可读数。|Choose CH1 or CH2, then a wire or terminal. Both voltages use ground as reference. Gain and phase compare CH2 to CH1. Hover for samples.',
   guide4:
-    '仅计算单个理想电压源的直流或正弦稳态。电源用峰值，示波器按真实时间刻度展示一个固定窗口。暂停冻结读数，修改参数后点击运行刷新。无瞬态、损耗或器件额定值模型。|One ideal DC or sinusoidal source. AC input uses peak values. The scope shows a fixed time window. Pause freezes readings until resumed. No transient, loss or rating models.',
+    '示波器显示直流或正弦稳态，交流电源使用峰值。点击测量结果旁的「分析」，查看扫频或零初始储能的阶跃响应，导出 CSV。|The scope shows DC or sinusoidal steady state. AC uses peak values. Select Analyze in Measurements for Bode plots, zero-state step response and CSV export.',
   guide5:
     '当前电路自动保留在本机浏览器中。用“保存”下载 JSON 文件，以便日后在其他设备打开。|This browser remembers the last circuit when local storage is available. Save downloads a portable JSON file.',
   waiting: '已暂停，运行后更新测量|Paused. Resume for new readings.',
@@ -382,6 +403,8 @@ function labels() {
 words.components = '基础元件|Basic parts'
 words.links = '连接|Connections'
 function showDialog(title, body) {
+  $('dialog').classList.toggle('study', title === 'studies')
+  $('dialog').setAttribute('aria-label', txt(title))
   $('dialogBody').innerHTML =
     '<h2>' +
     txt(title) +
@@ -445,9 +468,11 @@ function openSnapshot() {
   const hash = location.hash
   if (!hash.startsWith('#v1=') && !hash.startsWith('#lab=')) return
   try {
-    let copy
+    let copy, study
     if (hash.startsWith('#lab=')) {
-      const key = hash.slice(5)
+      const args = new URLSearchParams(hash.slice(1))
+      const key = args.get('lab')
+      study = args.get('view')
       if (!['lp','hp','rlc','dc','switch'].includes(key)) throw Error('invalidLink')
       copy = EL.example(key)
     } else {
@@ -456,9 +481,11 @@ function openSnapshot() {
       copy = clean(JSON.parse(data))
     }
     sharedView = true
+    if ($('dialog').open) $('dialog').close()
     running = true
     replace(copy)
     toast(txt('preview'))
+    if (['step','sweep'].includes(study)) openStudy(study)
   } catch {
     toast(txt('invalidLink'))
   }
@@ -1337,51 +1364,19 @@ function update(keepFields = false, changed = true) {
   $('run').title = txt(running ? 'pause' : 'run') + ' · ' + txt('ideal')
   $('run').setAttribute('aria-label', $('run').title)
   $('status').textContent = dirty ? txt('waiting') : err ? txt(err) : ''
-  const model = EL.example(d.key)
-  const isOriginal =
-    d.parts.length === model.parts.length &&
-    model.parts.every((p) => part(p.id)?.type === p.type) &&
-    JSON.stringify(d.wires) === JSON.stringify(model.wires)
-  const key = isOriginal ? d.key : 'blank'
+  const key = circuitKind()
   $('title').textContent = txt(key)
-  const presetCircuit = ['lp', 'hp', 'rlc'].includes(key)
-  let target = presetCircuit
-    ? 1 /
-      (2 *
-        Math.PI *
-        (key === 'rlc'
-          ? Math.sqrt(part('L1').value * part('C1').value)
-          : part('R1').value * part('C1').value))
-    : null
+  const target = landmark(key)
   const targetLabel = key === 'rlc' ? (en ? 'Resonance' : '谐振频率') : en ? 'Cutoff' : '截止频率'
   const available = target && target >= limits.f[0] && target <= limits.f[1]
   $('guide').innerHTML =
-    '<h3>' +
-    icon('idea') +
-    txt('guide') +
-    '</h3>' +
-    txt(key + 'Tip') +
+    '<h3>' + icon('idea') + txt('guide') + '</h3>' + txt(key + 'Tip') +
     (target
-      ? '<button id="targetFreq" ' +
-        (available ? '' : 'disabled') +
-        ' title="' +
-        (en ? 'Set source frequency' : '点击将电源调至此频率') +
-        '">' +
-        targetLabel +
-        ' ' +
-        fmt(target, 'Hz', 4) +
-        '<span>↗</span></button>'
+      ? '<button id="targetFreq" ' + (available ? '' : 'disabled') + ' title="' +
+        (en ? 'Set source frequency' : '点击将电源调至此频率') + '">' +
+        targetLabel + ' ' + fmt(target, 'Hz', 4) + '<span>↗</span></button>'
       : '')
-  if (available)
-    $('targetFreq').onclick = () => {
-      remember()
-      part('V1').f = target
-      selected = 'V1'
-      line = -1
-      cancel()
-      running = true
-      update()
-    }
+  if (available) $('targetFreq').onclick = () => setSourceFrequency(target)
   $('undo').disabled = !undo.length
   $('redo').disabled = !redo.length
   draw()
@@ -1391,11 +1386,39 @@ function update(keepFields = false, changed = true) {
   plot()
   persist()
 }
+function setSourceFrequency(f) {
+  remember()
+  const v = d.parts.find(source)
+  v.f = f
+  selected = v.id
+  line = -1
+  cancel()
+  running = true
+  update()
+}
+function circuitKind() {
+  const model = EL.example(d.key)
+  const isOriginal =
+    d.parts.length === model.parts.length &&
+    model.parts.every((p) => part(p.id)?.type === p.type) &&
+    JSON.stringify(d.wires) === JSON.stringify(model.wires)
+  return isOriginal ? d.key : 'blank'
+}
+function landmark(key) {
+  const presetCircuit = ['lp', 'hp', 'rlc'].includes(key)
+  return presetCircuit
+    ? 1 /
+      (2 *
+        Math.PI *
+        (key === 'rlc'
+          ? Math.sqrt(part('L1').value * part('C1').value)
+          : part('R1').value * part('C1').value))
+    : null
+}
+
 labels()
 autoFit()
 update()
-openSnapshot()
-window.addEventListener('hashchange', openSnapshot)
 new ResizeObserver(() => {
   draw()
   plot()
