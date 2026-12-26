@@ -54,7 +54,7 @@ function report(title, body, key) {
   const fields = [tr('姓名', 'Name'), tr('学号', 'Student ID'), tr('班级', 'Class')]
   const html = `<!doctype html><html lang="${en ? 'en' : 'zh-CN'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>${heading}</title><style>${paperStyle}</style></head><body>
-  <header><b>ElectroLab　/　0.4.0</b><span>${date}</span></header><h1>${heading}</h1>
+  <header><b>ElectroLab　/　0.5.0</b><span>${date}</span></header><h1>${heading}</h1>
   <div class="identity">${fields.map((label) => `<label>${label} <span contenteditable="plaintext-only" aria-label="${label}"></span></label>`).join('')}</div>
   ${body}
   <h2>${tr('个人记录与误差分析', 'Observations and error analysis')}</h2>

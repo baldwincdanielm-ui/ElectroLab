@@ -1,10 +1,12 @@
 # ElectroLab · 电路实验室
 
+[**下载 Windows 安装包**](https://github.com/baldwincdanielm-ui/ElectroLab/releases/download/v0.5.0/ElectroLab-0.5.0-Setup-x64.exe) · [免安装 ZIP](https://github.com/baldwincdanielm-ui/ElectroLab/releases/download/v0.5.0/ElectroLab-0.5.0-Portable-x64.zip) · [发布说明与 SHA-256](https://github.com/baldwincdanielm-ui/ElectroLab/releases/tag/v0.5.0)
+
 [**在线做实验**](https://baldwincdanielm-ui.github.io/ElectroLab/) · [下载离线版](https://github.com/baldwincdanielm-ui/ElectroLab/raw/refs/heads/main/ElectroLab.html) · [反馈问题](https://github.com/baldwincdanielm-ui/ElectroLab/issues/new/choose) · [English](#english-quick-start)
 
-搭一个电路，观察充电曲线，测出时间常数，再用波特图验证截止频率。ElectroLab 提供直流、正弦稳态、扫频和零状态阶跃分析。可以拖动探头、导出 CSV，也可以把同一份电路分享给同学。
+搭一个电路，观察充电曲线，测出时间常数，再用波特图验证截止频率。ElectroLab 提供直流、正弦稳态、扫频、零状态阶跃、三相交流与单相整流实验。可以拖动探头、导出 CSV，也可以把同一份电路分享给同学。
 
-**v0.4.0** · 中文 / English · [MIT](LICENSE) · [参与开发](CONTRIBUTING.md)
+**v0.5.0** · 中文 / English · [MIT](LICENSE) · [参与开发](CONTRIBUTING.md)
 
 [**三相四线**](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=three) · [星点位移](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=three&example=unequal&wiring=y) · [三角形](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=three&wiring=delta) · [电位器分压](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=pot) · [伏安法](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=meters) · [恒流源与并联 RC](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=parallel)
 
@@ -13,6 +15,31 @@
 在线版无需登录。离线使用请下载并双击 **ElectroLab.html**，用新版 Edge 或 Chrome 打开。右上角 EN 可切换英文。
 
 ![ElectroLab 低通滤波器实验](preview.png)
+
+## Windows 客户端
+
+适用于 Windows 10 1809 及以上版本和 Windows 11（x64）。下载上方安装包，运行后从开始菜单打开 ElectroLab。仅为当前用户安装，可选桌面快捷方式。也可完整解压免安装 ZIP，保留 DLL 和 web 文件夹，再运行 ElectroLab.exe。
+
+- 需要 [微软 WebView2 运行时](https://developer.microsoft.com/microsoft-edge/webview2/)。目标电脑无网络且缺少运行时时，请提前准备 x64 Evergreen 独立安装程序。电路仿真、读写文件和报告无需联网。
+- 安装包及程序未签名，请核对本仓库 Releases 的 SHA256SUMS.txt。应用不需要管理员权限。通过 Windows「设置 → 应用」卸载。
+- 浏览器与桌面版使用不同的进度存储。用 Ctrl+S 保存电路为 JSON，Ctrl+O 导入。安装版与免安装版共用当前 Windows 用户的 %LOCALAPPDATA%\ElectroLab\WebView2，卸载保留进度。填写的报告请另行保存。
+- macOS、Linux 等系统可下载独立 HTML 文件，在现代浏览器中运行。
+
+## 单相整流与电容滤波
+
+打开 **ElectroLab.html**，点顶部「整流实验」。默认采用 12 V 有效值、50 Hz 正弦源，源内阻 2 Ω，单管正向压降 0.7 V，负载 1 kΩ，滤波电容 470 µF。地址片段 `#lab=rect` 可直接打开实验，`#lab=rect&mode=half&c=0` 打开无滤波半波电路。
+
+![桥式整流的纹波、导通路径与电容选型](rectifier.png)
+
+1. 比较半波和桥式。图中蓝线是输入，橙线是输出，绿线是通过整流器流入负载和电容的总电流。拖动游标检查导通路径。桥式在正、负半周交替使用 D1 + D2 和 D3 + D4。
+2. 点「放大纹波」查看输出减去直流分量后的波形。默认桥式输出约 15.198 V DC，峰峰值 281.9 mV，纹波频率 100 Hz。下表首行跟随当前参数，另列另一种接法和当前接法移除电容后的读数。
+3. 点「按纹波选电容」，指定允许的峰峰值。工具依次试算无滤波和 1 至 10 000 µF 的 E6 标称值，找到满足上限的第一项。默认 0.5 V 上限对应 330 µF。点「应用」重新计算。详见[滤波实验单](LABS.md#rectifier)。
+4. 「分享电路」可复制参数，离线版仅生成以 `#lab=rect` 开头的参数串，网页版提供完整链接。在另一份 v0.5.0 中打开整流实验，点「分享电路」，粘贴后点「载入」。分享只含接法和六项电路参数。实验独立于画布 JSON，本次会话内保留最后有效设置。
+5. CSV 导出两个完整电源周期。时间列为秒，波形列为伏、安，电阻和电容分别为 Ω 和 µF。除等相位采样外还插入了开关时刻和极值点，积分应按实际时间间隔加权。实验报告保存当前波形模式、游标、对照表和已展开的有效选型目标。
+
+模型采用单管恒压降。以 e 表示扣除通路压降后的电源电压，半波为 uᵢ − Vf，桥式为 |uᵢ| − 2Vf。导通时 C·duₒ/dt = (e − uₒ)/Rₛ − uₒ/R，截止时 C·duₒ/dt = −uₒ/R。求解器分段使用解析解，按周期边界二分求导通与关断时刻，并用高斯积分计算均值和有效值。C = 0 时直接分压。纹波系数为交流分量有效值与直流分量之比。输入范围为 1–240 V RMS、10–400 Hz、Rₛ 0.1–100 Ω、单管 0–2 V、负载 10–100 000 Ω，C 为 0 或 0.001–10 000 µF。
+
+本实验只计算周期稳态。导通峰值不含上电浪涌，电容选型未计入耐压、容差、ESR 与纹波电流额定值。主画布仍使用线性模型，不能任意放置二极管。
 
 ## 三相交流实验
 
@@ -28,7 +55,7 @@
 
 ## 自动生成报告
 
-在画布、扫频、阶跃或三相窗口中点击「实验报告」。内容取自当前仿真参数，包含电路或接线图、数据表和结果分析。扫频与阶跃附带游标数据及曲线，三相报告会对照三种接法的有功功率。可直接填写姓名、学号、班级和个人记录，下载单文件 HTML，或点击「打印 / PDF」选择另存为 PDF。请在关闭预览前保存，个人填写内容不会写入分享链接或本地进度。
+在画布、扫频、阶跃、三相或整流窗口中点击「实验报告」。内容取自当前仿真参数，包含电路或接线图、数据表和结果分析。扫频与阶跃附带游标数据及曲线，三相报告会对照三种接法的有功功率。可直接填写姓名、学号、班级和个人记录，下载单文件 HTML，或点击「打印 / PDF」选择另存为 PDF。请在关闭预览前保存，个人填写内容不会写入分享链接或本地进度。
 
 ## 新元件
 
@@ -76,7 +103,7 @@
 
 ## 模型与限制
 
-采用复数改进节点分析法，计算一个理想直流或单频正弦电源（电压源或电流源）驱动的线性电路。每个交流量以正弦为基准，复数 a + jb 对应 a sin(ωt) + b cos(ωt)。电阻、电容、电感分别使用 1/R、jωC、1/(jωL) 的导纳。直流下电容开路，电感短路。开关闭合时直接合并节点，理想短路支路未单独求电流。
+主画布采用复数改进节点分析法，计算一个理想直流或单频正弦电源（电压源或电流源）驱动的线性电路。每个交流量以正弦为基准，复数 a + jb 对应 a sin(ωt) + b cos(ωt)。电阻、电容、电感分别使用 1/R、jωC、1/(jωL) 的导纳。直流下电容开路，电感短路。开关闭合时直接合并节点，理想短路支路未单独求电流。
 
 - 主示波器展示解析稳态解。扫频对 321 个对数等距频点逐一求解，并插入区间内的电源频率和内置案例特征频率。任一探头峰值不超过 1 pV 时，对应增益和相位留空。窄带峰可能漏采，请缩小区间复测。
 - 阶跃模式将理想电源从 0 跳变至直流设定值或交流峰值，开关保持当前状态。初始电容电压和电感电流为零。电容短路、电感开路后初始条件冲突或不唯一的电路会报错。暂不支持非零初始储能、动态切换开关或任意输入波形。
@@ -101,7 +128,12 @@ npm ci --ignore-scripts
 npm run test:browser
 ```
 
+在 Windows x64 上使用 PowerShell 7，运行 `npm run build:windows` 构建安装包和 ZIP。脚本使用系统 .NET Framework 编译器，首次下载固定版本的 WebView2 SDK 和 Inno Setup 并校验哈希。输出位于 desktop/dist。运行 `pwsh -File desktop/test.ps1` 可以用临时用户数据目录验证解压后的程序。感谢 Inno Setup 及中文翻译贡献者。
+
+发布新版本时同步 package.json、锁文件、报告、说明与 desktop/release-notes.md。后者合入 main 后会触发 Windows 发布工作流，测试通过后创建对应版本的 GitHub Release。发布前请确认版本号未使用。
+
 - src/solver.js 包含节点合并、复数方程求解、格式检查和八个案例。
+- src/rectifier.js 计算单相整流周期稳态并按纹波上限选电容。src/rectifier-ui.js 和 src/rectifier.css 定义整流实验台。tests/rectifier.test.js 对照解析值和独立时步积分。
 - src/three.js 与 src/phase-ui.js 分别负责三相相量计算和实验台交互。src/report.js 根据实验快照生成本地报告。
 - src/analysis.js 计算频率响应与阶跃响应，src/chart.js 绘制交互曲线。tests/analysis.test.js 对照 RC、RL 和 RLC 解析解验证计算结果。
 - src/app.js 包含画布、示波器、参数操作、文件导入导出和界面文本。
@@ -110,6 +142,10 @@ npm run test:browser
 - tests/browser.cjs 从空白画布完成电路搭建，并检查参数、历史、探头、保存和导入。
 
 ## English quick start
+
+[Windows x64 downloads](https://github.com/baldwincdanielm-ui/ElectroLab/releases/tag/v0.5.0) include a per-user installer and a portable ZIP. Extract the whole ZIP before launching ElectroLab.exe. Both require the Microsoft Edge WebView2 Runtime. Verify the unsigned downloads against SHA256SUMS.txt. Use Ctrl+S and Ctrl+O to transfer circuits between your browser and desktop.
+
+Open **Rectifier** for a half-wave or full-bridge supply. Drag the cursor to inspect the conducting diodes. Zoom ripple subtracts the mean output. **Size capacitor** tests no filter and E6 values from 1 to 10,000 µF against a peak-to-peak target. With the defaults, 330 µF meets 0.5 V. This constant-drop model only covers periodic steady state. It excludes inrush and capacitor ratings. Share the parameters by pasting the fragment or link into **Share circuit → Load** on another copy. CSV includes switching events and extrema, so sample intervals vary.
 
 [Three-phase lab](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=three) supports grounded-neutral star, floating star and delta loads driven by a balanced RMS supply. Adjust R, L and C per branch, open one branch, or reverse the sequence. The phasor selector also shows current and voltage waveforms. Select **Report** on the board or in an analysis dialog to fill in your own notes, download HTML or print to PDF. Save before closing the preview.
 

@@ -406,3 +406,41 @@ dialog.phaseDialog {
     font-size: 10px;
   }
 }
+
+#desktop[hidden] { display:none }
+#desktop { color:#1850c3; background:#eaf1ff }
+.downloadChoices,.downloadLinks {
+  display:flex; flex-wrap:wrap; align-items:center; gap:10px;
+}
+.downloadChoices a,.downloadLinks a {
+  text-decoration:none; color:#184ebe; font-weight:600;
+}
+.downloadChoices a {
+  display:flex; align-items:center; gap:6px; padding:11px 15px;
+  background:#eaf1ff; border-radius:8px;
+}
+.downloadChoices a:first-child { background:var(--blue); color:white }
+.downloadChoices a:hover { filter:brightness(.94) }
+.downloadChoices svg { width:18px; height:18px }
+.downloadLinks { font-size:13px; gap:14px }
+.downloadLinks a:hover { text-decoration:underline }
+@media (max-width:1520px) {
+  header:has(#desktop:not([hidden])) { gap:8px; padding-inline:9px }
+  header:has(#desktop:not([hidden])) .nav { gap:2px }
+}
+@media (max-width:1390px) {
+  header:has(#desktop:not([hidden])) .nav :is(#fresh,#share) { font-size:0; gap:0 }
+}
+@media (max-width:1250px) {
+  #desktop { font-size:0; gap:0 }
+}
+@media (min-width:691px) and (max-width:760px) {
+  header:has(#desktop:not([hidden])) .nav button { padding-inline:6px }
+}
+@media (max-width:690px) {
+  header:has(#desktop:not([hidden])) { gap:2px; padding-inline:3px }
+  header:has(#desktop:not([hidden])) .nav { gap:0 }
+}
+@media (max-width:420px) {
+  header:has(#desktop:not([hidden])) .brand { display:none }
+}

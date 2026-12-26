@@ -207,6 +207,25 @@ const { chromium } = require('playwright-core')
         await click('#close')
       }
     }
+    assert(await p.isHidden('#desktop'))
+    const hosted = 'https://example.test/ElectroLab/'
+    await p.route(hosted, route => route.fulfill({
+      path: path.resolve(__dirname, '../docs/index.html'), contentType: 'text/html; charset=utf-8',
+    }))
+    await p.goto(hosted)
+    const version = require('../package.json').version
+    for (const width of [320, 390, 691, 1024, 1251, 1366, 1391, 1536]) {
+      await p.setViewportSize({ width, height: 800 })
+      for (let i = 0; i < 2; i++) {
+        await click('#lang')
+        assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'downloads header ' + width)
+        await click('#desktop')
+        const links = await p.locator('.downloadChoices a').evaluateAll(a => a.map(x => x.href))
+        const base = 'https://github.com/baldwincdanielm-ui/ElectroLab/releases/download/v' + version + '/ElectroLab-' + version
+        assert.deepEqual(links, [base + '-Setup-x64.exe', base + '-Portable-x64.zip'])
+        await click('#close')
+      }
+    }
     assert.deepEqual(errors, [])
     console.log(
       'PASS: Bode, step response, CSV, examples, editing, probes, pause, language, file I/O, custom wiring, drag and drop, snapshot links, storage isolation, invalid input and responsive layout',

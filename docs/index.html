@@ -27,7 +27,7 @@ SOFTWARE.
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ElectroLab · 电路实验室</title>
-<meta name="description" content="搭建电路，比较星形与三角形接法，生成实验报告。Offline bilingual circuit lab with three-phase analysis, Bode plots, step response and printable reports.">
+<meta name="description" content="搭建电路，观察单相整流纹波，比较星形与三角形接法，生成实验报告。Offline bilingual circuit lab with three-phase analysis, Bode plots, step response and printable reports.">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 38 38'%3E%3Crect width='38' height='38' rx='11' fill='%23205bfe'/%3E%3Cpath d='M5 20h7l4-11 6 20 4-11h7' stroke='white' stroke-width='3' fill='none'/%3E%3C/svg%3E">
 <style>* {
@@ -1624,13 +1624,447 @@ dialog.phaseDialog {
     font-size: 10px;
   }
 }
+
+#desktop[hidden] { display:none }
+#desktop { color:#1850c3; background:#eaf1ff }
+.downloadChoices,.downloadLinks {
+  display:flex; flex-wrap:wrap; align-items:center; gap:10px;
+}
+.downloadChoices a,.downloadLinks a {
+  text-decoration:none; color:#184ebe; font-weight:600;
+}
+.downloadChoices a {
+  display:flex; align-items:center; gap:6px; padding:11px 15px;
+  background:#eaf1ff; border-radius:8px;
+}
+.downloadChoices a:first-child { background:var(--blue); color:white }
+.downloadChoices a:hover { filter:brightness(.94) }
+.downloadChoices svg { width:18px; height:18px }
+.downloadLinks { font-size:13px; gap:14px }
+.downloadLinks a:hover { text-decoration:underline }
+@media (max-width:1520px) {
+  header:has(#desktop:not([hidden])) { gap:8px; padding-inline:9px }
+  header:has(#desktop:not([hidden])) .nav { gap:2px }
+}
+@media (max-width:1390px) {
+  header:has(#desktop:not([hidden])) .nav :is(#fresh,#share) { font-size:0; gap:0 }
+}
+@media (max-width:1250px) {
+  #desktop { font-size:0; gap:0 }
+}
+@media (min-width:691px) and (max-width:760px) {
+  header:has(#desktop:not([hidden])) .nav button { padding-inline:6px }
+}
+@media (max-width:690px) {
+  header:has(#desktop:not([hidden])) { gap:2px; padding-inline:3px }
+  header:has(#desktop:not([hidden])) .nav { gap:0 }
+}
+@media (max-width:420px) {
+  header:has(#desktop:not([hidden])) .brand { display:none }
+}
+
+#rect {
+  background: #e1f5ef;
+  color: #076951;
+}
+#rect:hover {
+  background: #cbecdf;
+}
+@media (max-width: 1440px) {
+  header {
+    gap: 10px;
+    padding-inline: 12px;
+  }
+  .nav {
+    gap: 2px;
+  }
+}
+@media (max-width: 1200px) {
+  .nav #report {
+    font-size: 0;
+    gap: 0;
+  }
+}
+@media (max-width: 690px) {
+  header {
+    gap: 2px;
+    padding-inline: 4px;
+  }
+  .nav {
+    gap: 0;
+  }
+}
+dialog.rectDialog {
+  width: min(1110px, 96vw);
+  max-width: 96vw;
+  padding: 18px 22px;
+  max-height: 96dvh;
+}
+.rectDialog h2 {
+  margin-bottom: 9px;
+}
+.rcTools,
+.rcScrub,
+.rcCaps,
+.rcLegend {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+.rcTools,
+.rcCaps {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.rcTools {
+  margin-bottom: 12px;
+}
+#rcReport {
+  background: var(--blue);
+  color: white;
+}
+.rcGrid {
+  display: grid;
+  grid-template-columns: minmax(304px, 35fr) minmax(0, 65fr);
+  gap: 18px;
+}
+.rcGrid > section {
+  min-width: 0;
+}
+.rcLeft {
+  background: #f5f8fc;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+}
+#rcDiagram {
+  background: white;
+  border-radius: 8px;
+  aspect-ratio: 354/192;
+  max-height: 198px;
+}
+#rcDiagram svg {
+  width: 100%;
+  height: 100%;
+}
+#rcState {
+  color: #067157;
+  font-weight: 600;
+  text-align: center;
+  min-height: 34px;
+  line-height: 34px;
+  font-size: 13px;
+}
+.rcFields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+}
+.rcFields label,
+#rcMetrics {
+  font-size: 12px;
+  color: #53647b;
+}
+.rcFields input,
+#rcUrl {
+  display: block;
+  width: 100%;
+  margin-top: 3px;
+  min-height: 30px;
+  font: 15px var(--mono);
+  color: var(--ink);
+  border: 1px solid #ccd7e6;
+  padding: 5px 8px;
+  border-radius: 6px;
+}
+#rcUrl {
+  margin: 0;
+  flex: 1;
+  min-width: 100px;
+}
+#rcTransfer {
+  margin-bottom: 12px;
+  font-size: 12px;
+  color: #45607c;
+}
+#rcTransfer .phBtns {
+  margin-top: 4px;
+}
+#rcMessage {
+  color: #2052a0;
+}
+.rcFields input:invalid {
+  border-color: #ca4141;
+}
+#rcError {
+  color: #b02d32;
+  font-size: 12px;
+  margin-top: 4px;
+}
+#rcError:empty {
+  display: none;
+}
+.rcCaps {
+  margin-top: 10px;
+  gap: 4px;
+}
+.rcCaps button,
+.rcScrub button {
+  padding: 5px 7px;
+  min-height: 26px;
+  font-size: 12px;
+  color: #3b5573;
+  border: 1px solid #dae4f0;
+  background: white;
+}
+.rcCaps button:hover,
+.rcScrub button:hover,
+.rcCaps [aria-pressed='true'] {
+  background: #e4edff;
+  color: #134abe;
+  border-color: #8caef6;
+}
+.rcScope {
+  border-radius: 12px;
+  background: #122139;
+  color: white;
+  padding: 11px 16px;
+}
+.rcLegend {
+  flex-wrap: wrap;
+  gap: 6px 17px;
+  font-size: 12px;
+}
+.rcLegend b:first-child {
+  color: #78b2ff;
+}
+.rcLegend b:nth-child(2) {
+  color: #ffba60;
+}
+.rcLegend b:nth-child(3) {
+  color: #50dec3;
+}
+.rcLegend label {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  cursor: pointer;
+}
+.rcLegend input {
+  margin: 0 5px 0 0;
+  accent-color: #3776f9;
+}
+#rcChart {
+  touch-action: none;
+  cursor: crosshair;
+  margin: 4px auto;
+  aspect-ratio: 640/272;
+  width: 100%;
+}
+#rcChart svg {
+  width: 100%;
+  height: auto;
+}
+.rcRead {
+  min-height: 24px;
+  padding-top: 7px;
+  border-top: 1px solid #354560;
+  font: 13px/1.5 var(--mono);
+  text-align: center;
+  color: #eef5ff;
+}
+.rcScrub {
+  margin: 7px 0 9px;
+}
+#rcTime {
+  margin: 10px;
+  min-width: 60px;
+  flex: 1;
+}
+#rcMetrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px 12px;
+}
+#rcMetrics strong {
+  display: block;
+  color: var(--ink);
+  font: 600 17px var(--mono);
+  margin-top: 2px;
+}
+#rcCompare {
+  overflow: auto;
+  margin-top: 12px;
+}
+#rcCompare table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+#rcCompare :is(th, td) {
+  padding: 6px 13px;
+  font-size: 13px;
+  border-bottom: 1px solid #e1e8f0;
+}
+#rcCompare th {
+  background: #f2f6fb;
+  color: #495d77;
+  font-weight: 500;
+  font-size: 12px;
+}
+#rcCompare :is(th, td):first-child {
+  text-align: left;
+}
+#rcCompare tbody tr:first-child {
+  color: #1654bb;
+  background: #f0f6ff;
+  font-weight: 600;
+}
+#rcHint {
+  margin: 7px 0 0;
+  font-size: 12px;
+  line-height: 1.55;
+}
+@media (max-height: 850px) and (min-width: 851px) {
+  dialog.rectDialog {
+    padding-block: 12px;
+  }
+  .rectDialog h2 {
+    margin-bottom: 4px;
+  }
+  #rcChart {
+    max-width: 565px;
+  }
+  #rcDiagram {
+    margin: auto;
+    max-height: 174px;
+  }
+  .rcTools {
+    margin-bottom: 8px;
+  }
+  #rcCompare :is(th, td) {
+    padding-block: 4px;
+  }
+}
+@media (max-width: 850px) {
+  .rcGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  dialog.rectDialog {
+    padding: 12px;
+  }
+  .rcFields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .rcCaps {
+    justify-content: center;
+  }
+  .rectDialog button {
+    font-size: 12px;
+    padding: 5px;
+  }
+  #rcDiagram {
+    margin: auto;
+    width: 100%;
+    max-width: 364px;
+  }
+}
+@media (max-width: 550px) {
+  #rcDiagram {
+    max-width: 280px;
+  }
+  .rcLeft,
+  .rcScope {
+    padding: 8px;
+  }
+  .rcFields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .rcLegend {
+    gap: 6px;
+    font-size: 11px;
+  }
+  .rcRead {
+    font-size: 12px;
+  }
+  #rcMetrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #rcCompare :is(th, td) {
+    padding-inline: 6px;
+  }
+  .rcTools .phBtns {
+    gap: 3px;
+  }
+  .rcCaps button {
+    font-size: 11px;
+  }
+  #rcChart svg text {
+    font-size: 16px;
+  }
+}
+#rcSizer {
+  margin-right: auto;
+  color: #006851;
+  font-weight: 600;
+  background: #e1f5ef;
+}
+#rcSizer[aria-expanded='true'] {
+  background: #076956;
+  color: white;
+}
+#rcDesign:not([hidden]) {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+  padding: 7px 12px;
+  background: #f2faf8;
+  border: 1px solid #c5e9dc;
+  border-radius: 10px;
+  font-size: 13px;
+  color: #125d50;
+}
+#rcTarget {
+  width: 76px;
+  border: 1px solid #b3d4cc;
+  border-radius: 5px;
+  padding: 5px;
+}
+#rcChoice {
+  flex: auto;
+  font-weight: 600;
+  line-height: 1.6;
+}
+#rcApply {
+  min-height: 29px;
+  padding: 5px 14px;
+  background: #076956;
+}
+#rcApply:disabled {
+  opacity: 0.55;
+}
+@media (max-width: 430px) {
+  .rcTools .phBtns {
+    width: 100%;
+    justify-content: space-between;
+  }
+  #rcDesign {
+    padding: 8px;
+  }
+}
 </style>
 </head>
 <body>
 <header>
 <div class="brand"><svg viewBox="0 0 38 38"><rect width="38" height="38" rx="11" fill="#205bfe"/><path d="M5 20h7l4-11 6 20 4-11h7" stroke="white" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>ElectroLab</div>
-<div class="nav left"><button id="cases" data-icon="book" data-t="cases"></button><button id="three" data-icon="three" data-t="three"></button><button id="fresh" data-icon="plus" data-t="fresh"></button><button id="share" data-icon="share" data-t="share"></button><button id="report" data-icon="report" data-t="report"></button></div>
-<div class="nav right"><button id="load" data-icon="folder" data-t="open"></button><input type="file" hidden id="file" accept=".json"><button id="save" data-icon="save" data-t="save"></button><button id="lang">EN</button><button id="run" class="primary"></button></div>
+<div class="nav left"><button id="cases" data-icon="book" data-t="cases"></button><button id="three" data-icon="three" data-t="three"></button><button id="rect" data-icon="rect" data-t="rect"></button><button id="fresh" data-icon="plus" data-t="fresh"></button><button id="share" data-icon="share" data-t="share"></button><button id="report" data-icon="report" data-t="report"></button></div>
+<div class="nav right"><button id="desktop" hidden data-icon="download" data-t="desktop"></button><button id="load" data-icon="folder" data-t="open"></button><input type="file" hidden id="file" accept=".json"><button id="save" data-icon="save" data-t="save"></button><button id="lang">EN</button><button id="run" class="primary"></button></div>
 </header>
 <main>
 <aside class="panel library">
@@ -2247,6 +2681,8 @@ if (typeof module !== 'undefined') module.exports = Three
 const $ = (id) => document.getElementById(id),
   { mag, phase, source, pins, unit, limits } = EL
 const paths = {
+  download: 'M12 3V15M7 10L12 15L17 10 M4 15V20H20V15',
+  rect: 'M2 12H6M6 5V19L17 12Z M17 5V19M17 12H22',
   three:
     'M12 4V12M12 12L4 18M12 12L20 18M9 4a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M1 19a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M17 19a3 3 0 1 0 6 0a3 3 0 1 0 -6 0',
   report: 'M5 2H14L19 7V22H5Z M14 2V7H19 M8 12H16M8 16H14',
@@ -2285,6 +2721,10 @@ const icon = (k) =>
   paths[k] +
   '"/></svg>'
 const words = {
+  desktop: '下载客户端|Download',
+  winDownloads: '下载 ElectroLab|Get ElectroLab',
+  rect: '整流实验|Rectifier',
+  rectRange: '请检查输入范围。|Check the input ranges.',
   three: '三相实验|Three-phase',
   report: '实验报告|Report',
   tools: '测量与调节|Meters & controls',
@@ -2452,7 +2892,7 @@ const words = {
   guide4:
     '示波器显示直流或正弦稳态，交流电源使用峰值。点击测量结果旁的「分析」，查看扫频或零初始储能的阶跃响应，导出 CSV。|The scope shows DC or sinusoidal steady state. AC uses peak values. Select Analyze in Measurements for Bode plots, zero-state step response and CSV export.',
   guide5:
-    '自由画布可保存 JSON。三相实验台用线电压有效值，选择 Y 四线、Y 三线或 Δ，点击分享电路后复制链接保存。实验报告可直接填写空白字段，再下载 HTML 或打印为 PDF。|Save the board as JSON. Three-phase uses line RMS voltages and Y with neutral, floating Y or delta. Copy a link to preserve it. Fill blank report fields, then save HTML or print to PDF.',
+    '自由画布可保存 JSON。整流实验可比较半波和桥式整流，按纹波上限选择滤波电容。三相实验台用线电压有效值，选择 Y 四线、Y 三线或 Δ，点击分享电路后复制链接保存。实验报告可直接填写空白字段，再下载 HTML 或打印为 PDF。|Save the board as JSON. In Rectifier, compare half wave and bridge circuits or size a filter by ripple. Three-phase uses line RMS voltages and Y with neutral, floating Y or delta. Copy a link to preserve it. Fill blank report fields, then save HTML or print to PDF.',
   waiting: '已暂停，运行后更新测量|Paused. Resume for new readings.',
   ideal: '稳态仿真|Steady state',
   below: '范围|Range',
@@ -2712,6 +3152,7 @@ function labels() {
 words.components = '基础元件|Basic parts'
 words.links = '连接|Connections'
 function showDialog(title, body) {
+  $('dialog').classList.toggle('rectDialog', title === 'rect')
   $('dialog').classList.toggle('phaseDialog', title === 'three')
   $('dialog').classList.toggle('study', title === 'studies')
   $('dialog').setAttribute('aria-label', txt(title))
@@ -2761,6 +3202,28 @@ $('dialog').onclick = (e) => {
 }
 const site = 'https://baldwincdanielm-ui.github.io/ElectroLab/'
 const repo = 'https://github.com/baldwincdanielm-ui/ElectroLab'
+// Only show downloads on the hosted site. No network calls on startup.
+if (location.protocol === 'https:' && location.hostname !== 'electrolab.invalid') {
+  $('desktop').hidden = false
+  $('desktop').onclick = () => {
+    const version = '0.5.0'
+    const base = repo + '/releases/download/v' + version + '/'
+    const win = base + 'ElectroLab-' + version
+    showDialog('winDownloads', `
+      <p>Windows 10 / 11 · x64 · v${version}</p>
+      <div class="downloadChoices">
+        <a href="${win}-Setup-x64.exe">${icon('download')}${tr('下载安装包', 'Get installer')} (.exe)</a>
+        <a href="${win}-Portable-x64.zip">${tr('免安装版', 'Portable')} (.zip)</a>
+      </div>
+      <p>${tr('安装到当前用户，开始菜单可启动。免安装版请完整解压，再运行 ElectroLab.exe。两者均需 WebView2。', 'Install for the current user and launch from Start, or extract the whole ZIP and run ElectroLab.exe. Both require WebView2.')}</p>
+      <p>${tr('程序未签名。请核对发布页和 SHA-256。网页版进度请先保存为 JSON，再在客户端打开。', 'Unsigned build. Verify the release and SHA-256. Transfer your browser circuit using Save and Open (JSON).')}</p>
+      <div class="downloadLinks">
+        <a href="${repo}/releases/tag/v${version}" target="_blank" rel="noopener">${tr('版本说明', 'Release notes')} ↗</a>
+        <a href="${base}SHA256SUMS.txt">SHA-256</a>
+        <a href="${base}ElectroLab.html">${tr('其他系统 · 离线 HTML', 'Other systems · Offline HTML')}</a>
+      </div>`)
+  }
+}
 const feedbackLink = () =>
   '<a class="feedback" target="_blank" rel="noopener noreferrer" href="' +
   repo +
@@ -2792,6 +3255,7 @@ function openSnapshot() {
       const key = args.get('lab')
       study = args.get('view')
       if (key === 'three') return openThree(args)
+      if (key === 'rect') return openRect(args)
       if (!EL.cases.includes(key)) throw Error('invalidLink')
       copy = EL.example(key)
     } else {
@@ -3343,6 +3807,10 @@ document.onkeydown = (e) => {
       e.preventDefault()
       $('save').click()
     }
+    if (k === 'o') {
+      e.preventDefault()
+      $('load').click()
+    }
     return
   }
   if (k === 'escape') {
@@ -3862,7 +4330,7 @@ function report(title, body, key) {
   const fields = [tr('姓名', 'Name'), tr('学号', 'Student ID'), tr('班级', 'Class')]
   const html = `<!doctype html><html lang="${en ? 'en' : 'zh-CN'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>${heading}</title><style>${paperStyle}</style></head><body>
-  <header><b>ElectroLab　/　0.4.0</b><span>${date}</span></header><h1>${heading}</h1>
+  <header><b>ElectroLab　/　0.5.0</b><span>${date}</span></header><h1>${heading}</h1>
   <div class="identity">${fields.map((label) => `<label>${label} <span contenteditable="plaintext-only" aria-label="${label}"></span></label>`).join('')}</div>
   ${body}
   <h2>${tr('个人记录与误差分析', 'Observations and error analysis')}</h2>
@@ -4442,6 +4910,726 @@ function openThree(args) {
   fill()
 }
 $('three').onclick = () => openThree()
+</script>
+<script>// Periodic steady state of a resistive-source rectifier with an optional shunt capacitor.
+// Phase x is measured in radians. Current is positive from the diode path into R || C.
+const Rectifier = (() => {
+  const defaults = { mode: 'bridge', rms: 12, hz: 50, rs: 2, vf: 0.7, r: 1000, c: 470 }
+  const ranges = {
+    rms: [1, 240],
+    hz: [10, 400],
+    rs: [0.1, 100],
+    vf: [0, 2],
+    r: [10, 100000],
+    c: [0, 10000],
+  }
+  function validate(s) {
+    if (
+      !s ||
+      !['bridge', 'half'].includes(s.mode) ||
+      (s.c > 0 && s.c < 0.001) ||
+      Object.entries(ranges).some(([k, [lo, hi]]) => !Number.isFinite(s[k]) || s[k] < lo || s[k] > hi)
+    )
+      throw Error('rectRange')
+  }
+
+  // Split the integral near exponential boundary layers. This also resolves filters
+  // whose RC time is far shorter than the spacing of the displayed samples.
+  function integrate(f, lo, hi, rate) {
+    const edges = [lo]
+    for (const n of [1, 5, 15, 36]) if (lo + n / rate < hi) edges.push(lo + n / rate)
+    edges.push(hi)
+    const nodes = [0.18343464249565, 0.52553240991633, 0.79666647741363, 0.96028985649754]
+    const weights = [0.36268378337836, 0.31370664587789, 0.22238103445337, 0.10122853629038]
+    let sum = 0
+    for (let j = 1; j < edges.length; j++) {
+      const mid = (edges[j] + edges[j - 1]) / 2,
+        h = edges[j] - mid
+      nodes.forEach((node, i) => {
+        const d = h * node
+        sum += h * weights[i] * (f(mid - d) + f(mid + d))
+      })
+    }
+    return sum
+  }
+
+  function bisect(lo, hi, moveRight) {
+    for (let j = 0; j < 50; j++) {
+      const mid = (lo + hi) / 2
+      if (moveRight(mid)) lo = mid
+      else hi = mid
+    }
+    return (lo + hi) / 2
+  }
+
+  function solve(s, withSamples = true) {
+    validate(s)
+    const { rms, hz, rs, r, c } = s
+    const bridge = s.mode === 'bridge'
+    const A = Math.SQRT2 * rms,
+      drop = s.vf * (bridge ? 2 : 1)
+    const pi = Math.PI,
+      period = bridge ? pi : 2 * pi,
+      w = 2 * pi * hz
+    const crest = pi / 2,
+      k = r / (r + rs)
+    const drive = (x) => A * Math.sin(x) - drop
+    const threshold = Math.asin(Math.min(1, drop / A))
+    const blocked = A <= drop
+    let start = threshold,
+      end = pi - threshold
+    let voltage = (x) => Math.max(0, k * drive(x))
+    let discharge = () => 0,
+      derivative
+    let a = 0,
+      b = 0
+    if (c > 0 && !blocked) {
+      b = 1 / (w * r * c * 1e-6)
+      a = b * (1 + r / rs)
+      // Forward: V' + aV = a k (A sin x - drop). Reverse: V' = -b V.
+      const particular = (x) => k * ((A * (Math.sin(x) - Math.cos(x) / a)) / (1 + 1 / (a * a)) - drop)
+      // Match voltage at turn-off and again at the next turn-on, without warmup cycles.
+      function match(alpha) {
+        const offset = drive(alpha) - particular(alpha)
+        voltage = (x) => particular(x) + offset * Math.exp(-a * (x - alpha))
+        derivative = (x) =>
+          (k * A * (Math.cos(x) + Math.sin(x) / a)) / (1 + 1 / (a * a)) -
+          a * offset * Math.exp(-a * (x - alpha))
+        end = bisect(crest, pi - threshold, (x) => drive(x) > voltage(x))
+        const vEnd = Math.max(0, drive(end))
+        discharge = (x) => vEnd * Math.exp(-b * (x - end))
+        return discharge(alpha + period) > drive(alpha)
+      }
+      start = bisect(threshold, crest, match)
+      match(start)
+    }
+    const current = (x) => (c ? Math.max(0, (drive(x) - voltage(x)) / rs) : voltage(x) / r)
+    const first = !c || blocked ? start : bisect(start, crest, (x) => derivative(x) < 0)
+    const last = !c || blocked ? crest : bisect(crest, end, (x) => derivative(x) > 0)
+    const peak = !c || blocked ? crest : bisect(start, end, (x) => A * Math.cos(x) > derivative(x))
+    const min = !c || blocked ? 0 : Math.max(0, voltage(first))
+    const max = blocked ? 0 : voltage(last)
+    const peakI = blocked ? 0 : current(peak)
+    function mean(f) {
+      if (blocked) return 0
+      return (
+        (integrate((x) => f(voltage(x)), start, end, a) +
+          integrate((x) => f(discharge(x)), end, start + period, b)) /
+        period
+      )
+    }
+    const dc = mean((v) => v)
+    const ac = Math.sqrt(mean((v) => (v - dc) ** 2))
+    const effective = Math.hypot(dc, ac)
+
+    const result = {
+      dc,
+      rms: effective,
+      min,
+      max,
+      ripple: max - min,
+      ac,
+      rippleHz: blocked ? 0 : hz * (bridge ? 2 : 1),
+      loadI: dc / r,
+      peakI,
+      duty: (end - start) / period,
+      power: effective ** 2 / r,
+      rippleFactor: dc ? ac / dc : null,
+    }
+    if (!withSamples) return result
+
+    // Two source cycles plus switching events and extrema for narrow current pulses.
+    const samples = []
+    const grid = new Set([start, end, first, last, peak].filter((x) => x < period))
+    const steps = bridge ? 720 : 1440
+    for (let j = 0; j < steps; j++) grid.add((j * period) / steps)
+    const points = [...grid].sort((x, y) => x - y)
+    for (let n = 0; n < (bridge ? 4 : 2); n++) {
+      for (const x of points) {
+        const t = (n * period + x) / w
+        if (t >= 2 / hz || (samples.length && t <= samples.at(-1).t)) continue
+        const on = !blocked && x > start && x < end
+        const vout = on ? voltage(x) : discharge(x <= start ? x + period : x)
+        const vin = (bridge && n % 2 ? -A : A) * Math.sin(x)
+        samples.push({ t, vin, vout: Math.max(0, vout), i: on ? current(x) : 0, on })
+      }
+    }
+    samples.push({ ...samples[0], t: 2 / hz })
+    return { ...result, samples }
+  }
+
+  // Ascending preferred values in µF. Test every candidate, including no filter.
+  const series = [0]
+  for (const decade of [1, 10, 100, 1000])
+    for (const v of [1, 1.5, 2.2, 3.3, 4.7, 6.8]) series.push(Number((v * decade).toFixed(1)))
+  series.push(10000)
+  function sizeFilter(s, target) {
+    validate(s)
+    if (!Number.isFinite(target) || target <= 0) throw Error('rectRange')
+    for (const c of series) {
+      const result = solve({ ...s, c }, false)
+      if (!result.peakI) return { error: 'blocked' }
+      if (result.ripple <= target) return { c, ripple: result.ripple, peakI: result.peakI }
+    }
+    return { error: 'limit' }
+  }
+  return { defaults, ranges, validate, solve, sizeFilter }
+})()
+if (typeof module !== 'undefined') module.exports = Rectifier
+</script>
+<script>'use strict'
+// A separate bench: the linear board and its saved snapshot never enter this solver.
+const openRect = (() => {
+  const { defaults, ranges, solve, validate } = Rectifier
+  const keys = Object.keys(ranges)
+  let session = { ...defaults }
+  const modeText = (mode) =>
+    mode === 'bridge' ? tr('桥式全波', 'Full bridge') : tr('半波', 'Half wave')
+  const pathName = (s, p) =>
+    !p.on ? tr('截止', 'Off') : s.mode === 'half' ? 'D1' : p.vin > 0 ? 'D1 + D2' : 'D3 + D4'
+  const pct = (n) => (n == null ? '—' : round(100 * n, 4) + '%')
+  function diagram(s, p) {
+    const bridge = s.mode === 'bridge'
+    const muted = '#92a3b8',
+      active = '#008368',
+      load = '#bd580c'
+    const color = p.on ? active : muted
+    const output = p.vout > 0 ? load : muted
+    const wire = (d, stroke) => `<path d="${d}" stroke="${stroke}" fill="none" stroke-width="2.2"/>`
+    const label = (x, y, text, fill = '#435875') =>
+      `<text x="${x}" y="${y}" fill="${fill}">${text}</text>`
+    const dot = (x, y, fill) => `<circle cx="${x}" cy="${y}" r="3.5" fill="${fill}"/>`
+    function diode(n, x, y, angle, length, enabled, dx, dy) {
+      const ink = enabled ? active : muted
+      return `<g transform="translate(${x} ${y}) rotate(${angle})">
+        ${wire('M-' + length + ' 0H' + length, ink)}
+        <path d="M-9 -10V10L8 0Z" fill="${ink}"/>${wire('M8 -11V11', ink)}
+        </g>${label(x + dx, y + dy, 'D' + n, enabled ? active : '#546881')}`
+    }
+    const pos = p.on && p.vin > 0,
+      neg = p.on && p.vin < 0
+    const parts = bridge
+      ? wire('M22 68V28H144 M22 104V144H144', color) +
+        // A (top) and B (bottom) are the AC terminals. The negative return jumps over B.
+        wire('M86 86V137a7 7 0 0 0 0 14V176H318 M202 86H220V28H318', output) +
+        diode(1, 173, 57, 45, 41, pos, 17, -9) +
+        diode(2, 115, 115, 45, 41, pos, -17, 13) +
+        diode(3, 173, 115, -45, 41, neg, 18, 15) +
+        diode(4, 115, 57, -45, 41, neg, -16, -10) +
+        dot(144, 28, color) +
+        dot(144, 144, color) +
+        dot(202, 86, output) +
+        dot(86, 86, output) +
+        label(144, 18, 'A') +
+        label(144, 163, 'B') +
+        label(209, 76, '+', load) +
+        label(74, 91, '−')
+      : wire('M22 68V28H96 M22 104V176H318', color) +
+        diode(1, 146, 28, 0, 50, pos, 0, -15) +
+        wire('M196 28H318', output) +
+        label(211, 18, '+', load) +
+        label(211, 168, '−')
+    return `<svg viewBox="0 0 354 192" text-anchor="middle" font-size="13" font-weight="600" role="img" aria-label="${modeText(s.mode)} · ${pathName(s, p)}">
+      ${parts}
+      <rect x="44" y="21" width="35" height="14" fill="white" stroke="${color}" stroke-width="2"/>
+      ${label(61, 14, 'Rₛ')}<circle cx="22" cy="86" r="18" fill="white" stroke="${color}" stroke-width="2"/>
+      ${wire('M10 86Q16 72 22 86T34 86', '#3569d8')}${label(45, 64, 'Uᵢ', '#3569d8')}
+      ${
+        s.c
+          ? wire('M253 28V96M237 96H269M237 104H269M253 104V176', output) +
+            dot(253, 28, output) +
+            dot(253, 176, output) +
+            label(279, 105, 'C')
+          : ''
+      }
+      ${wire('M318 28V80H310V124H326V80H318M318 124V176', output)}
+      ${label(340, 106, 'R')}${label(318, 17, 'Uₒ', load)}
+      </svg>`
+  }
+
+  const W = 640,
+    left = 74,
+    right = 620
+  function chart(s, z, zoom, marker) {
+    const print = !!marker
+    const ink = print ? '#405675' : '#bdcde6'
+    const grid = print ? '#dbe3ed' : '#2e405b'
+    const colors = print ? ['#245ed1', '#b54c00', '#058369'] : ['#78b2ff', '#ffba60', '#50dec3']
+    const time = 2 / s.hz
+    const X = (t) => left + ((right - left) * t) / time
+    const scale = zoom ? Math.max(z.max - z.dc, z.dc - z.min) || 1 : Math.SQRT2 * s.rms
+    const Y = (v) => 86 - (66 * v) / scale
+    const I = (i) => 240 - (61 * i) / (z.peakI || 1)
+    const horizontal = (y, val) => `<path stroke="${grid}" d="M${left} ${y}H${right}"/>
+      <text x="${left - 9}" y="${y + 4}" text-anchor="end">${val}</text>`
+    let axes = ''
+    for (let n = 0; n <= 8; n++) {
+      const t = (time * n) / 8,
+        x = X(t)
+      axes += `<path stroke="${grid}" d="M${x} 14V158 M${x} 172V240"/>`
+      if (n % 2 === 0)
+        axes += `<text x="${x}" y="260" text-anchor="middle">${round(t * 1e3, 4)}</text>`
+    }
+    for (let n = -2; n <= 2; n++) axes += horizontal(Y((scale * n) / 2), fmt((scale * n) / 2, 'V'))
+    axes += horizontal(I(0), '0 A') + horizontal(I(z.peakI || 1), fmt(z.peakI || 1, 'A'))
+    const trace = (color, y) => {
+      const points = z.samples.map((p) => X(p.t).toFixed(2) + ',' + y(p).toFixed(2))
+      return `<polyline stroke="${color}" stroke-linejoin="round" stroke-width="2.3" points="${points.join(' ')}" fill="none"/>`
+    }
+    const at = (p) => [zoom ? null : Y(p.vin), Y(p.vout - (zoom ? z.dc : 0)), I(p.i)]
+    const cursor = (p) =>
+      `<path stroke="${ink}" stroke-dasharray="4 3" d="M${X(p.t)} 10V242"/>` +
+      at(p)
+        .map((y, n) =>
+          y == null
+            ? ''
+            : `<circle fill="${colors[n]}" stroke="${print ? 'white' : '#152337'}" stroke-width="1.6" cx="${X(p.t)}" cy="${y}" r="4.5"/>`,
+        )
+        .join('')
+    const html = `<svg viewBox="0 0 ${W} 272" role="img" aria-label="${tr('两个电源周期的电压与导通电流', 'Voltage and path current over two source cycles')}"
+      fill="${ink}" font-family="Consolas, monospace" font-size="12">
+      ${axes}<text x="46" y="260">ms</text>
+      ${zoom ? '' : trace(colors[0], (p) => Y(p.vin))}
+      ${trace(colors[1], (p) => Y(p.vout - (zoom ? z.dc : 0)))}
+      ${trace(colors[2], (p) => I(p.i))}
+      <g id="rcCursor">${marker ? cursor(marker) : ''}</g></svg>`
+    return { html, cursor }
+  }
+  function metrics(z) {
+    return [
+      [tr('直流分量', 'DC output'), fmt(z.dc, 'V', 5)],
+      [tr('纹波峰峰值', 'Ripple p-p'), fmt(z.ripple, 'V', 4)],
+      [tr('纹波频率', 'Ripple freq.'), z.rippleHz ? fmt(z.rippleHz, 'Hz', 5) : '—'],
+      [tr('导通峰值电流', 'Peak path I'), fmt(z.peakI, 'A', 4)],
+      [tr('输出有效值', 'Output RMS'), fmt(z.rms, 'V', 5)],
+      [tr('纹波系数', 'Ripple factor'), pct(z.rippleFactor)],
+      [tr('负载平均电流', 'Mean load I'), fmt(z.loadI, 'A', 4)],
+      [tr('负载功率', 'Load power'), fmt(z.power, 'W', 4)],
+    ]
+  }
+  function comparison(s, z) {
+    const rows = [s, { ...s, mode: s.mode === 'half' ? 'bridge' : 'half' }]
+    if (s.c) rows.push({ ...s, c: 0 })
+    return tableHTML(
+      [tr('接法', 'Circuit'), 'C (µF)', 'U DC', 'U pp', 'I pk', tr('导通占比', 'On time %')],
+      rows.map((v, n) => {
+        const m = n ? solve(v, false) : z
+        return [
+          modeText(v.mode),
+          v.c,
+          fmt(m.dc, 'V', 5),
+          fmt(m.ripple, 'V', 4),
+          fmt(m.peakI, 'A', 4),
+          pct(m.duty),
+        ]
+      }),
+    )
+  }
+  function caption(s) {
+    return (
+      tr(
+        '周期稳态，单管恒压降。每次导通串联 ',
+        'Periodic steady state, constant drop. Series diodes per path ',
+      ) +
+      (s.mode === 'half' ? 1 : 2) +
+      tr(' 只二极管。', '.')
+    )
+  }
+  function readings(s, p) {
+    return `${fmt(p.t, 's', 5)}　Uᵢ ${fmt(p.vin, 'V', 5)}　Uₒ ${fmt(p.vout, 'V', 5)}　Iᴅ ${fmt(p.i, 'A', 4)}　${pathName(s, p)}`
+  }
+  function makeReport(s, z, p, compare, zoom, limit) {
+    let design = ''
+    if (limit > 0 && Number.isFinite(limit)) {
+      const choice = Rectifier.sizeFilter(s, limit)
+      const value =
+        choice.error === 'blocked'
+          ? tr('无输出', 'No output')
+          : choice.error === 'limit'
+            ? tr('至 10 000 µF 仍不满足', 'No match up to 10,000 µF')
+            : choice.c
+              ? tr('最小 E6 电容 ', 'Smallest E6 value ') +
+                choice.c +
+                ' µF · U pp ' +
+                fmt(choice.ripple, 'V', 4)
+              : tr('无需滤波', 'No filter needed')
+      design =
+        '<p>' + tr('设计目标', 'Design target') + ' · U pp ≤ ' + limit + ' V　' + value + '</p>'
+    }
+    const list = metrics(z)
+    const line = (row) => row.map(([title, v]) => title + ' = ' + v).join('　')
+    report(
+      txt('rect') + ' / ' + modeText(s.mode),
+      section(
+        tr('电路与参数', 'Circuit and parameters'),
+        `<p>${s.rms} V RMS · ${s.hz} Hz · Rₛ = ${s.rs} Ω · Vf = ${s.vf} V · R = ${s.r} Ω · C = ${s.c} µF</p>
+        <p>${caption(s)}</p>
+        <div style="display:grid;grid-template-columns:35% 65%;align-items:center">
+        ${diagram(s, p)}${chart(s, z, zoom, p).html}</div>
+        <p>${zoom ? tr('橙线为输出减去直流分量，绿线为整流通路电流，横轴为 ms。', 'Orange ripple (output minus DC), green path current. Time in ms.') : tr('蓝线为输入，橙线为输出，绿线为整流通路电流，横轴为 ms。', 'Blue input, orange output, green path current. Time in ms.')}</p>
+        <p>${txt('cursor')} · ${readings(s, p)}</p>`,
+      ) +
+        section(
+          tr('稳态读数', 'Steady-state readings'),
+          '<p>' + line(list.slice(0, 4)) + '</p><p>' + line(list.slice(4)) + '</p>',
+        ) +
+        section(
+          tr('接法与滤波对照', 'Topology and filtering'),
+          compare +
+            design +
+            '<p>' +
+            tr(
+              '首行为当前设置。纹波系数 = 交流分量有效值 / 直流分量。导通占比为整流通路有电流的时间占比。',
+              'First row shows current settings. Ripple factor = AC RMS / DC. On time counts either conducting path.',
+            ) +
+            '</p>',
+        ),
+      'rectifier',
+    )
+  }
+
+  function csv(s, z) {
+    const head =
+      'mode,input_rms_V,hz,Rs_ohm,Vf_V,R_ohm,C_uF,time_s,vin_V,vout_V,path_A,load_A,conducting_diodes'
+    const prefix = [s.mode, ...keys.map((k) => s[k])]
+    return (
+      [
+        head,
+        ...z.samples.map((p) =>
+          [
+            ...prefix,
+            p.t,
+            p.vin,
+            p.vout,
+            p.i,
+            p.vout / s.r,
+            !p.on ? 'off' : s.mode === 'half' ? 'D1' : p.vin > 0 ? 'D1+D2' : 'D3+D4',
+          ].join(','),
+        ),
+      ].join('\r\n') + '\r\n'
+    )
+  }
+  function readLink(args) {
+    const v = { ...defaults }
+    if (args.has('mode')) v.mode = args.get('mode')
+    for (const k of keys) {
+      if (!args.has(k)) continue
+      const str = args.get(k)
+      if (!str.trim() || str.length > 32) throw Error('rectRange')
+      v[k] = Number(str)
+    }
+    validate(v)
+    return v
+  }
+  return function (args) {
+    const s = args ? readLink(args) : { ...session }
+    if ($('dialog').open) $('dialog').close()
+    const labels = {
+      rms: tr('输入有效值', 'AC RMS') + ' (V)',
+      hz: tr('频率', 'Frequency') + ' (Hz)',
+      rs: tr('源内阻', 'Source') + ' Rₛ (Ω)',
+      vf: tr('单管压降', 'Diode') + ' Vf (V)',
+      r: tr('负载', 'Load') + ' R (Ω)',
+      c: tr('滤波', 'Filter') + ' C (µF)',
+    }
+    const button = (id, label, style = '') =>
+      `<button id="rc${id}" class="${style}">${label}</button>`
+    const field = (k) => {
+      const [lo, hi] = ranges[k]
+      return `<label>${labels[k]}<input type="number" id="rc-${k}" min="${lo}" max="${hi}" step="any" required
+        title="${lo} – ${hi}" aria-describedby="rcError"></label>`
+    }
+    showDialog(
+      'rect',
+      `
+      <div class="rcTools">
+        <div class="studyTabs">${button('half', modeText('half'))}${button('bridge', modeText('bridge'))}</div>
+        <button id="rcSizer" aria-expanded="false" aria-controls="rcDesign">${tr('按纹波选电容', 'Size capacitor')}</button>
+        <div class="phBtns">${button('Reset', tr('恢复默认', 'Reset'))}${button('Share', txt('share'))}
+          ${button('Csv', txt('exportCsv'))}${button('Report', txt('report'), 'primary')}</div>
+      </div>
+      <div id="rcDesign" hidden>
+        <label>${tr('纹波峰峰值上限', 'Ripple p-p limit')} <input type="number" id="rcTarget" step="any" min="0" value="0.5"> V</label>
+        <span id="rcChoice" role="status"></span>
+        ${button('Apply', tr('应用', 'Apply'), 'primary')}
+      </div>
+      <div id="rcTransfer" hidden>
+        <label for="rcUrl">${tr('复制参数给同学，或粘贴同学的参数后点「载入」。', 'Copy these settings or paste another set and choose Load.')}</label>
+        <div class="phBtns"><input id="rcUrl" spellcheck="false">
+        ${button('Copy', tr('复制', 'Copy'))}${button('Load', tr('载入', 'Load'))}</div>
+        <span id="rcMessage" role="status"></span></div>
+      <div class="rcGrid">
+        <section class="rcLeft">
+          <div id="rcDiagram"></div>
+          <div id="rcState"></div>
+          <div class="rcFields">${keys.map(field).join('')}</div>
+          <div class="rcCaps">${[0, 47, 470, 2200]
+            .map(
+              (c) => `<button data-cap="${c}">${c ? c + ' µF' : tr('无滤波', 'No filter')}</button>`,
+            )
+            .join('')}</div>
+          <div id="rcError" role="alert"></div>
+        </section>
+        <section class="rcRight">
+          <div class="rcScope">
+            <div class="rcLegend"><b id="rcVin">Uᵢ ${tr('输入', 'Input')}</b>
+              <b id="rcVout"></b><b>Iᴅ ${tr('通路电流', 'Path current')}</b>
+              <label><input type="checkbox" id="rcZoom">${tr('放大纹波', 'Zoom ripple')}</label></div>
+            <div id="rcChart"></div>
+            <div class="rcRead" id="rcRead"></div>
+          </div>
+          <div class="rcScrub"><input id="rcTime" type="range" aria-label="${txt('cursor')}" min="0" step="1">
+            ${button('Peak', tr('电流峰值', 'Peak I'))}${button('Low', tr('电压谷值', 'Min V'))}</div>
+          <div id="rcMetrics"></div>
+        </section>
+      </div>
+      <div id="rcCompare"></div>
+      <p id="rcHint"></p>`,
+    )
+    let z,
+      graph,
+      selected,
+      timeFraction = 0
+    const slider = $('rcTime')
+    const zoom = $('rcZoom')
+    const area = $('rcChart')
+    function seek(index) {
+      selected = z.samples[index]
+      timeFraction = (selected.t * s.hz) / 2
+      slider.value = index
+      slider.style.setProperty('--at', (100 * index) / slider.max + '%')
+      const text = readings(s, selected)
+      slider.setAttribute('aria-valuetext', text)
+      $('rcRead').textContent = text
+      $('rcCursor').innerHTML = graph.cursor(selected)
+      $('rcDiagram').innerHTML = diagram(s, selected)
+      const charging = selected.i > selected.vout / s.r
+      const state = selected.on
+        ? pathName(s, selected) + tr(' 导通', ' on')
+        : tr('二极管截止', 'Diodes off')
+      $('rcState').textContent = !z.peakI
+        ? tr('输入峰值未超过通路压降', 'Input peak below path threshold')
+        : state +
+          (!s.c
+            ? ''
+            : charging
+              ? tr(' · 电容充电', ' · C charging')
+              : selected.vout
+                ? tr(' · 电容放电', ' · C discharging')
+                : tr(' · 电容已放空', ' · C empty'))
+    }
+    function move(f) {
+      const a = z.samples,
+        t = (f * 2) / s.hz
+      let lo = 0,
+        hi = a.length - 1
+      while (hi - lo > 1) {
+        const mid = (lo + hi) >> 1
+        if (a[mid].t < t) lo = mid
+        else hi = mid
+      }
+      seek(t - a[lo].t < a[hi].t - t ? lo : hi)
+    }
+    function drawChart() {
+      graph = chart(s, z, zoom.checked)
+      area.innerHTML = graph.html
+      $('rcVin').hidden = zoom.checked
+      $('rcVout').textContent = zoom.checked
+        ? tr('纹波 Uₒ − U DC', 'Ripple Uₒ − DC')
+        : tr('Uₒ 输出', 'Uₒ Output')
+    }
+    function extreme(k) {
+      const a = z.samples
+      let idx = 0
+      for (let j = 1; j < a.length; j++)
+        if (k === 'i' ? a[j].i > a[idx].i : a[j].vout < a[idx].vout) idx = j
+      seek(idx)
+    }
+    function suggest() {
+      if ($('rcDesign').hidden) return
+      const limit = $('rcTarget').valueAsNumber
+      const choice = $('rcChoice'),
+        apply = $('rcApply')
+      apply.disabled = true
+      if (!z || !(limit > 0 && Number.isFinite(limit))) {
+        choice.textContent = z ? tr('请输入正数。', 'Enter a positive limit.') : txt('rectRange')
+        return
+      }
+      const answer = Rectifier.sizeFilter(s, limit)
+      if (answer.error) {
+        choice.textContent =
+          answer.error === 'blocked'
+            ? tr('二极管不导通，请检查输入与压降。', 'No conduction. Check input and diode drop.')
+            : tr('至 10 000 µF 仍不满足。', 'No match up to 10,000 µF.')
+        return
+      }
+      const cap = answer.c
+        ? tr('最小 E6 规格', 'Smallest E6') + ' (1–10 000 µF) · ' + answer.c + ' µF'
+        : tr('无需滤波', 'No filter needed')
+      choice.textContent =
+        cap + '　U pp ' + fmt(answer.ripple, 'V', 4) + '　I pk ' + fmt(answer.peakI, 'A', 4)
+      apply.disabled = s.c === answer.c
+      apply.onclick = () => {
+        $('rc-c').value = answer.c
+        refresh(true)
+      }
+    }
+    $('rcSizer').onclick = () => {
+      const panel = $('rcDesign')
+      panel.hidden = !panel.hidden
+      $('rcSizer').setAttribute('aria-expanded', !panel.hidden)
+      suggest()
+    }
+    $('rcTarget').oninput = suggest
+    function refresh(jump = false) {
+      $('rcTransfer').hidden = true
+      for (const mode of ['half', 'bridge'])
+        $('rc' + mode).setAttribute('aria-pressed', s.mode === mode)
+      let error = ''
+      for (const k of keys) {
+        const field = $('rc-' + k)
+        s[k] = field.valueAsNumber
+        const small = k === 'c' && s.c > 0 && s.c < 0.001
+        field.setCustomValidity(small ? '0 / 0.001 – 10000 µF' : '')
+        if (small && !error) error = 'C · 0 / 0.001 – 10000 µF'
+        field.setAttribute('aria-invalid', !field.validity.valid)
+        if (!field.validity.valid && !error) error = labels[k] + ' · ' + ranges[k].join(' – ')
+      }
+      for (const b of document.querySelectorAll('[data-cap]'))
+        b.setAttribute('aria-pressed', Number(b.dataset.cap) === s.c)
+      for (const id of ['rcShare', 'rcCsv', 'rcReport', 'rcZoom', 'rcPeak', 'rcLow', 'rcTime'])
+        $(id).disabled = !!error
+      $('rcError').textContent = error
+      if (error) {
+        z = null
+        suggest()
+        for (const id of [
+          'rcRead',
+          'rcDiagram',
+          'rcState',
+          'rcChart',
+          'rcMetrics',
+          'rcCompare',
+          'rcHint',
+        ])
+          $(id).replaceChildren()
+        return
+      }
+      z = solve(s)
+      suggest()
+      if (!args) session = { ...s }
+      slider.max = z.samples.length - 1
+      drawChart()
+      if (jump) extreme('i')
+      else move(timeFraction)
+      $('rcMetrics').innerHTML = metrics(z)
+        .map(([name, value]) => `<div>${name}<strong>${value}</strong></div>`)
+        .join('')
+      $('rcCompare').innerHTML = comparison(s, z)
+      $('rcHint').textContent =
+        caption(s) +
+        tr(
+          ' 首行为当前设置。拖动波形游标查看导通路径，勾选「放大纹波」可去掉输出直流分量。',
+          ' First row shows current settings. Drag to inspect conduction. Zoom ripple subtracts the DC output.',
+        )
+    }
+    function fill() {
+      for (const k of keys) $('rc-' + k).value = s[k]
+      refresh(true)
+    }
+    for (const k of keys) $('rc-' + k).oninput = () => refresh()
+    for (const mode of ['half', 'bridge'])
+      $('rc' + mode).onclick = () => {
+        s.mode = mode
+        refresh(true)
+      }
+    for (const b of document.querySelectorAll('[data-cap]'))
+      b.onclick = () => {
+        $('rc-c').value = b.dataset.cap
+        refresh(true)
+      }
+    slider.oninput = () => seek(slider.valueAsNumber)
+    zoom.onchange = () => {
+      drawChart()
+      move(timeFraction)
+    }
+    $('rcPeak').onclick = () => extreme('i')
+    $('rcLow').onclick = () => extreme('vout')
+    $('rcReset').onclick = () => {
+      Object.assign(s, defaults)
+      zoom.checked = false
+      $('rcTarget').value = '0.5'
+      fill()
+    }
+    function pointer(e) {
+      if (!z) return
+      const box = area.querySelector('svg').getBoundingClientRect()
+      move((((e.clientX - box.left) * W) / box.width - left) / (right - left))
+    }
+    area.onpointerdown = (e) => {
+      area.setPointerCapture(e.pointerId)
+      pointer(e)
+    }
+    area.onpointermove = (e) => {
+      if (area.hasPointerCapture(e.pointerId)) pointer(e)
+    }
+    $('rcShare').onclick = () => {
+      const url = $('rcUrl')
+      // Offline copies share a portable fragment, never an absolute file path.
+      url.value =
+        (location.protocol === 'file:' || location.hostname === 'electrolab.invalid'
+            ? ''
+            : location.href.split('#')[0]) +
+        '#' +
+        new URLSearchParams({ lab: 'rect', ...s })
+      $('rcTransfer').hidden = false
+      $('rcMessage').textContent = ''
+      url.focus()
+      url.select()
+    }
+    $('rcCopy').onclick = async () => {
+      const url = $('rcUrl'),
+        message = $('rcMessage')
+      url.focus()
+      url.select()
+      try {
+        await navigator.clipboard.writeText(url.value)
+        message.textContent = txt('copied')
+      } catch {
+        message.textContent = txt('manual')
+      }
+    }
+    $('rcLoad').onclick = () => {
+      const fragment = $('rcUrl').value.trim().split('#').at(-1)
+      try {
+        const fields = new URLSearchParams(fragment)
+        if (
+          fragment.length > 640 ||
+          fields.get('lab') !== 'rect' ||
+          !['mode', ...keys].every((k) => fields.has(k))
+        )
+          throw Error('file')
+        Object.assign(s, readLink(fields))
+      } catch {
+        $('rcMessage').textContent = txt('invalidLink')
+        return
+      }
+      fill()
+    }
+    $('rcCsv').onclick = () => downloadText('ElectroLab-' + s.mode + '.csv', csv(s, z), 'text/csv')
+    $('rcReport').onclick = () =>
+      makeReport(
+        s,
+        z,
+        selected,
+        $('rcCompare').innerHTML,
+        zoom.checked,
+        $('rcDesign').hidden ? null : $('rcTarget').valueAsNumber,
+      )
+    fill()
+  }
+})()
+$('rect').onclick = () => openRect()
 </script>
 <script>'use strict'
 

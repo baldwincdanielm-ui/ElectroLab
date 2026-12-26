@@ -1,0 +1,69 @@
+name: Publish ElectroLab desktop
+on:
+  push:
+    branches: [main]
+    paths: ['desktop/release-notes.md']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: windows-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.version.outputs.value }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - id: version
+        shell: pwsh
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Bad version' }
+          "value=$version" >> $env:GITHUB_OUTPUT
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: npm run build:windows
+      - run: git diff --exit-code -- ElectroLab.html docs/index.html
+      - run: npm run test:browser
+      - name: Stage release
+        shell: pwsh
+        run: |
+          Copy-Item ElectroLab.html,desktop/release-notes.md -Destination desktop/dist
+          $hash = (Get-FileHash ElectroLab.html).Hash.ToLowerInvariant()
+          "$hash  ElectroLab.html" | Add-Content desktop/dist/SHA256SUMS.txt -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-desktop
+          path: desktop/dist/
+          if-no-files-found: error
+          retention-days: 7
+  release:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-desktop
+      - name: Publish versioned installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          sed -i 's/\r$//' SHA256SUMS.txt
+          sha256sum --check SHA256SUMS.txt
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "ElectroLab v$VERSION" \
+            --notes-file release-notes.md "ElectroLab-$VERSION-Setup-x64.exe" \
+            "ElectroLab-$VERSION-Portable-x64.zip" ElectroLab.html SHA256SUMS.txt

@@ -53,3 +53,29 @@
 3. Change C1 from 100 nF to 10 nF and 1 µF. Repeat and export the traces as CSV. At 1 kΩ and 100 nF, expect 100 µs, 1.592 kHz and −45°. What happens to the cutoff when capacitance increases tenfold?
 
 [Report a discrepancy](https://github.com/baldwincdanielm-ui/ElectroLab/issues/new/choose) with the circuit link, probe locations, analysis range, expected result and measured value. Please omit personal information.
+
+<a id="rectifier"></a>
+
+## 整流实验单 · 多大电容才够用？
+
+**目标**　在 12 V RMS、50 Hz 输入下，使 1 kΩ 负载的输出纹波峰峰值不超过 0.5 V。源内阻固定为 2 Ω，二极管单管压降 0.7 V。用时约 8 分钟。
+
+1. 打开「整流实验」，点「恢复默认」和「无滤波」。切换半波和桥式，数出 40 ms 内输出有几个波峰。将滑块移到约 5 ms 和 15 ms，记录两个半周各有哪些二极管导通。
+2. 选桥式全波，依次输入下表中的电容。勾选「放大纹波」，点「电压谷值」与「电流峰值」。区分两种单位，0.5 V 等于 500 mV。
+3. 先选出满足上限的最小电容，再点「按纹波选电容」核对。观察增大电容后，电源给电容补充电荷的时间占比和峰值电流各有什么变化。
+4. 用选中的电容切换至半波。是否仍满足要求？保持选型栏展开，用「实验报告」记录接法对照和你的解释。
+
+| 桥式 C (µF) | 直流分量 (V) | 峰峰值 (mV) | 通路峰值 (mA) | 导通占比 |
+| ---: | ---: | ---: | ---: | ---: |
+| 47 | | | | |
+| 220 | | | | |
+| 330 | | | | |
+| 470 | | | | |
+
+<details><summary>参考结果与解释</summary>
+
+半波与桥式在两个电源周期内分别有 2 和 4 次脉冲。无滤波桥式在约 5 ms 时 D1、D2 导通，在约 15 ms 时 D3、D4 导通。桥式 220 µF 时约 596.5 mV，330 µF 时约 400.3 mV，故 E6 范围内最小满足值为 330 µF。换成半波后充电间隔变长，330 µF 的纹波约为 864.9 mV。要满足 0.5 V 上限，半波需选 680 µF，此时约为 423.0 mV。
+
+当电源不足以使二极管导通，电容向负载放电。桥式每半个电源周期都有一次补充电荷的机会，而半波每个周期只有一次。电容增大时，输出纹波减小，导通电流可能更集中。以上只比较仿真的周期稳态。
+
+</details>

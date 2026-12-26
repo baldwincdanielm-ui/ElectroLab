@@ -1,0 +1,86 @@
+using System;
+using System.IO;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using ElectroLab;
+
+// Exercise the shipping EXE and its embedded browser in a fresh, temporary profile.
+// Only the interactive filename chooser is stubbed out.
+sealed class Smoke : LabWindow {
+    string folder = AppDomain.CurrentDomain.BaseDirectory;
+    protected override string ChoosePath(string name, string ext) {
+        Console.WriteLine("Save " + name);
+        return Path.Combine(folder, "result" + ext);
+    }
+    async Task<string> JS(string code) {
+        return await Browser.ExecuteScriptAsync(code);
+    }
+    // Exercise a real click, since browsers throttle scripts that start multiple downloads.
+    async Task PressButton(string id) {
+        string point = await JS("(function(){var b=$('" + id + "'); b.scrollIntoView({block:'center'});" +
+            "var r=b.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()");
+        foreach (var kind in new[] { "mousePressed", "mouseReleased" })
+            await Browser.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent",
+                "{\"type\":\"" + kind + "\",\"button\":\"left\",\"clickCount\":1," + point.Substring(1));
+    }
+    async Task Until(string script) {
+        for (int i = 0; i < 120; i++) {
+            if (await JS(script) == "true") return;
+            await Task.Delay(80);
+        }
+        throw new Exception("Check failed: " + script + " " + await JS("document.body.innerText.slice(0,300)"));
+    }
+    async Task FileCheck(string ext, string expected) {
+        var target = Path.Combine(folder, "result" + ext);
+        for (int i = 0; i < 120; i++) {
+            if (File.Exists(target) && File.ReadAllText(target).Contains(expected)) return;
+            await Task.Delay(80);
+        }
+        throw new Exception("Missing export " + ext);
+    }
+    async Task Check() {
+        await StartAsync(Path.Combine(folder, "profile"));
+        await Until("!!document.querySelector('#meter') && document.querySelector('#meter').innerText.includes('4.234')");
+        await PressButton("save");
+        await FileCheck(".json", "\"lp\"");
+        await JS("$('rect').click(); $('rcShare').click()");
+        await Until("$('rcUrl').value.startsWith('#lab=rect') && $('rcMetrics').innerText.includes('281.9')");
+        await PressButton("rcCsv");
+        await FileCheck(".csv", "time_s,vin_V,vout_V");
+        await JS("$('rcReport').click()");
+        await Until("!$('htmlDownload').disabled");
+        await PressButton("htmlDownload");
+        await FileCheck(".html", "ElectroLab");
+        await JS("$('dismissReport').click();$('close').click();$('three').click()");
+        await Until("$('phMetrics').innerText.includes('4.813')");
+        await JS("$('close').click();$('lang').click()");
+        await Until("document.documentElement.lang === 'en' && localStorage.getItem('electrolab.v1') !== null");
+        var done = new TaskCompletionSource<bool>();
+        Browser.NavigationCompleted += (s,e) => done.TrySetResult(e.IsSuccess);
+        Browser.Reload();
+        if (await Task.WhenAny(done.Task, Task.Delay(8000)) != done.Task || !done.Task.Result)
+            throw new Exception("Reload failed");
+        await Until("document.documentElement.lang === 'en'");
+        Console.WriteLine("PASS: WinForms, WebView2, local storage, board, rectifier, three-phase, JSON/CSV/report exports");
+    }
+
+    [STAThread]
+    static int Main() {
+        Application.EnableVisualStyles();
+        int status = 1;
+        using (var w = new Smoke()) {
+            w.WindowState = FormWindowState.Normal;
+            w.ShowInTaskbar = false;
+            w.Opacity = 0;
+            w.Shown += async delegate {
+                try {
+                    await w.Check();
+                    status = 0;
+                } catch (Exception e) { Console.Error.WriteLine(e); }
+                finally { w.Close(); }
+            };
+            Application.Run(w);
+        }
+        return status;
+    }
+}

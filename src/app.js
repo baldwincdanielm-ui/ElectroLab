@@ -2,6 +2,8 @@
 const $ = (id) => document.getElementById(id),
   { mag, phase, source, pins, unit, limits } = EL
 const paths = {
+  download: 'M12 3V15M7 10L12 15L17 10 M4 15V20H20V15',
+  rect: 'M2 12H6M6 5V19L17 12Z M17 5V19M17 12H22',
   three:
     'M12 4V12M12 12L4 18M12 12L20 18M9 4a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M1 19a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M17 19a3 3 0 1 0 6 0a3 3 0 1 0 -6 0',
   report: 'M5 2H14L19 7V22H5Z M14 2V7H19 M8 12H16M8 16H14',
@@ -40,6 +42,10 @@ const icon = (k) =>
   paths[k] +
   '"/></svg>'
 const words = {
+  desktop: '下载客户端|Download',
+  winDownloads: '下载 ElectroLab|Get ElectroLab',
+  rect: '整流实验|Rectifier',
+  rectRange: '请检查输入范围。|Check the input ranges.',
   three: '三相实验|Three-phase',
   report: '实验报告|Report',
   tools: '测量与调节|Meters & controls',
@@ -207,7 +213,7 @@ const words = {
   guide4:
     '示波器显示直流或正弦稳态，交流电源使用峰值。点击测量结果旁的「分析」，查看扫频或零初始储能的阶跃响应，导出 CSV。|The scope shows DC or sinusoidal steady state. AC uses peak values. Select Analyze in Measurements for Bode plots, zero-state step response and CSV export.',
   guide5:
-    '自由画布可保存 JSON。三相实验台用线电压有效值，选择 Y 四线、Y 三线或 Δ，点击分享电路后复制链接保存。实验报告可直接填写空白字段，再下载 HTML 或打印为 PDF。|Save the board as JSON. Three-phase uses line RMS voltages and Y with neutral, floating Y or delta. Copy a link to preserve it. Fill blank report fields, then save HTML or print to PDF.',
+    '自由画布可保存 JSON。整流实验可比较半波和桥式整流，按纹波上限选择滤波电容。三相实验台用线电压有效值，选择 Y 四线、Y 三线或 Δ，点击分享电路后复制链接保存。实验报告可直接填写空白字段，再下载 HTML 或打印为 PDF。|Save the board as JSON. In Rectifier, compare half wave and bridge circuits or size a filter by ripple. Three-phase uses line RMS voltages and Y with neutral, floating Y or delta. Copy a link to preserve it. Fill blank report fields, then save HTML or print to PDF.',
   waiting: '已暂停，运行后更新测量|Paused. Resume for new readings.',
   ideal: '稳态仿真|Steady state',
   below: '范围|Range',
@@ -467,6 +473,7 @@ function labels() {
 words.components = '基础元件|Basic parts'
 words.links = '连接|Connections'
 function showDialog(title, body) {
+  $('dialog').classList.toggle('rectDialog', title === 'rect')
   $('dialog').classList.toggle('phaseDialog', title === 'three')
   $('dialog').classList.toggle('study', title === 'studies')
   $('dialog').setAttribute('aria-label', txt(title))
@@ -516,6 +523,28 @@ $('dialog').onclick = (e) => {
 }
 const site = 'https://baldwincdanielm-ui.github.io/ElectroLab/'
 const repo = 'https://github.com/baldwincdanielm-ui/ElectroLab'
+// Only show downloads on the hosted site. No network calls on startup.
+if (location.protocol === 'https:' && location.hostname !== 'electrolab.invalid') {
+  $('desktop').hidden = false
+  $('desktop').onclick = () => {
+    const version = 'APP_PACKAGE_VERSION'
+    const base = repo + '/releases/download/v' + version + '/'
+    const win = base + 'ElectroLab-' + version
+    showDialog('winDownloads', `
+      <p>Windows 10 / 11 · x64 · v${version}</p>
+      <div class="downloadChoices">
+        <a href="${win}-Setup-x64.exe">${icon('download')}${tr('下载安装包', 'Get installer')} (.exe)</a>
+        <a href="${win}-Portable-x64.zip">${tr('免安装版', 'Portable')} (.zip)</a>
+      </div>
+      <p>${tr('安装到当前用户，开始菜单可启动。免安装版请完整解压，再运行 ElectroLab.exe。两者均需 WebView2。', 'Install for the current user and launch from Start, or extract the whole ZIP and run ElectroLab.exe. Both require WebView2.')}</p>
+      <p>${tr('程序未签名。请核对发布页和 SHA-256。网页版进度请先保存为 JSON，再在客户端打开。', 'Unsigned build. Verify the release and SHA-256. Transfer your browser circuit using Save and Open (JSON).')}</p>
+      <div class="downloadLinks">
+        <a href="${repo}/releases/tag/v${version}" target="_blank" rel="noopener">${tr('版本说明', 'Release notes')} ↗</a>
+        <a href="${base}SHA256SUMS.txt">SHA-256</a>
+        <a href="${base}ElectroLab.html">${tr('其他系统 · 离线 HTML', 'Other systems · Offline HTML')}</a>
+      </div>`)
+  }
+}
 const feedbackLink = () =>
   '<a class="feedback" target="_blank" rel="noopener noreferrer" href="' +
   repo +
@@ -547,6 +576,7 @@ function openSnapshot() {
       const key = args.get('lab')
       study = args.get('view')
       if (key === 'three') return openThree(args)
+      if (key === 'rect') return openRect(args)
       if (!EL.cases.includes(key)) throw Error('invalidLink')
       copy = EL.example(key)
     } else {
@@ -1097,6 +1127,10 @@ document.onkeydown = (e) => {
     if (k === 's') {
       e.preventDefault()
       $('save').click()
+    }
+    if (k === 'o') {
+      e.preventDefault()
+      $('load').click()
     }
     return
   }

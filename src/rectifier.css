@@ -1,0 +1,395 @@
+#rect {
+  background: #e1f5ef;
+  color: #076951;
+}
+#rect:hover {
+  background: #cbecdf;
+}
+@media (max-width: 1440px) {
+  header {
+    gap: 10px;
+    padding-inline: 12px;
+  }
+  .nav {
+    gap: 2px;
+  }
+}
+@media (max-width: 1200px) {
+  .nav #report {
+    font-size: 0;
+    gap: 0;
+  }
+}
+@media (max-width: 690px) {
+  header {
+    gap: 2px;
+    padding-inline: 4px;
+  }
+  .nav {
+    gap: 0;
+  }
+}
+dialog.rectDialog {
+  width: min(1110px, 96vw);
+  max-width: 96vw;
+  padding: 18px 22px;
+  max-height: 96dvh;
+}
+.rectDialog h2 {
+  margin-bottom: 9px;
+}
+.rcTools,
+.rcScrub,
+.rcCaps,
+.rcLegend {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+.rcTools,
+.rcCaps {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.rcTools {
+  margin-bottom: 12px;
+}
+#rcReport {
+  background: var(--blue);
+  color: white;
+}
+.rcGrid {
+  display: grid;
+  grid-template-columns: minmax(304px, 35fr) minmax(0, 65fr);
+  gap: 18px;
+}
+.rcGrid > section {
+  min-width: 0;
+}
+.rcLeft {
+  background: #f5f8fc;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+}
+#rcDiagram {
+  background: white;
+  border-radius: 8px;
+  aspect-ratio: 354/192;
+  max-height: 198px;
+}
+#rcDiagram svg {
+  width: 100%;
+  height: 100%;
+}
+#rcState {
+  color: #067157;
+  font-weight: 600;
+  text-align: center;
+  min-height: 34px;
+  line-height: 34px;
+  font-size: 13px;
+}
+.rcFields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+}
+.rcFields label,
+#rcMetrics {
+  font-size: 12px;
+  color: #53647b;
+}
+.rcFields input,
+#rcUrl {
+  display: block;
+  width: 100%;
+  margin-top: 3px;
+  min-height: 30px;
+  font: 15px var(--mono);
+  color: var(--ink);
+  border: 1px solid #ccd7e6;
+  padding: 5px 8px;
+  border-radius: 6px;
+}
+#rcUrl {
+  margin: 0;
+  flex: 1;
+  min-width: 100px;
+}
+#rcTransfer {
+  margin-bottom: 12px;
+  font-size: 12px;
+  color: #45607c;
+}
+#rcTransfer .phBtns {
+  margin-top: 4px;
+}
+#rcMessage {
+  color: #2052a0;
+}
+.rcFields input:invalid {
+  border-color: #ca4141;
+}
+#rcError {
+  color: #b02d32;
+  font-size: 12px;
+  margin-top: 4px;
+}
+#rcError:empty {
+  display: none;
+}
+.rcCaps {
+  margin-top: 10px;
+  gap: 4px;
+}
+.rcCaps button,
+.rcScrub button {
+  padding: 5px 7px;
+  min-height: 26px;
+  font-size: 12px;
+  color: #3b5573;
+  border: 1px solid #dae4f0;
+  background: white;
+}
+.rcCaps button:hover,
+.rcScrub button:hover,
+.rcCaps [aria-pressed='true'] {
+  background: #e4edff;
+  color: #134abe;
+  border-color: #8caef6;
+}
+.rcScope {
+  border-radius: 12px;
+  background: #122139;
+  color: white;
+  padding: 11px 16px;
+}
+.rcLegend {
+  flex-wrap: wrap;
+  gap: 6px 17px;
+  font-size: 12px;
+}
+.rcLegend b:first-child {
+  color: #78b2ff;
+}
+.rcLegend b:nth-child(2) {
+  color: #ffba60;
+}
+.rcLegend b:nth-child(3) {
+  color: #50dec3;
+}
+.rcLegend label {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  cursor: pointer;
+}
+.rcLegend input {
+  margin: 0 5px 0 0;
+  accent-color: #3776f9;
+}
+#rcChart {
+  touch-action: none;
+  cursor: crosshair;
+  margin: 4px auto;
+  aspect-ratio: 640/272;
+  width: 100%;
+}
+#rcChart svg {
+  width: 100%;
+  height: auto;
+}
+.rcRead {
+  min-height: 24px;
+  padding-top: 7px;
+  border-top: 1px solid #354560;
+  font: 13px/1.5 var(--mono);
+  text-align: center;
+  color: #eef5ff;
+}
+.rcScrub {
+  margin: 7px 0 9px;
+}
+#rcTime {
+  margin: 10px;
+  min-width: 60px;
+  flex: 1;
+}
+#rcMetrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px 12px;
+}
+#rcMetrics strong {
+  display: block;
+  color: var(--ink);
+  font: 600 17px var(--mono);
+  margin-top: 2px;
+}
+#rcCompare {
+  overflow: auto;
+  margin-top: 12px;
+}
+#rcCompare table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+#rcCompare :is(th, td) {
+  padding: 6px 13px;
+  font-size: 13px;
+  border-bottom: 1px solid #e1e8f0;
+}
+#rcCompare th {
+  background: #f2f6fb;
+  color: #495d77;
+  font-weight: 500;
+  font-size: 12px;
+}
+#rcCompare :is(th, td):first-child {
+  text-align: left;
+}
+#rcCompare tbody tr:first-child {
+  color: #1654bb;
+  background: #f0f6ff;
+  font-weight: 600;
+}
+#rcHint {
+  margin: 7px 0 0;
+  font-size: 12px;
+  line-height: 1.55;
+}
+@media (max-height: 850px) and (min-width: 851px) {
+  dialog.rectDialog {
+    padding-block: 12px;
+  }
+  .rectDialog h2 {
+    margin-bottom: 4px;
+  }
+  #rcChart {
+    max-width: 565px;
+  }
+  #rcDiagram {
+    margin: auto;
+    max-height: 174px;
+  }
+  .rcTools {
+    margin-bottom: 8px;
+  }
+  #rcCompare :is(th, td) {
+    padding-block: 4px;
+  }
+}
+@media (max-width: 850px) {
+  .rcGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  dialog.rectDialog {
+    padding: 12px;
+  }
+  .rcFields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .rcCaps {
+    justify-content: center;
+  }
+  .rectDialog button {
+    font-size: 12px;
+    padding: 5px;
+  }
+  #rcDiagram {
+    margin: auto;
+    width: 100%;
+    max-width: 364px;
+  }
+}
+@media (max-width: 550px) {
+  #rcDiagram {
+    max-width: 280px;
+  }
+  .rcLeft,
+  .rcScope {
+    padding: 8px;
+  }
+  .rcFields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .rcLegend {
+    gap: 6px;
+    font-size: 11px;
+  }
+  .rcRead {
+    font-size: 12px;
+  }
+  #rcMetrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #rcCompare :is(th, td) {
+    padding-inline: 6px;
+  }
+  .rcTools .phBtns {
+    gap: 3px;
+  }
+  .rcCaps button {
+    font-size: 11px;
+  }
+  #rcChart svg text {
+    font-size: 16px;
+  }
+}
+#rcSizer {
+  margin-right: auto;
+  color: #006851;
+  font-weight: 600;
+  background: #e1f5ef;
+}
+#rcSizer[aria-expanded='true'] {
+  background: #076956;
+  color: white;
+}
+#rcDesign:not([hidden]) {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+  padding: 7px 12px;
+  background: #f2faf8;
+  border: 1px solid #c5e9dc;
+  border-radius: 10px;
+  font-size: 13px;
+  color: #125d50;
+}
+#rcTarget {
+  width: 76px;
+  border: 1px solid #b3d4cc;
+  border-radius: 5px;
+  padding: 5px;
+}
+#rcChoice {
+  flex: auto;
+  font-weight: 600;
+  line-height: 1.6;
+}
+#rcApply {
+  min-height: 29px;
+  padding: 5px 14px;
+  background: #076956;
+}
+#rcApply:disabled {
+  opacity: 0.55;
+}
+@media (max-width: 430px) {
+  .rcTools .phBtns {
+    width: 100%;
+    justify-content: space-between;
+  }
+  #rcDesign {
+    padding: 8px;
+  }
+}

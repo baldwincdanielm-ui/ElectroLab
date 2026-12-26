@@ -10,12 +10,16 @@ for (let [key, file] of [
   ['SOLVER', 'solver.js'],
   ['ANALYSIS', 'analysis.js'],
   ['THREE', 'three.js'],
+  ['RECTSTYLE', 'rectifier.css'],
+  ['RECT', 'rectifier.js'],
+  ['RECTUI', 'rectifier-ui.js'],
   ['APP', 'app.js'],
   ['REPORT', 'report.js'],
   ['PHASEUI', 'phase-ui.js'],
   ['CHART', 'chart.js'],
 ])
   s = s.replace('/*' + key + '*/', () => read(file))
+s = s.replaceAll('APP_PACKAGE_VERSION', require('./package.json').version)
 fs.writeFileSync(path.join(__dirname, 'ElectroLab.html'), s)
 fs.mkdirSync(path.join(__dirname, 'docs'), { recursive: true })
 fs.writeFileSync(path.join(__dirname, 'docs', 'index.html'), s)
