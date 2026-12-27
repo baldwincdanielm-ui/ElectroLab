@@ -14,16 +14,17 @@ const Studies = ((el) => {
     )
       throw Error('band')
     const input = structuredClone(d)
-    const v = input.parts.find(el.source)
-    if (!v || !el.isAC(v)) throw Error('needAC')
+    const ac = input.parts.filter(el.isAC)
+    if (!ac.length) throw Error('needAC')
     const grid = new Set([start, stop])
     for (let i = 1; i < 320; i++) grid.add(start * (stop / start) ** (i / 320))
-    for (const f of [v.f, ...marks]) if (Number.isFinite(f) && f >= start && f <= stop) grid.add(f)
+    for (const f of [...ac.map((v) => v.f), ...marks])
+      if (Number.isFinite(f) && f >= start && f <= stop) grid.add(f)
     const rows = [...grid]
       .sort((a, b) => a - b)
       .map((f) => {
-        v.f = f
-        const [a, b] = el.solve(input).signals
+        for (const v of ac) v.f = f
+        const [a, b] = el.solveTone(input, f).signals
         const x = el.mag(a),
           y = el.mag(b)
         if (![x, y].every(Number.isFinite)) throw Error('precision')
@@ -71,7 +72,8 @@ const Studies = ((el) => {
 
   const intervals = 500
   function integrate(net, probes, duration, stride, initial) {
-    const { n, idx, parts, v, pos, minus } = net
+    const { n, idx, parts, sources } = net
+    const size = n + sources.length
     const branches = el
       .branches(parts)
       .map((p) => {
@@ -80,12 +82,12 @@ const Studies = ((el) => {
       })
       .filter((p) => p.a !== p.b)
     const h = duration / (intervals * stride)
-    const rhs = new Float64Array(n + 1),
-      x = new Float64Array(n + 1)
+    const rhs = new Float64Array(size),
+      x = new Float64Array(size)
     // Backward Euler for the first step, then derivative (3x - 4x1 + x2)/(2h).
     // Each reactive branch is a conductance in parallel with a history current.
     function prepare(alpha) {
-      const A = Array.from({ length: n + 1 }, () => new Float64Array(n + 1))
+      const A = Array.from({ length: size }, () => new Float64Array(size))
       const stamp = (i, j, g) => {
         if (i >= 0 && j >= 0) A[i][j] += g
       }
@@ -97,13 +99,16 @@ const Studies = ((el) => {
         stamp(a, b, -g)
         stamp(b, a, -g)
       }
-      if (el.isCurrent(v)) stamp(n, n, 1)
-      else {
-        stamp(pos, n, 1)
-        stamp(n, pos, 1)
-        stamp(minus, n, -1)
-        stamp(n, minus, -1)
-      }
+      sources.forEach(({ v, pos, minus }, i) => {
+        const k = n + i
+        if (el.isCurrent(v)) stamp(k, k, 1)
+        else {
+          stamp(pos, k, 1)
+          stamp(k, pos, 1)
+          stamp(minus, k, -1)
+          stamp(k, minus, -1)
+        }
+      })
       return factor(A)
     }
     let solve = prepare(1 / h)
@@ -113,10 +118,12 @@ const Studies = ((el) => {
     for (let i = 1; i <= intervals * stride; i++) {
       if (i === 2) solve = prepare(1.5 / h)
       rhs.fill(0)
-      if (el.isCurrent(v)) {
-        if (pos >= 0) rhs[pos] += v.value
-        if (minus >= 0) rhs[minus] -= v.value
-      } else rhs[n] = v.value
+      sources.forEach(({ v, pos, minus }, j) => {
+        if (el.isCurrent(v)) {
+          if (pos >= 0) rhs[pos] += v.value
+          if (minus >= 0) rhs[minus] -= v.value
+        } else rhs[n + j] = v.value
+      })
       for (const p of reactive) {
         const history = (4 * p.last - p.older) / 3
         p.current = p.type === 'C' ? -p.g * history : history
@@ -164,7 +171,8 @@ const Studies = ((el) => {
       const rows = run(stride)
       const stable = [1, 2].every((k) => {
         const peak = Math.max(
-          el.isCurrent(net.v) ? 1e-12 : net.v.value * 1e-8,
+          1e-12,
+          ...net.sources.map(({ v }) => (el.isCurrent(v) ? 0 : v.value * 1e-8)),
           ...rows.map((r) => Math.abs(r[k])),
         )
         return (

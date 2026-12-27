@@ -1,4 +1,4 @@
-// Ideal single-source, sinusoidal steady-state or DC circuit analysis. SI units.
+// Ideal multi-source, sinusoidal steady-state or DC circuit analysis. SI units.
 // A signal [a,b] means a*sin(wt) + b*cos(wt); values are peak, not RMS.
 const EL = (() => {
   const add = ([a, b], [c, d]) => [a + c, b + d],
@@ -15,7 +15,7 @@ const EL = (() => {
   const isAC = (c) => ['AC', 'J'].includes(c.type)
   const source = (c) => ['AC', 'DC'].includes(c.type) || isCurrent(c)
   const types = ['AC', 'DC', 'I', 'J', 'R', 'L', 'C', 'S', 'G', 'P', 'A', 'U']
-  const cases = ['lp', 'hp', 'rlc', 'dc', 'switch', 'pot', 'meters', 'parallel']
+  const cases = ['lp', 'hp', 'rlc', 'dc', 'switch', 'pot', 'meters', 'parallel', 'mix']
   const limits = {
     AC: [0.01, 1000],
     DC: [0.01, 1000],
@@ -65,6 +65,8 @@ const EL = (() => {
         ![0, 1, 2, 3].includes(p.rot)
       )
         throw Error('file')
+      if (isAC(p) && p.phase !== undefined && (!Number.isFinite(p.phase) || Math.abs(p.phase) > 360))
+        throw Error('range')
       if (p.type === 'P' && (!Number.isInteger(p.tap) || p.tap < 0 || p.tap > 100)) throw Error('range')
       for (const k of [p.type, ...(isAC(p) ? ['f'] : [])]) {
         if (limits[k]) {
@@ -74,13 +76,37 @@ const EL = (() => {
       }
       if (p.type === 'S' && typeof p.closed !== 'boolean') throw Error('file')
     }
-    let ends = new Set(d.parts.flatMap(pins))
-    if (
-      d.wires.some(
-        (w) => !Array.isArray(w) || w.length !== 2 || w.some((x) => !ends.has(x)) || w[0] === w[1],
+    const points = d.junctions === undefined ? [] : d.junctions
+    const coord = (v) => typeof v === 'number' && Number.isInteger(v * 2) && Math.abs(v) <= 104
+    if (!Array.isArray(points) || points.length > 300) throw Error('file')
+    for (const p of points) {
+      if (
+        !p ||
+        typeof p.id !== 'string' ||
+        !/^N[1-9][0-9]{0,3}$/.test(p.id) ||
+        ids.has(p.id) ||
+        !coord(p.x) ||
+        !coord(p.y)
       )
-    )
-      throw Error('file')
+        throw Error('file')
+      ids.add(p.id)
+    }
+    const ends = new Set([...d.parts.flatMap(pins), ...points.map((p) => p.id + ':0')])
+    const validRoute = (r) =>
+      Array.isArray(r) &&
+      r.length <= 32 &&
+      r.every((pt) => Array.isArray(pt) && pt.length === 2 && pt.every(coord))
+    for (const w of d.wires) {
+      if (
+        !Array.isArray(w) ||
+        ![2, 3].includes(w.length) ||
+        !ends.has(w[0]) ||
+        !ends.has(w[1]) ||
+        w[0] === w[1] ||
+        (w.length === 3 && !validRoute(w[2]))
+      )
+        throw Error('file')
+    }
     if (
       !Array.isArray(d.probes) ||
       d.probes.length !== 2 ||
@@ -89,13 +115,13 @@ const EL = (() => {
       throw Error('file')
     return d
   }
-  function topology(d, transient = false) {
+  function topology(d, transient = false, frequency) {
     const { parts, wires } = validate(d),
-      all = parts.flatMap(pins),
+      terminals = parts.flatMap(pins),
+      all = [...terminals, ...(d.junctions || []).map((p) => p.id + ':0')],
       src = parts.filter(source)
-    if (src.length !== 1) throw Error('source')
-    const v = src[0],
-      dc = !transient && !isAC(v)
+    if (!src.length) throw Error('source')
+    const dc = !transient && (frequency === undefined ? !src.some(isAC) : frequency === 0)
     const grounds = parts.filter((p) => p.type === 'G')
     if (!grounds.length) throw Error('ground')
     const parent = new Map(all.map((x) => [x, x]))
@@ -114,19 +140,34 @@ const EL = (() => {
         join(pins(p)[2], pins(p)[p.tap === 0 ? 1 : 0])
     }
     const ground = root(ref),
-      nodes = [...new Set(all.map(root))].filter((k) => k !== ground)
+      nodes = [...new Set(terminals.map(root))].filter((k) => k !== ground)
     const indices = new Map(nodes.map((node, i) => [node, i]))
     const idx = (k) => indices.get(root(k)) ?? -1
-    const [pos, minus] = pins(v).map(idx)
-    if (pos === minus && !isCurrent(v)) throw Error('short')
-    return { parts, all, v, pos, minus, ground, root, idx, n: nodes.length }
+    // Ideal voltage constraints must form a forest, otherwise branch currents are ambiguous.
+    const constraints = new Map()
+    function leader(i) {
+      while (constraints.has(i)) i = constraints.get(i)
+      return i
+    }
+    const sources = src.map((v) => {
+      const [pos, minus] = pins(v).map(idx)
+      if (!isCurrent(v)) {
+        if (pos === minus) throw Error('short')
+        const a = leader(pos),
+          b = leader(minus)
+        if (a === b) throw Error('conflict')
+        constraints.set(a, b)
+      }
+      return { v, pos, minus }
+    })
+    return { parts, all, sources, ground, root, idx, n: nodes.length }
   }
-  function solve(d) {
-    const { parts, all, v, pos, minus, ground, root, idx, n } = topology(d)
+  function solveTone(d, f) {
+    const { parts, all, sources, ground, root, idx, n } = topology(d, false, f)
     const meters = parts.filter((p) => p.type === 'A')
-    const f = isAC(v) ? v.f : 0,
-      om = 2 * Math.PI * f,
-      N = n + 1 + meters.length,
+    const om = 2 * Math.PI * f,
+      offset = n + sources.length,
+      N = offset + meters.length,
       A = Array.from({ length: N }, () => Array(N + 1).fill(zero))
     function stamp(i, j, y) {
       if (i >= 0 && j >= 0) A[i][j] = add(A[i][j], y)
@@ -155,17 +196,22 @@ const EL = (() => {
       stamp(j, k, neg(one))
       stamp(k, j, neg(one))
     }
-    if (isCurrent(v)) {
-      // Positive injection at pin 0. Current readings use passive sign convention.
-      stamp(pos, N, [v.value, 0])
-      stamp(minus, N, [-v.value, 0])
-      A[n][n] = one
-      A[n][N] = [-v.value, 0]
-    } else {
-      voltageBranch(pos, minus, n)
-      A[n][N] = [v.value, 0]
-    }
-    meters.forEach((p, i) => voltageBranch(...pins(p).map(idx), n + 1 + i))
+    sources.forEach(({ v, pos, minus }, i) => {
+      const k = n + i
+      const angle = isAC(v) ? ((v.phase || 0) * Math.PI) / 180 : 0
+      const drive =
+        (isAC(v) ? v.f : 0) === f ? [v.value * Math.cos(angle), v.value * Math.sin(angle)] : zero
+      if (isCurrent(v)) {
+        stamp(pos, N, drive)
+        stamp(minus, N, neg(drive))
+        A[k][k] = one
+        A[k][N] = neg(drive)
+      } else {
+        voltageBranch(pos, minus, k)
+        A[k][N] = drive
+      }
+    })
+    meters.forEach((p, i) => voltageBranch(...pins(p).map(idx), offset + i))
     // Scale rows before Gaussian elimination with partial pivoting.
     for (let row of A) {
       const s = Math.max(...row.slice(0, N).map(mag))
@@ -191,7 +237,7 @@ const EL = (() => {
       nets = {}
     for (const pin of all) {
       nets[pin] = root(pin)
-      volts[pin] = root(pin) === ground ? zero : A[idx(pin)][N]
+      volts[pin] = root(pin) === ground ? zero : (A[idx(pin)]?.[N] ?? null)
     }
     for (const p of parts) {
       const [a, b] = pins(p)
@@ -199,11 +245,11 @@ const EL = (() => {
       differences[p.id] = u
       if (p.type === 'P') {
         currents[p.id] = p.tap === 100 ? null : mul(add(volts[a], neg(volts[pins(p)[2]])), Y[p.id])
-      } else if (p.type === 'A') currents[p.id] = A[n + 1 + meters.indexOf(p)][N]
+      } else if (p.type === 'A') currents[p.id] = A[offset + meters.indexOf(p)][N]
       else if (p.type === 'U') currents[p.id] = zero
       else
         currents[p.id] = source(p)
-          ? A[n][N]
+          ? A[n + sources.findIndex((s) => s.v === p)][N]
           : Y[p.id]
             ? mul(u, Y[p.id])
             : p.type === 'S' && !p.closed
@@ -212,6 +258,43 @@ const EL = (() => {
     }
     const signals = d.probes.map((k) => volts[k] || null)
     return { signals, nets, volts, currents, differences, f, ground }
+  }
+  function solve(d) {
+    const src = validate(d).parts.filter(source)
+    if (!src.length) throw Error('source')
+    const bands = [...new Set(src.map((v) => (isAC(v) ? v.f : 0)))].sort((a, b) => a - b)
+    const tones = bands.map((f) => solveTone(d, f))
+    if (tones.length === 1) return tones[0]
+    // The top-level phasors are for the lowest AC frequency only.
+    return { ...tones.find((t) => t.f), tones }
+  }
+  function reading(r, field, key) {
+    if (!r || !r[field][key]) return null
+    if (!r.f) return r[field][key][0]
+    let power = 0
+    for (const t of r.tones || [r]) {
+      const z = t[field][key]
+      if (!z) return null
+      power += mag(z) ** 2 / (t.f ? 2 : 1)
+    }
+    return Math.sqrt(power)
+  }
+  function sample(r, i, time) {
+    if (!r.signals[i]) return null
+    let sum = 0
+    for (const t of r.tones || [r]) {
+      const [a, b] = t.signals[i]
+      const angle = 2 * Math.PI * t.f * time
+      sum += t.f ? a * Math.sin(angle) + b * Math.cos(angle) : a
+    }
+    return sum
+  }
+  function supplied(r, id) {
+    return (r.tones || [r]).reduce((sum, t) => {
+      const [u, v] = t.differences[id],
+        [i, j] = t.currents[id]
+      return sum - (u * i + v * j) / (t.f ? 2 : 1)
+    }, 0)
   }
   function example(key) {
     const parts = [],
@@ -222,6 +305,25 @@ const EL = (() => {
       parts.push(p)
     }
     if (key === 'blank') return { key, parts, wires, probes: [null, null] }
+    if (key === 'mix') {
+      part('V1', 'AC', -10, 0, 1, 4, 1000)
+      part('R1', 'R', -5, -4, 0, 1000)
+      part('V2', 'DC', 10, 0, 1, 3)
+      part('R2', 'R', 5, -4, 0, 1000)
+      part('R3', 'R', 0, 0, 1, 1000)
+      part('G1', 'G', 0, 4, 0)
+      wires.push(
+        ['V1:0', 'R1:0'],
+        ['V2:0', 'R2:1'],
+        ['R1:1', 'N1:0'],
+        ['R2:0', 'N1:0'],
+        ['N1:0', 'R3:0'],
+        ['R3:1', 'G1:0'],
+        ['V1:1', 'G1:0'],
+        ['V2:1', 'G1:0'],
+      )
+      return { key, parts, wires, junctions: [{ id: 'N1', x: 0, y: -4 }], probes: ['V1:0', 'N1:0'] }
+    }
     if (key === 'pot') {
       part('V1', 'DC', -8, 0, 1, 10)
       part('P1', 'P', 0, 0, 1, 10000)
@@ -276,6 +378,10 @@ const EL = (() => {
   }
   return {
     solve,
+    solveTone,
+    reading,
+    sample,
+    supplied,
     topology,
     validate,
     example,

@@ -67,7 +67,7 @@ test('Floating supply relative to grounded midpoint', () => {
   near(solve(d).volts['V1:1'][0], -6)
   near(solve(d).volts['V1:0'][0], 3)
 })
-test('Reject short, floating island, missing ground, multiple sources', () => {
+test('Reject short, floating island, missing ground or missing source', () => {
   const d = example('dc')
   d.wires.push(['V1:0', 'V1:1'])
   assert.throws(() => solve(d), /short/)
@@ -76,8 +76,7 @@ test('Reject short, floating island, missing ground, multiple sources', () => {
   assert.throws(() => solve(d), /floating/)
   d.parts.pop()
   assert.throws(() => solve(d), /ground/)
-  d.parts[1].type = 'AC'
-  d.parts[1].f = 500
+  d.parts[0].type = 'R'
   assert.throws(() => solve(d), /source/)
 })
 test('Reject invalid imported files', () => {

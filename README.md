@@ -1,20 +1,20 @@
 # ElectroLab · 电路实验室
 
-[**下载 Windows 安装包**](https://github.com/baldwincdanielm-ui/ElectroLab/releases/download/v0.6.1/ElectroLab-0.6.1-Setup-x64.exe) · [免安装 ZIP](https://github.com/baldwincdanielm-ui/ElectroLab/releases/download/v0.6.1/ElectroLab-0.6.1-Portable-x64.zip) · [发布说明与 SHA-256](https://github.com/baldwincdanielm-ui/ElectroLab/releases/tag/v0.6.1)
+[**下载 Windows 安装包**](https://github.com/baldwincdanielm-ui/ElectroLab/releases/download/v0.7.0/ElectroLab-0.7.0-Setup-x64.exe) · [免安装 ZIP](https://github.com/baldwincdanielm-ui/ElectroLab/releases/download/v0.7.0/ElectroLab-0.7.0-Portable-x64.zip) · [发布说明与 SHA-256](https://github.com/baldwincdanielm-ui/ElectroLab/releases/tag/v0.7.0)
 
 [**在线做实验**](https://baldwincdanielm-ui.github.io/ElectroLab/) · [下载离线版](https://github.com/baldwincdanielm-ui/ElectroLab/raw/refs/heads/main/ElectroLab.html) · [反馈问题](https://github.com/baldwincdanielm-ui/ElectroLab/issues/new/choose) · [English](#english-quick-start)
 
 搭一个电路，观察充电曲线，测出时间常数，再用波特图验证截止频率。ElectroLab 提供直流、正弦稳态、扫频、零状态阶跃、三相交流与单相整流实验。可以拖动探头、导出 CSV，也可以把同一份电路分享给同学。
 
-**v0.6.1** · 中文 / English · [MIT](LICENSE) · [参与开发](CONTRIBUTING.md)
+**v0.7.0** · 中文 / English · [MIT](LICENSE) · [参与开发](CONTRIBUTING.md)
 
-[**三相四线**](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=three) · [星点位移](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=three&example=unequal&wiring=y) · [三角形](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=three&wiring=delta) · [电位器分压](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=pot) · [伏安法](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=meters) · [恒流源与并联 RC](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=parallel)
+[**交直流叠加**](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=mix) · [三相四线](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=three) · [星点位移](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=three&example=unequal&wiring=y) · [三角形](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=three&wiring=delta) · [电位器分压](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=pot) · [伏安法](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=meters) · [恒流源与并联 RC](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=parallel)
 
 [**10 分钟实验单**](LABS.md) · [直接看充电曲线](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=lp&view=step) · [打开波特图](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=lp&view=sweep)
 
 在线版无需登录。离线使用请下载并双击 **ElectroLab.html**，用新版 Edge 或 Chrome 打开。右上角 EN 可切换英文。
 
-![ElectroLab 低通滤波器与双通道游标](preview.png)
+![ElectroLab 交直流叠加与双通道游标](preview.png)
 
 右上角的月亮或太阳按钮可切换明暗工作台，选择会保存在当前设备。示波器和测量面板始终保持深色。[查看深色模式](preview-dark.png)
 
@@ -36,7 +36,7 @@
 1. 比较半波和桥式。图中蓝线是输入，橙线是输出，绿线是通过整流器流入负载和电容的总电流。拖动游标检查导通路径。桥式在正、负半周交替使用 D1 + D2 和 D3 + D4。
 2. 点「放大纹波」查看输出减去直流分量后的波形。默认桥式输出约 15.198 V DC，峰峰值 281.9 mV，纹波频率 100 Hz。下表首行跟随当前参数，另列另一种接法和当前接法移除电容后的读数。
 3. 点「按纹波选电容」，指定允许的峰峰值。工具依次试算无滤波和 1 至 10 000 µF 的 E6 标称值，找到满足上限的第一项。默认 0.5 V 上限对应 330 µF。点「应用」重新计算。详见[滤波实验单](LABS.md#rectifier)。
-4. 「分享电路」可复制参数，离线版仅生成以 `#lab=rect` 开头的参数串，网页版提供完整链接。在另一份 v0.6.1 中打开整流实验，点「分享电路」，粘贴后点「载入」。分享只含接法和六项电路参数。实验独立于画布 JSON，本次会话内保留最后有效设置。
+4. 「分享电路」可复制参数，离线版仅生成以 `#lab=rect` 开头的参数串，网页版提供完整链接。在另一份 v0.7.0 中打开整流实验，点「分享电路」，粘贴后点「载入」。分享只含接法和六项电路参数。实验独立于画布 JSON，本次会话内保留最后有效设置。
 5. CSV 导出两个完整电源周期。时间列为秒，波形列为伏、安，电阻和电容分别为 Ω 和 µF。除等相位采样外还插入了开关时刻和极值点，积分应按实际时间间隔加权。实验报告保存当前波形模式、游标、对照表和已展开的有效选型目标。
 
 模型采用单管恒压降。以 e 表示扣除通路压降后的电源电压，半波为 uᵢ − Vf，桥式为 |uᵢ| − 2Vf。导通时 C·duₒ/dt = (e − uₒ)/Rₛ − uₒ/R，截止时 C·duₒ/dt = −uₒ/R。求解器分段使用解析解，按周期边界二分求导通与关断时刻，并用高斯积分计算均值和有效值。C = 0 时直接分压。纹波系数为交流分量有效值与直流分量之比。输入范围为 1–240 V RMS、10–400 Hz、Rₛ 0.1–100 Ω、单管 0–2 V、负载 10–100 000 Ω，C 为 0 或 0.001–10 000 µF。
@@ -102,23 +102,25 @@
 - 用工具栏右侧的两个面板按钮收起或展开侧栏。按 `G` 切换网格显示，按 `F` 专注原理图，按 Esc 返回。拖动示波器上边缘调节高度，双击分隔线还原。
 
 - 新建电路后，从元件库拖入元件，或点击元件再点击画布放置。拖动元件可调整位置。拖动画布空白处平移，滚轮以鼠标位置为中心缩放。
-- 依次点击两个端点连线。分支应复用同一个端点，导线相交、图形重叠不会自动连通。点击导线后可以删除。所有地共用 0 V 参考点。
+- 点击两个端点直接接线，或按 W 在端点、导线、空白网格上起线。单击空白处添加折点，Backspace 退回一步，点击目标导线生成分支。双击空白处或单击后按 Enter 留下自由端。可拖动节点调整位置。导线交叉不自动连通，所有地共用 0 V 参考点。
+- 按 B 或按住 Shift 拖动框选，拖动任一选中的元件或节点移动整组。Ctrl+A 全选，Ctrl+C / Ctrl+V 复制粘贴，Ctrl+D 直接创建副本。也可使用工具栏按钮。复制保留选区内部的接线，重新编号，探头留在原处。剪贴板仅在当前页面或窗口内有效。
+- [打开交直流叠加实验](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=mix)，调节 V2 观察 CH2 波形上下平移。交流电压源和电流源均可设置初相角（−360° 至 360°）。旧版 JSON 和链接可导入。含节点、折点或初相角的电路请使用 v0.7.0 或更高版本打开。
 - 选择元件后可输入数值、改变单位或拖动对数滑块。切换单位会保留输入框里的数字，改变物理量。双击开关切换通断。
 - 选择 CH1 或 CH2，再点击导线或元件端点。两通道都测量对地电压。增益为 20 log₁₀(|CH2| / |CH1|)，相位差为 CH2 相对 CH1 的相角，折算到 [−180°, 180°)。没有参考信号时对应位置显示破折号。
-- 自动时基显示 2.5 个周期。也可以指定每大格时间，过密时请缩短时基。点击右上角按钮放大波形。暂停后编辑会使旧读数失效，继续运行即可刷新。
+- 自动时基最多显示最低交流频率的 2.5 个周期，同时限制在最高频率的 12 个周期内。也可以指定每大格时间，过密时请缩短时基。点击右上角按钮放大波形。暂停后编辑会使旧读数失效，继续运行即可刷新。
 - 「保存」下载 JSON，「打开」导入 JSON。当前电路也会尝试自动保存到浏览器本地存储。私密浏览、移动 HTML 或清理缓存可能丢失本地进度，重要电路请导出。
 - 支持 Ctrl+Z 撤销、Ctrl+Y 重做、Ctrl+S 保存、R 旋转、W 接线、Delete 删除和 Esc 取消。切换案例或新建后也可以撤销。
 
 ## 模型与限制
 
-主画布采用复数改进节点分析法，计算一个理想直流或单频正弦电源（电压源或电流源）驱动的线性电路。每个交流量以正弦为基准，复数 a + jb 对应 a sin(ωt) + b cos(ωt)。电阻、电容、电感分别使用 1/R、jωC、1/(jωL) 的导纳。直流下电容开路，电感短路。开关闭合时直接合并节点，理想短路支路未单独求电流。
+主画布采用复数改进节点分析法，支持多个独立电压源和电流源，分别求出直流和各交流频率的解。同频相量相加后，各频率分量按瞬时值叠加。混合信号以直流值平方加各交流有效值平方再开方，显示总有效值，省略单一增益和相位差。每个交流量以正弦为基准，复数 a + jb 对应 a sin(ωt) + b cos(ωt)。电阻、电容、电感分别使用 1/R、jωC、1/(jωL) 的导纳。直流下电容开路，电感短路。开关闭合时直接合并节点，理想短路支路未单独求电流。
 
-- 主示波器展示解析稳态解。扫频对 321 个对数等距频点逐一求解，并插入区间内的电源频率和内置案例特征频率。任一探头峰值不超过 1 pV 时，对应增益和相位留空。窄带峰可能漏采，请缩小区间复测。
-- 阶跃模式将理想电源从 0 跳变至直流设定值或交流峰值，开关保持当前状态。初始电容电压和电感电流为零。电容短路、电感开路后初始条件冲突或不唯一的电路会报错。暂不支持非零初始储能、动态切换开关或任意输入波形。
+- 主示波器展示解析稳态解。扫频同步调整全部交流源，保留各自的峰值与初相角，直流源的交流激励为零。扫频对 321 个对数等距频点逐一求解，并插入区间内的电源频率和内置案例特征频率。任一探头峰值不超过 1 pV 时，对应增益和相位留空。窄带峰可能漏采，请缩小区间复测。
+- 阶跃模式将所有源同时从 0 跳变至直流设定值或交流峰值，忽略初相角，开关保持当前状态。初始电容电压和电感电流为零。电容短路、电感开路后初始条件冲突或不唯一的电路会报错。暂不支持非零初始储能、动态切换开关或任意输入波形。
 - 阶跃采用后向欧拉起步和二阶后向差分法（BDF2），输出 501 个等间距采样点。每个区间从 2 个子步开始加倍，比较两次计算的探头读数，差异超过各通道峰值的 0.1% 时继续细分，最多 16 个子步。极小信号的比较下限对电压源取幅度的 10⁻⁸，对电流源取 1 pV。通过检查不保证捕获采样点之间的快速变化，高频振荡请缩短时长复核。
-- 最多 60 个元件和 150 根导线。支持 0.1 Hz 至 1 MHz、0.01 V 至 1000 V、0.1 Ω 至 100 MΩ、1 pF 至 1 F、1 µH 至 100 H。极端参数可能使方程病态。
+- 最多 60 个元件、150 根导线和 300 个接线节点，每条导线最多存储 32 个中间点。支持 0.1 Hz 至 1 MHz、0.01 V 至 1000 V、0.1 Ω 至 100 MΩ、1 pF 至 1 F、1 µH 至 100 H。极端参数可能使方程病态。
 - 电源短接、缺少地、节点悬空或方程不唯一时，先检查布线。导线自动走直角，密集电路请手动挪动元件以减少重叠。
-- 内置直流分压、开关分压、RC 高通、RC 低通、RLC 串联谐振、电位器分压、伏安法和恒流源并联 RC 八个案例。RLC 案例输出取电容电压，谐振频率指串联电抗抵消时的频率。
+- 内置直流分压、开关分压、RC 高通、RC 低通、RLC 串联谐振、电位器分压、伏安法、恒流源并联 RC、交直流叠加九个案例。RLC 案例输出取电容电压，谐振频率指串联电抗抵消时的频率。
 
 ## 开发
 
@@ -144,6 +146,7 @@ npm run test:browser
 - src/rectifier.js 计算单相整流周期稳态并按纹波上限选电容。src/rectifier-ui.js 和 src/rectifier.css 定义整流实验台。tests/rectifier.test.js 对照解析值和独立时步积分。
 - src/three.js 与 src/phase-ui.js 分别负责三相相量计算和实验台交互。src/report.js 根据实验快照生成本地报告。
 - src/analysis.js 计算频率响应与阶跃响应，src/chart.js 绘制交互曲线。tests/analysis.test.js 对照 RC、RL 和 RLC 解析解验证计算结果。
+- src/editor.js 处理正交布线、导线分支、选区和复制。tests/multi.test.js 与 tests/editor.cjs 覆盖多源求解和画布操作。
 - src/app.js 包含画布、示波器、参数操作、文件导入导出和界面文本。
 - src/index.html 和 src/app.css 定义布局与样式。
 - tests/solver.test.js 对照解析解验证幅值、相位、电流及错误处理。
@@ -155,13 +158,17 @@ Switch between light and dark workbenches at the top right. Click a trace to pin
 
 Press `/` to search for parts and Enter to pick the first match. Locate a component by ID in Properties. Use `G` for the grid and `F` to focus on the schematic. Drag the scope divider to resize or double-click it to reset.
 
-[Windows x64 downloads](https://github.com/baldwincdanielm-ui/ElectroLab/releases/tag/v0.6.1) include a per-user installer and a portable ZIP. Extract the whole ZIP before launching ElectroLab.exe. Both require the Microsoft Edge WebView2 Runtime. Verify the unsigned downloads against SHA256SUMS.txt. Use Ctrl+S and Ctrl+O to transfer circuits between your browser and desktop.
+[Windows x64 downloads](https://github.com/baldwincdanielm-ui/ElectroLab/releases/tag/v0.7.0) include a per-user installer and a portable ZIP. Extract the whole ZIP before launching ElectroLab.exe. Both require the Microsoft Edge WebView2 Runtime. Verify the unsigned downloads against SHA256SUMS.txt. Use Ctrl+S and Ctrl+O to transfer circuits between your browser and desktop.
 
 Open **Rectifier** for a half-wave or full-bridge supply. Drag the cursor to inspect the conducting diodes. Zoom ripple subtracts the mean output. **Size capacitor** tests no filter and E6 values from 1 to 10,000 µF against a peak-to-peak target. With the defaults, 330 µF meets 0.5 V. This constant-drop model only covers periodic steady state. It excludes inrush and capacitor ratings. Share the parameters by pasting the fragment or link into **Share circuit → Load** on another copy. CSV includes switching events and extrema, so sample intervals vary.
 
 [Three-phase lab](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=three) supports grounded-neutral star, floating star and delta loads driven by a balanced RMS supply. Adjust R, L and C per branch, open one branch, or reverse the sequence. The phasor selector also shows current and voltage waveforms. Select **Report** on the board or in an analysis dialog to fill in your own notes, download HTML or print to PDF. Save before closing the preview.
 
-[Launch ElectroLab](https://baldwincdanielm-ui.github.io/ElectroLab/) or open **ElectroLab.html** locally and click EN. Pick an example or drag parts onto the board. Click two terminals to connect them. Include one voltage or current source and a ground. Choose CH1 or CH2, then click a terminal or wire to measure voltage relative to ground. The scope uses DC or sinusoidal steady state, with AC source values specified as peaks.
+[Launch ElectroLab](https://baldwincdanielm-ui.github.io/ElectroLab/) or open **ElectroLab.html** locally and click EN. Pick an example or drag parts onto the board. Click two terminals to connect them. Include at least one voltage or current source and a ground. Choose CH1 or CH2, then click a terminal or wire to measure voltage relative to ground. The scope uses DC or sinusoidal steady state, with AC source values specified as peaks.
+
+Press **W** to start at a pin, wire or empty point. Click to add bends or branch from a wire. Double-click to leave a free end. Crossings stay separate. **B** or Shift-drag selects a group. Drag to move it, Ctrl+C / V to copy and paste, Ctrl+D to duplicate. Only internal wiring is copied.
+
+[Try AC + DC superposition](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=mix). AC sources support independent frequencies and phases. Mixed signals display total RMS. Sweeps synchronize AC frequencies with DC excitation suppressed. Steps drive every source simultaneously from zero to its DC value or peak, ignoring phase.
 
 Select **Measurements → Analyze** for a logarithmic sweep or a zero-state step response. Click a trace or use the slider to read both channels. Export the full dataset as CSV. The step uses the source amplitude, zero initial energy and fixed switch positions. Narrow the sweep or shorten the time window to resolve fast changes. [Try the 10-minute lab](LABS.md#english-lab).
 

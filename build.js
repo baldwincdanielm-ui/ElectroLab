@@ -8,6 +8,7 @@ for (let [key, file] of [
   ['STYLE', 'app.css'],
   ['EXTRA', 'extra.css'],
   ['SOLVER', 'solver.js'],
+  ['EDITOR', 'editor.js'],
   ['ANALYSIS', 'analysis.js'],
   ['THREE', 'three.js'],
   ['RECTSTYLE', 'rectifier.css'],

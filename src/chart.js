@@ -2,8 +2,8 @@
 
 // The instrument follows the probes on the board. Recalculate only on submit.
 function openStudy(mode) {
-  const v = d.parts.find(source)
-  if (!v || d.parts.filter(source).length !== 1) return toast(txt('source'))
+  const v = d.parts.find(EL.isAC) || d.parts.find(source)
+  if (!v) return toast(txt('source'))
   if (d.probes.includes(null)) return toast(txt('needProbes'))
   const ac = EL.isAC(v)
   const kind = circuitKind(),
@@ -65,9 +65,7 @@ function openStudy(mode) {
     $('sweepRange').hidden = step
     $('stepRange').hidden = !step
     $('applyHz').hidden = step
-    $('studyNote').textContent = step
-      ? '0 → ' + fmt(v.value, unit[v.type]) + ' · ' + txt('stepNote')
-      : txt('sweepNote')
+    $('studyNote').textContent = step ? stepLabel() : txt('sweepNote')
     try {
       const span = $('span').valueAsNumber * 10 ** Number($('spanUnit').value)
       rows = step
@@ -161,7 +159,9 @@ function openStudy(mode) {
   $('studyReport').onclick = () => circuitReport({ mode, rows, index: Number(scrub.value) })
   $('exportCsv').onclick = () => {
     const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob([Studies.csv(mode, rows)], { type: 'text/csv;charset=utf-8' }))
+    a.href = URL.createObjectURL(
+      new Blob([Studies.csv(mode, rows)], { type: 'text/csv;charset=utf-8' }),
+    )
     a.download = 'ElectroLab-' + kind + '-' + mode + '.csv'
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 3000)
@@ -194,7 +194,8 @@ function drawStudy(svg, mode, rows) {
     mid = (bottom + top) / 2
   let out = ''
   const line = (x, y, u, v, c) => `<path d="M${x} ${y}L${u} ${v}" stroke="${c}"/>`
-  const text = (x, y, s, anchor = 'end') => `<text x="${x}" y="${y}" text-anchor="${anchor}">${s}</text>`
+  const text = (x, y, s, anchor = 'end') =>
+    `<text x="${x}" y="${y}" text-anchor="${anchor}">${s}</text>`
   const divisions = step ? ticks : Math.min(ticks, Math.max(1, Math.round(Math.log10(end / start))))
   for (let i = 0; i <= divisions; i++) {
     const x = left + (i * (right - left)) / divisions

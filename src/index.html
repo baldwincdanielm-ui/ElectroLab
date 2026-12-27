@@ -30,9 +30,13 @@
 </header>
 <div class="toolbar">
   <button id="pointer" data-icon="pointer" data-t="selectTool" data-tip="pointer"></button><button id="wire" data-icon="wire" data-t="W" data-tip="wire"></button>
+  <button id="box" data-icon="box" data-tip="box"></button>
   <span class="bar"></span><button id="undo" data-icon="undo" data-tip="undo"></button><button id="redo" data-icon="redo" data-tip="redo"></button>
   <button id="viewMenu" data-icon="more" data-tip="viewTools" aria-controls="viewList" aria-expanded="false"></button>
   <div id="viewList">
+    <button id="copyParts" data-icon="duplicate" data-tip="copyParts"></button>
+    <button id="pasteParts" data-icon="paste" data-tip="pasteParts"></button>
+    <span class="bar"></span>
     <button id="reset" data-icon="reset" data-tip="reset"></button>
   <span class="bar"></span><button id="smaller" data-icon="minus" data-tip="out"></button><span id="pct"></span><button id="bigger" data-icon="plus" data-tip="in"></button><button id="fit" data-icon="fit" data-tip="fit"></button><button id="gridToggle" data-icon="dots" data-tip="gridToggle"></button>
   </div>
@@ -87,6 +91,7 @@
 <dialog id="reportViewer"><div id="reportActions"></div><iframe id="paper" title="ElectroLab"></iframe></dialog>
 <div id="toast" role="status"></div>
 <script>/*SOLVER*/</script>
+<script>/*EDITOR*/</script>
 <script>/*ANALYSIS*/</script>
 <script>/*THREE*/</script>
 <script>/*APP*/</script>

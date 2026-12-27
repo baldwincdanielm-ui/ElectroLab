@@ -32,6 +32,9 @@ const paths = {
   reset: 'M4 4V10H10 M4 10A8 8 0 1 1 5 17',
   pulse: 'M2 12H7L10 4L14 20L17 12H22',
   meter: 'M3 18A10 10 0 1 1 21 18Z M12 15L17 9M6 12H7M12 7V8',
+  box: 'M4 8V4H8 M11 4H13 M16 4H20V8 M20 11V13 M20 16V20H16 M13 20H11 M8 20H4V16 M4 13V11',
+  duplicate: 'M9 9H20V21H9Z M5 15H3V3H14V5',
+  paste: 'M8 5H5V21H19V5H16 M9 3H15V7H9Z M9 12H15 M9 16H13',
   wire: 'M3 15H8V20H3ZM16 4H21V9H16Z M8 17H12V6H16',
   pointer: 'M5 3L20 12L13 14L10 21Z',
   fit: 'M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15 M9 12H15 M12 9V15',
@@ -62,8 +65,10 @@ const words = {
   standby: '等待接线|Ready',
   hold: '固定游标，方向键微调|Hold cursor, adjust with arrow keys',
   release: '释放游标|Release cursor',
-  waveHelp: '示波器波形，点击固定游标，左右键移动，Esc 释放|Scope trace. Click to pin, arrow keys to move, Escape to release',
-  benchGuide: '点击波形固定游标，左右方向键微调，按 Esc 释放。右上角的日月图标可切换明暗模式。|Click a trace to pin the cursor, use the arrow keys to move it and Esc to release. Toggle the workbench theme at the top right.',
+  waveHelp:
+    '示波器波形，点击固定游标，左右键移动，Esc 释放|Scope trace. Click to pin, arrow keys to move, Escape to release',
+  benchGuide:
+    '点击波形固定游标，左右方向键微调，按 Esc 释放。右上角的日月图标可切换明暗模式。|Click a trace to pin the cursor, use the arrow keys to move it and Esc to release. Toggle the workbench theme at the top right.',
   selectTool: '选择|Select',
   search: '搜索元件|Find components',
   noMatches: '未找到匹配元件|No matching components',
@@ -87,6 +92,21 @@ const words = {
   tools: '测量与调节|Meters & controls',
   pot: '电位器分压|Potentiometer',
   meters: '伏安法测电阻|Ohm’s law',
+  mix: '交直流叠加|AC + DC superposition',
+  mixTip:
+    '调节 V2，观察 CH2 的直流偏置。三个电阻相等时，输出为两路输入之和的三分之一。|Adjust V2 to shift CH2. With equal resistors the output is one third of the sum of both inputs.',
+  box: '框选 (B 或 Shift 拖动)|Box select (B or Shift-drag)',
+  B: '框选|Box select',
+  dragBox: '拖动框选元件与节点|Drag to select components and junctions',
+  copyParts: '复制选区 (Ctrl+C)|Copy selection (Ctrl+C)',
+  pasteParts: '粘贴 (Ctrl+V)|Paste (Ctrl+V)',
+  copied: '已复制，可粘贴到其他电路|Copied. Paste here or in another circuit.',
+  duplicate: '复制一组|Duplicate',
+  groupHint: '拖动任一选中元件可移动整组。|Drag a selected part to move the group.',
+  conflict:
+    '理想电压源形成回路，请检查并联接线或加入串联电阻|Ideal voltage source loop. Check parallel connections or add series resistance.',
+  initialPhase: '初相角 (°)|Initial phase (°)',
+  syncStep: '所有源同时从零升至设定值|All sources step from zero to their set values',
   parallel: '恒流源与并联 RC|Parallel RC',
   potTip:
     '调节 P1 的滑片，观察 U1 电压。并联负载后再比较。|Adjust P1 and read U1. Add a parallel load to compare.',
@@ -127,12 +147,12 @@ const words = {
   span: '时长|Duration',
   refresh: '重算|Recalculate',
   exportCsv: '导出 CSV|Export CSV',
-  setFreq: '将此频率应用到电源|Set source frequency',
+  setFreq: '应用到所有交流源|Set all AC frequencies',
   cursor: '测量游标|Measurement cursor',
   sweepNote:
-    '以 CH1 为参考，显示 CH2 的增益与相位差。点击曲线或用方向键移动游标。|Gain and phase of CH2 relative to CH1. Click the plot or use the arrow keys.',
+    '交流源同步扫频，直流源的交流分量为零。增益和相位差以 CH1 为参考。|All AC sources sweep together with zero AC contribution from DC sources. Gain and phase reference CH1.',
   stepNote:
-    '电容与电感初始储能为零。开关保持当前状态。|Zero initial energy. Switch positions stay fixed.',
+    '初始储能为零，开关保持原状态，交流源按峰值阶跃，忽略初相角。|Zero initial energy and fixed switches. AC steps use peak values regardless of phase.',
   share: '分享电路|Share circuit',
   linkNote:
     '链接包含元件参数、接线和探头位置。拿到链接的人可以查看和修改自己的副本。|Anyone with this link can view the components, wiring and probes, and edit their own copy.',
@@ -216,8 +236,8 @@ const words = {
   auto: '自动时基|Auto time',
   probe: '点击导线或端点设置探头|Pick a wire or terminal for',
   channels: '点击后在画布选择测量点|Click to pick a node',
-  connect: '依次点击两个端点连线|Click two terminals to connect',
-  next: '点击另一个端点完成连接|Choose the other terminal',
+  connect: '点击端点、导线或空白处起线|Start at a pin, wire or empty point',
+  next: '点空白处转弯，点端点或导线完成，双击留端|Click for bends, pin or wire to finish, double-click for a free end',
   place: '点击画布放置|Click the canvas to place',
   empty:
     '选择画布中的元件调整参数，或从元件库添加新元件。|Select a part to edit its values or add one from the library.',
@@ -227,7 +247,7 @@ const words = {
   gref: '所有接地端共用 0 V 参考点。|All grounds share the 0 V reference.',
   removeWire: '删除导线|Delete wire',
   none: '未接探头|No probe',
-  source: '电路需要且仅支持一个电源|Use exactly one voltage source',
+  source: '请至少放置一个电源|Add at least one source',
   ground: '请添加接地端并连线|Add and connect a ground terminal',
   short: '电源两端短接，请检查接线|Source shorted. Check wiring.',
   floating: '存在悬空节点或方程无唯一解，请检查接线|Floating node or singular circuit. Check wiring.',
@@ -243,13 +263,13 @@ const words = {
   guide6:
     '按 / 搜索元件，回车选中第一项。属性栏右上角可按编号定位元件。G 切换网格，F 切换专注模式。桌面布局可收起侧栏，拖动示波器上边缘调节高度，双击还原。窄屏可横向滑动元件栏。|Press / to search and Enter to pick the first match. Locate a part by ID in Properties. G toggles the grid and F focuses the board. On desktop, toggle side panels or drag the scope divider. Double-click to reset it. On phones, swipe the parts strip.',
   guide1:
-    '拖入元件，或点选元件再点击画布。依次点击两个圆形端点即可连线。需要分支时，可从同一端点多次接线。交叉的导线不会自动连接。|Drag a part in or click a part and then the board. Click two terminals to wire them. Reuse a terminal to branch. Wire crossings do not connect.',
+    '拖入元件，或点选后点击画布。按 W 从端点、导线或空白处起线。单击空白处转弯，点导线可分支，双击空白处或按 Enter 留下自由端。交叉不自动连接。|Drag parts onto the board. W starts wiring at pins, wires or empty points. Click to bend, click a wire to branch, double-click or press Enter for a free end. Crossings stay separate.',
   guide2:
-    '拖动空白处平移，滚轮缩放。选中元件后按 R 旋转、Delete 删除。点击导线可删除该线。Esc 取消操作。|Drag background to pan, scroll to zoom. R rotates, Delete removes a selection. Click a wire to select it. Esc cancels.',
+    '拖动空白处平移，滚轮缩放。按 B 或按住 Shift 拖动框选，再拖动选中元件移动整组。Ctrl+A 全选，Ctrl+C / V 复制粘贴，R 旋转单个元件，Delete 删除，Esc 取消。|Drag to pan, scroll to zoom. B or Shift-drag selects a group. Drag a selected part to move it. Ctrl+A selects all, Ctrl+C/V copies and pastes. R rotates one part, Delete removes, Esc cancels.',
   guide3:
     '点击示波器的 CH1 或 CH2，再选导线或端点，测量该点对地电压。增益、相位差按 CH2 相对 CH1 计算。悬停波形可读数。|Choose CH1 or CH2, then a wire or terminal. Both voltages use ground as reference. Gain and phase compare CH2 to CH1. Hover for samples.',
   guide4:
-    '示波器显示直流或正弦稳态，交流电源使用峰值。点击测量结果旁的「分析」，查看扫频或零初始储能的阶跃响应，导出 CSV。|The scope shows DC or sinusoidal steady state. AC uses peak values. Select Analyze in Measurements for Bode plots, zero-state step response and CSV export.',
+    '支持多个电压源与电流源。交流源使用峰值，混合频率时通道显示总有效值。点击测量结果旁的「分析」，查看扫频或零初始储能的阶跃响应，导出 CSV。|Combine voltage and current sources. AC uses peaks. Mixed frequencies show total RMS. Select Analyze in Measurements for Bode plots, zero-state step response and CSV export.',
   guide5:
     '自由画布可保存 JSON。整流实验可比较半波和桥式整流，按纹波上限选择滤波电容。三相实验台用线电压有效值，选择 Y 四线、Y 三线或 Δ，点击分享电路后复制链接保存。实验报告可直接填写空白字段，再下载 HTML 或打印为 PDF。|Save the board as JSON. In Rectifier, compare half wave and bridge circuits or size a filter by ripple. Three-phase uses line RMS voltages and Y with neutral, floating Y or delta. Copy a link to preserve it. Fill blank report fields, then save HTML or print to PDF.',
   waiting: '已暂停，运行后更新测量|Paused. Resume for new readings.',
@@ -265,11 +285,15 @@ let en = false,
   view = { x: 0, y: 0, z: 1 },
   origin = structuredClone(d),
   selected = 'C1',
+  groupIds = [],
+  clipboard = null,
+  bends = [],
   line = -1
 const txt = (k) => (words[k] || k).split('|')[en ? 1 : 0] || k,
   storage = 'electrolab.v1'
 const part = (id) => d.parts.find((p) => p.id === id),
-  active = () => part(selected)
+  active = () => part(selected),
+  selection = () => (groupIds.length ? groupIds : selected ? [selected] : [])
 try {
   const saved = JSON.parse(localStorage.getItem(storage))
   if (saved) {
@@ -284,7 +308,7 @@ function clean(data) {
   if (![...EL.cases, 'blank'].includes(x.key)) throw Error('file')
   return {
     key: x.key,
-    parts: x.parts.map(({ id, type, x, y, value, rot, f, closed, tap }) => ({
+    parts: x.parts.map(({ id, type, x, y, value, rot, f, phase, closed, tap }) => ({
       id,
       type,
       x,
@@ -292,10 +316,12 @@ function clean(data) {
       rot,
       value: limits[type] ? value : undefined,
       f: EL.isAC({ type }) ? f : undefined,
+      phase: EL.isAC({ type }) ? phase : undefined,
       tap: type === 'P' ? tap : undefined,
       closed: type === 'S' ? closed : undefined,
     })),
     wires: x.wires,
+    junctions: x.junctions?.map(({ id, x, y }) => ({ id, x, y })),
     probes: x.probes,
   }
 }
@@ -332,7 +358,7 @@ function persist() {
   }
 }
 function snap() {
-  return JSON.stringify({ d, origin, selected })
+  return JSON.stringify({ d, origin, selected, groupIds })
 }
 function remember(s = snap()) {
   undo.push(s)
@@ -342,7 +368,7 @@ function remember(s = snap()) {
 function changeHistory(a, b) {
   if (!a.length) return
   b.push(snap())
-  ;({ d, origin, selected } = JSON.parse(a.pop()))
+  ;({ d, origin, selected, groupIds } = JSON.parse(a.pop()))
   line = -1
   cancel()
   autoFit()
@@ -351,6 +377,7 @@ function changeHistory(a, b) {
 function replace(x, reset = false) {
   remember()
   d = x
+  groupIds = []
   if (!reset) origin = structuredClone(x)
   selected = part('P1')?.id || part('C1')?.id || part('R2')?.id || d.parts[0]?.id || null
   line = -1
@@ -468,11 +495,14 @@ function labels() {
   document.querySelectorAll('[data-t],[data-icon]').forEach((e) => {
     e.innerHTML = (e.dataset.icon ? icon(e.dataset.icon) : '') + (e.dataset.t ? txt(e.dataset.t) : '')
     if (e.dataset.tip) e.title = e.ariaLabel = txt(e.dataset.tip)
-    if (e.dataset.t && e.tagName === 'BUTTON' && !e.dataset.tip) e.title = e.ariaLabel = txt(e.dataset.t)
+    if (e.dataset.t && e.tagName === 'BUTTON' && !e.dataset.tip)
+      e.title = e.ariaLabel = txt(e.dataset.t)
   })
   document.querySelectorAll('[data-i]').forEach((e) => (e.innerHTML = icon(e.dataset.i)))
-  const compactLabels = en ? ['Labs', '3-phase', 'Rectifier', 'Report'] : ['案例', '三相', '整流', '报告']
-  document.querySelectorAll('.labs button').forEach((b, i) => b.dataset.short = compactLabels[i])
+  const compactLabels = en
+    ? ['Labs', '3-phase', 'Rectifier', 'Report']
+    : ['案例', '三相', '整流', '报告']
+  document.querySelectorAll('.labs button').forEach((b, i) => (b.dataset.short = compactLabels[i]))
   renderTheme()
   $('wave').title = $('wave').ariaLabel = txt('waveHelp')
   $('lang').textContent = en ? '中' : 'EN'
@@ -554,7 +584,9 @@ if (location.protocol === 'https:' && location.hostname !== 'electrolab.invalid'
     const version = 'APP_PACKAGE_VERSION'
     const base = repo + '/releases/download/v' + version + '/'
     const win = base + 'ElectroLab-' + version
-    showDialog('winDownloads', `
+    showDialog(
+      'winDownloads',
+      `
       <p>Windows 10 / 11 · x64 · v${version}</p>
       <div class="downloadChoices">
         <a href="${win}-Setup-x64.exe">${icon('download')}${tr('下载安装包', 'Get installer')} (.exe)</a>
@@ -566,7 +598,8 @@ if (location.protocol === 'https:' && location.hostname !== 'electrolab.invalid'
         <a href="${repo}/releases/tag/v${version}" target="_blank" rel="noopener">${tr('版本说明', 'Release notes')} ↗</a>
         <a href="${base}SHA256SUMS.txt">SHA-256</a>
         <a href="${base}ElectroLab.html">${tr('其他系统 · 离线 HTML', 'Other systems · Offline HTML')}</a>
-      </div>`)
+      </div>`,
+    )
   }
 }
 const feedbackLink = () =>
@@ -579,7 +612,12 @@ $('help').onclick = () =>
   showDialog(
     'help',
     [6, 1, 2, 3, 'benchGuide', 4, 5]
-      .map((i) => '<p>' + txt(i === 'benchGuide' ? i : sharedView && i === 5 ? 'preview' : 'guide' + i) + '</p>')
+      .map(
+        (i) =>
+          '<p>' +
+          txt(i === 'benchGuide' ? i : sharedView && i === 5 ? 'preview' : 'guide' + i) +
+          '</p>',
+      )
       .join('') + feedbackLink(),
   )
 
@@ -604,7 +642,7 @@ function openSnapshot() {
       if (!EL.cases.includes(key)) throw Error('invalidLink')
       copy = EL.example(key)
     } else {
-      if (hash.length > 24000 || !/^#v1=[A-Za-z0-9_-]+$/.test(hash)) throw Error('invalidLink')
+      if (hash.length > 140000 || !/^#v1=[A-Za-z0-9_-]+$/.test(hash)) throw Error('invalidLink')
       const data = atob(hash.slice(4).replaceAll('-', '+').replaceAll('_', '/'))
       copy = clean(JSON.parse(data))
     }
@@ -661,7 +699,7 @@ $('lang').onclick = () => {
   update(false, false)
 }
 $('save').onclick = () => {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' }))
+  const url = URL.createObjectURL(new Blob([JSON.stringify(d)], { type: 'application/json' }))
   const a = document.createElement('a')
   a.href = url
   a.download = 'ElectroLab-' + d.key + '.json'
@@ -690,8 +728,12 @@ function dimensions() {
   return { w, h, cx: w / 2 - view.x * factor, cy: h / 2 - view.y * factor - 6 }
 }
 function autoFit() {
-  const xx = d.parts.map((p) => p.x * 24),
-    yy = d.parts.map((p) => p.y * 24)
+  const coords = [
+    ...Editor.items(d),
+    ...d.wires.flatMap((w) => (w[2] || []).map(([x, y]) => ({ x, y }))),
+  ]
+  const xx = coords.map((p) => p.x * 24),
+    yy = coords.map((p) => p.y * 24)
   let minX = Math.min(...xx),
     maxX = Math.max(...xx),
     minY = Math.min(...yy),
@@ -707,26 +749,16 @@ function pos(e) {
     r = board.getBoundingClientRect()
   return [(e.clientX - r.left - cx) / factor, (e.clientY - r.top - cy) / factor]
 }
-function terminal(pin) {
-  const [id, i] = pin.split(':'),
-    p = part(id),
-    v = p.type === 'G' ? 0 : i === '0' ? -48 : 48
-  const dir = (p.rot + (i === '2' ? 3 : 0)) % 4
-  return [24 * p.x + v * [1, 0, -1, 0][dir], 24 * p.y + v * [0, 1, 0, -1][dir]]
-}
-function pathFor(a, b) {
-  const [x, y] = terminal(a),
-    [u, v] = Array.isArray(b) ? b : terminal(b)
-  const p = part(a.split(':')[0]),
-    q = Array.isArray(b) ? null : part(b.split(':')[0])
-  const vertical = p.type === 'G' ? q && !flip(q) : flip(p)
-  if (q && p.type !== 'G' && q.type !== 'G' && flip(p) === flip(q) && x !== u && y !== v) {
-    return vertical
-      ? 'M' + x + ' ' + y + 'V' + (y + v) / 2 + 'H' + u + 'V' + v
-      : 'M' + x + ' ' + y + 'H' + (x + u) / 2 + 'V' + v + 'H' + u
-  }
-  return 'M' + x + ' ' + y + (vertical ? 'V' + v + 'H' + u : 'H' + u + 'V' + v)
-}
+const pixels = (pt) => pt.map((v) => v * 24)
+const terminal = (pin) => pixels(Editor.terminal(d, pin))
+const pathFor = (w) =>
+  'M' +
+  Editor.route(d, w)
+    .map((pt) => pixels(pt).join(' '))
+    .join(' L')
+const draftPath = () =>
+  pathFor([startPin.pin || startPin.point, movePoint, bends.length ? bends : undefined])
+const gridPoint = (pt) => pt.map((v) => Math.max(-100, Math.min(100, Math.round(v / 24))))
 function draw() {
   const { cx, cy } = dimensions(),
     k = factor * 24
@@ -744,8 +776,9 @@ function draw() {
     ') scale(' +
     factor +
     ')" fill="none" stroke="#334966" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.6">'
-  for (const [i, [a, b]] of d.wires.entries()) {
-    let path = pathFor(a, b)
+  for (const [i, w] of d.wires.entries()) {
+    const path = pathFor(w),
+      highlighted = i === line || (groupIds.length && Editor.internal(w, groupIds))
     s +=
       '<g data-line="' +
       i +
@@ -754,20 +787,20 @@ function draw() {
       '" stroke="transparent" stroke-width="15"/><path d="' +
       path +
       '" stroke="' +
-      (i === line ? '#2064ff' : '#405777') +
+      (highlighted ? '#2064ff' : '#405777') +
       '" stroke-width="' +
-      (i === line ? 4 : 2.6) +
+      (highlighted ? 4 : 2.6) +
       '"/></g>'
   }
   if (startPin && movePoint)
     s +=
       '<path id="draftWire" pointer-events="none" d="' +
-      pathFor(startPin, movePoint) +
+      draftPath() +
       '" stroke="#2765ff" stroke-dasharray="6 6"/>'
   for (const p of d.parts) {
     const g = p.type === 'G',
       v = flip(p),
-      sel = selected === p.id,
+      sel = selection().includes(p.id),
       src = source(p)
     const a = g ? 29 : v ? 33 : 54,
       b = g ? 27 : v ? 54 : 32
@@ -806,9 +839,8 @@ function draw() {
       let val = limits[p.type] ? fmt(p.value, unit[p.type]) : txt(p.closed ? 'closed' : 'opened')
       if (p.type === 'P') val += ' · ' + p.tap + '%'
       if (p.type === 'A' || p.type === 'U') {
-        const z = p.type === 'A' ? result?.currents[p.id] : result?.differences[p.id]
-        val =
-          z && !dirty ? fmt(result.f ? mag(z) / Math.SQRT2 : z[0], p.type === 'A' ? 'A' : 'V', 4) : '—'
+        const z = EL.reading(result, p.type === 'A' ? 'currents' : 'differences', p.id)
+        val = z != null && !dirty ? fmt(z, p.type === 'A' ? 'A' : 'V', 4) : '—'
       }
       s +=
         '<g stroke="none" text-anchor="' +
@@ -836,6 +868,7 @@ function draw() {
           (v ? textY + 44 : 55) +
           '" font-size="16" font-weight="500" fill="#3e5574">' +
           fmt(p.f, 'Hz') +
+          (p.phase ? ' ∠' + round(p.phase, 4) + '°' : '') +
           '</text>'
       s += '</g>'
     }
@@ -845,11 +878,14 @@ function draw() {
   for (let [i, pin] of d.probes.entries()) {
     if (!pin) continue
     let [x, y] = terminal(pin),
-      p = part(pin.split(':')[0])
+      p = part(pin.split(':')[0]) || { type: 'G', rot: 0 }
     let tagY = y + (y <= 0 ? -38 : 38),
       tagX = x + (flip(p) || p.type === 'G' ? 0 : pin.endsWith('0') ? -38 : 38)
     const corner = d.wires.find(
-      (w) => w.includes(pin) && part(w.find((e) => e !== pin).split(':')[0]).type !== 'G',
+      (w) =>
+        !w[2] &&
+        w.includes(pin) &&
+        !['G', undefined].includes(part(w.find((e) => e !== pin).split(':')[0])?.type),
     )
     if (corner && flip(p) && p.type !== 'G') {
       const other = corner.find((k) => k !== pin),
@@ -894,8 +930,9 @@ function draw() {
       (i + 1) +
       '</text></g>'
   }
-  for (const pin of d.parts.flatMap(pins)) {
+  for (const pin of [...d.parts.flatMap(pins), ...(d.junctions || []).map((p) => p.id + ':0')]) {
     const [x, y] = terminal(pin),
+      marked = pin === startPin?.pin || groupIds.includes(pin.split(':')[0]),
       linked = d.wires.some((w) => w.includes(pin))
     s +=
       '<g data-pin="' +
@@ -905,42 +942,63 @@ function draw() {
       '" cy="' +
       y +
       '" r="' +
-      (pin === startPin ? 7 : 4.6) +
+      (marked ? 7 : 4.6) +
       '" stroke="' +
       (linked ? '#405777' : '#1d68f5') +
       '" stroke-width="2.1" fill="' +
-      (pin === startPin ? '#2064ff' : linked ? '#405777' : 'white') +
+      (marked ? '#2064ff' : linked ? '#405777' : 'white') +
       '"/><circle cx="' +
       x +
       '" cy="' +
       y +
       '" r="11" fill="transparent" stroke="none"/></g>'
   }
+  if (drag?.box) {
+    const [x, y] = drag.box,
+      [u, v] = drag.end
+    s += `<rect id="marquee" pointer-events="none" x="${Math.min(x, u)}" y="${Math.min(y, v)}" width="${Math.abs(x - u)}" height="${Math.abs(y - v)}" fill="#4285ff22" stroke="#347bfa" stroke-width="1.5" stroke-dasharray="6 4"/>`
+  }
   board.innerHTML = s + '</g>'
   board.classList.toggle('drawing', !!mode)
   $('mode').textContent =
-    mode === 'W'
-      ? txt(startPin ? 'next' : 'connect')
-      : mode.startsWith('CH')
-        ? txt('probe') + ' ' + mode
-        : mode
-          ? txt('place') + ' · ' + txt(mode)
-          : ''
-  $('toolState').innerHTML = icon(mode === 'W' ? 'wire' : mode.startsWith('CH') ? 'pulse' : mode ? 'plus' : 'pointer') +
-    (mode ? txt(mode) : txt('selectTool'))
-  $('emptyBoard').hidden = !!d.parts.length || !!mode
+    mode === 'B'
+      ? txt('dragBox')
+      : mode === 'W'
+        ? txt(startPin ? 'next' : 'connect')
+        : mode.startsWith('CH')
+          ? txt('probe') + ' ' + mode
+          : mode
+            ? txt('place') + ' · ' + txt(mode)
+            : ''
+  $('toolState').innerHTML =
+    icon(
+      mode === 'B'
+        ? 'box'
+        : mode === 'W'
+          ? 'wire'
+          : mode.startsWith('CH')
+            ? 'pulse'
+            : mode
+              ? 'plus'
+              : 'pointer',
+    ) + (mode ? txt(mode) : txt('selectTool'))
+  $('copyParts').disabled = !selection().length || groupIds.length === 1
+  $('pasteParts').disabled = !clipboard
+  $('emptyBoard').hidden = !!d.parts.length || !!d.wires.length || !!mode
   const pressed = (button, state) => {
     button.classList.toggle('active', state)
     button.setAttribute('aria-pressed', state)
   }
   pressed($('pointer'), !mode)
   pressed($('wire'), mode === 'W')
-  document.querySelectorAll('#tiles .tile').forEach(b => pressed(b, b.dataset.type === mode))
+  pressed($('box'), mode === 'B')
+  document.querySelectorAll('#tiles .tile').forEach((b) => pressed(b, b.dataset.type === mode))
   for (let i = 1; i <= 2; i++) pressed($('ch' + i), mode === 'CH' + i)
 }
 function cancel() {
   mode = ''
   startPin = null
+  bends = []
   movePoint = null
   drag = null
 }
@@ -953,7 +1011,7 @@ function tool(m) {
 function place(t, xy) {
   if (d.parts.length >= 60) return toast(txt('limit'))
   const [x, y] = xy.map((v) => Math.max(-100, Math.min(100, Math.round(v / 24))))
-  if (d.parts.some((p) => p.x === x && p.y === y)) return toast(txt('occupied'))
+  if (Editor.items(d).some((p) => p.x === x && p.y === y)) return toast(txt('occupied'))
   let id,
     n = 1
   do {
@@ -967,21 +1025,17 @@ function place(t, xy) {
   remember()
   d.parts.push(p)
   selected = id
+  groupIds = []
   line = -1
   if (source(p) && !d.probes[0]) d.probes[0] = pins(p)[0]
   cancel()
   update()
 }
 function remove() {
-  if (line < 0 && !active()) return
+  if (line < 0 && !selection().length) return
   remember()
-  if (line >= 0) d.wires.splice(line, 1)
-  else {
-    const ends = pins(active())
-    d.wires = d.wires.filter((w) => w.every((k) => !ends.includes(k)))
-    d.probes = d.probes.map((k) => (ends.includes(k) ? null : k))
-    d.parts = d.parts.filter((p) => p.id !== selected)
-  }
+  Editor.erase(d, selection(), line)
+  groupIds = []
   selected = null
   line = -1
   cancel()
@@ -1008,7 +1062,9 @@ $('tiles').onclick = (e) => {
     if (collapsed.has(group)) collapsed.delete(group)
     else collapsed.add(group)
     renderLibrary()
-    $('tiles').querySelector('[data-group="' + group + '"]')?.focus({ preventScroll: true })
+    $('tiles')
+      .querySelector('[data-group="' + group + '"]')
+      ?.focus({ preventScroll: true })
     return
   }
   const t = e.target.closest('[data-type]')?.dataset.type
@@ -1030,11 +1086,82 @@ $('pointer').onclick = () => {
   draw()
 }
 $('wire').onclick = () => tool('W')
+$('box').onclick = () => tool('B')
+$('copyParts').onclick = () => copyParts()
+$('pasteParts').onclick = pasteParts
 for (let i = 1; i <= 2; i++)
   $('ch' + i).onclick = () => {
     expandScope(false)
     tool('CH' + i)
   }
+function selectItems(ids) {
+  line = -1
+  selected = ids.length === 1 && part(ids[0]) ? ids[0] : null
+  groupIds = selected ? [] : ids
+}
+function copyParts(quiet = false) {
+  if (!selection().length) return
+  const clip = Editor.copy(d, selection())
+  if (!clip.parts.length && !clip.wires.length) return
+  clipboard = clip
+  $('pasteParts').disabled = false
+  if (!quiet) toast(txt('copied'))
+  return true
+}
+function pasteParts() {
+  if (!clipboard) return
+  try {
+    const next = Editor.paste(d, clipboard)
+    remember()
+    d = next.d
+    selectItems(next.ids)
+    cancel()
+    autoFit()
+    update()
+  } catch (e) {
+    toast(txt(e.message))
+  }
+}
+function finishWire(end) {
+  try {
+    const next = Editor.connect(d, startPin, end, bends)
+    if (next) {
+      remember()
+      d = next
+    }
+    cancel()
+    update()
+  } catch (e) {
+    toast(txt(e.message))
+  }
+}
+function wireClick(pin, wire, point) {
+  const target = pin
+    ? { pin }
+    : wire != null
+      ? Editor.tap(
+          d,
+          +wire,
+          point.map((v) => v / 24),
+        )
+      : { point: gridPoint(point) }
+  if (!startPin) {
+    mode = 'W'
+    startPin = target
+    movePoint = target.point || Editor.terminal(d, pin || target.pin)
+    draw()
+    return
+  }
+  if (pin || wire != null) return finishWire(target)
+  if (bends.length && Editor.same(bends.at(-1), target.point)) {
+    bends.pop()
+    return finishWire(target)
+  }
+  if (bends.length >= 32) return toast(txt('limit'))
+  bends.push(target.point)
+  movePoint = target.point
+  draw()
+}
 let lastSwitch = 0,
   lastSwitchId = null
 board.onpointerdown = (e) => {
@@ -1045,6 +1172,12 @@ board.onpointerdown = (e) => {
     id = on('id'),
     probe = on('probe')
   const point = pos(e)
+  if (mode === 'B' || (!mode && e.shiftKey)) {
+    board.setPointerCapture(e.pointerId)
+    drag = { box: point, end: point, pid: e.pointerId }
+    draw()
+    return
+  }
   if (mode.startsWith('CH')) {
     let at = pin || (wire != null ? d.wires[wire][0] : null)
     if (at) {
@@ -1057,37 +1190,14 @@ board.onpointerdown = (e) => {
   }
   if (mode && mode !== 'W') return place(mode, point)
   if (probe != null) return tool('CH' + (+probe + 1))
-  if (pin) {
-    if (!startPin) {
-      mode = 'W'
-      startPin = pin
-      movePoint = point
-      draw()
-      return
-    }
-    if (startPin !== pin && !d.wires.some((w) => w.includes(pin) && w.includes(startPin))) {
-      if (d.wires.length >= 150) return toast(txt('limit'))
-      remember()
-      d.wires.push([startPin, pin])
-      if (!d.probes[1] && !d.wires.at(-1).includes(d.probes[0])) d.probes[1] = pin
-      cancel()
-      update()
-    } else {
-      cancel()
-      draw()
-    }
-    return
-  }
-  if (mode === 'W') {
-    cancel()
-    draw()
-    return
-  }
+  const nodeId = pin && !part(pin.split(':')[0]) ? pin.split(':')[0] : null
+  if ((pin && !nodeId) || mode === 'W') return wireClick(pin, wire, point)
+  const targetId = nodeId || id
   const now = performance.now()
   const doubleSwitch = id && part(id)?.type === 'S' && lastSwitchId === id && now - lastSwitch < 430
   lastSwitchId = doubleSwitch ? null : id
   lastSwitch = now
-  selected = id || null
+  if (!targetId || !groupIds.includes(targetId)) selectItems(targetId ? [targetId] : [])
   line = wire != null ? +wire : -1
   if (doubleSwitch) {
     toggle()
@@ -1096,10 +1206,12 @@ board.onpointerdown = (e) => {
   if (wire == null) {
     board.setPointerCapture(e.pointerId)
     drag = {
-      id,
+      id: targetId,
+      pin: nodeId ? pin : null,
       x: e.clientX,
       y: e.clientY,
-      p: active() ? { ...active() } : { ...view },
+      p: { ...view },
+      original: d,
       pre: snap(),
       pid: e.pointerId,
     }
@@ -1110,18 +1222,39 @@ board.onpointerdown = (e) => {
 }
 board.onpointermove = (e) => {
   if (startPin) {
-    movePoint = pos(e)
-    $('draftWire')?.setAttribute('d', pathFor(startPin, movePoint))
+    const pin = e.target.closest('[data-pin]')?.dataset.pin
+    const wire = e.target.closest('[data-line]')?.dataset.line
+    const target = pin
+      ? { pin }
+      : wire != null
+        ? Editor.tap(
+            d,
+            +wire,
+            pos(e).map((v) => v / 24),
+          )
+        : { point: gridPoint(pos(e)) }
+    movePoint = target.point || Editor.terminal(d, target.pin)
+    $('draftWire')?.setAttribute('d', draftPath())
     return
   }
   if (!drag || drag.pid !== e.pointerId) return
+  if (drag.box) {
+    drag.end = pos(e)
+    const [x, y] = drag.box,
+      [u, v] = drag.end
+    selectItems(
+      Editor.items(d)
+        .filter((p) => (p.x * 24 - x) * (p.x * 24 - u) <= 0 && (p.y * 24 - y) * (p.y * 24 - v) <= 0)
+        .map((p) => p.id),
+    )
+    draw()
+    return
+  }
   const dx = (e.clientX - drag.x) / factor,
     dy = (e.clientY - drag.y) / factor
   if (drag.id) {
-    const p = part(drag.id)
-    if (!p) return
-    p.x = Math.max(-100, Math.min(100, drag.p.x + Math.round(dx / 24)))
-    p.y = Math.max(-100, Math.min(100, drag.p.y + Math.round(dy / 24)))
+    d =
+      Editor.move(drag.original, selection(), Math.round(dx / 24), Math.round(dy / 24)) || drag.original
   } else {
     view.x = drag.p.x - dx
     view.y = drag.p.y - dy
@@ -1130,11 +1263,26 @@ board.onpointermove = (e) => {
 }
 board.onpointerup = board.onpointercancel = (e) => {
   if (!drag || drag.pid !== e.pointerId) return
+  if (drag.box) {
+    cancel()
+    draw()
+    properties()
+    persist()
+    return
+  }
+  if (drag.id && drag.pre === snap()) {
+    d = drag.original
+    if (drag.pin && e.type !== 'pointercancel') {
+      const pin = drag.pin
+      drag = null
+      wireClick(pin, null, pos(e))
+      return
+    }
+  }
   if (drag.id && drag.pre !== snap()) {
-    const p = part(drag.id)
-    if (d.parts.some((q) => q !== p && q.x === p.x && q.y === p.y)) {
-      Object.assign(p, drag.p)
-      toast(txt('occupied'))
+    if (e.type === 'pointercancel' || Editor.occupied(d, selection())) {
+      d = drag.original
+      if (e.type !== 'pointercancel') toast(txt('occupied'))
     } else remember(drag.pre)
     update(false, false)
   }
@@ -1162,9 +1310,27 @@ board.onwheel = (e) => {
   zoom(e.deltaY > 0 ? 1 / 1.1 : 1.1, e)
 }
 document.onkeydown = (e) => {
-  if ($('dialog').open || $('reportViewer').open || ['INPUT', 'SELECT'].includes(e.target.tagName)) return
+  if ($('dialog').open || $('reportViewer').open || ['INPUT', 'SELECT'].includes(e.target.tagName))
+    return
   const k = e.key.toLowerCase()
+  if (drag && k !== 'escape') return
   if (e.ctrlKey || e.metaKey) {
+    if (k === 'a') {
+      e.preventDefault()
+      cancel()
+      selectItems(Editor.items(d).map((p) => p.id))
+      draw()
+      properties()
+    }
+    if (k === 'c' && !window.getSelection().toString() && copyParts()) e.preventDefault()
+    if (k === 'v' && clipboard) {
+      e.preventDefault()
+      pasteParts()
+    }
+    if (k === 'd' && copyParts(true)) {
+      e.preventDefault()
+      pasteParts()
+    }
     if (k === 'z' || k === 'y') {
       e.preventDefault()
       $(k === 'y' || e.shiftKey ? 'redo' : 'undo').click()
@@ -1187,11 +1353,33 @@ document.onkeydown = (e) => {
   if (k === 'g') $('gridToggle').click()
   if (k === 'f') $('focusBoard').click()
   if (k === 'escape') {
+    if (drag?.original) d = drag.original
+    if (drag?.box) {
+      selectItems([])
+      properties()
+    }
+    if (!mode && groupIds.length) {
+      selectItems([])
+      properties()
+    }
     holdAt(null)
     toggleView('focusBoard', false)
     cancel()
     expandScope(false)
     draw()
+  }
+  if (k === 'b') tool('B')
+  if (startPin && k === 'enter') {
+    e.preventDefault()
+    if (bends.length) finishWire({ point: bends.pop() })
+    else if (!Editor.same(movePoint, startPin.point || Editor.terminal(d, startPin.pin)))
+      finishWire({ point: movePoint })
+  }
+  if (startPin && (k === 'backspace' || k === 'delete')) {
+    e.preventDefault()
+    bends.pop()
+    draw()
+    return
   }
   if (k === 'w') tool('W')
   if (k === 'r') rotate()
@@ -1211,10 +1399,38 @@ function properties() {
   const area = $('fields'),
     p = active()
   const selector = $('selector')
-  selector.replaceChildren(...d.parts.map(item => new Option(item.id, item.id)))
+  selector.replaceChildren(...d.parts.map((item) => new Option(item.id, item.id)))
   if (!p) selector.add(new Option('—', ''), 0)
   selector.value = p?.id || ''
   selector.disabled = !d.parts.length
+  if (groupIds.length) {
+    const count = d.parts.filter((p) => groupIds.includes(p.id)).length
+    const nodes = groupIds.length - count
+    const lone = nodes === 1 && !count
+    area.innerHTML =
+      '<strong>' +
+      (en ? count + ' parts · ' + nodes + ' junctions' : count + ' 个元件 · ' + nodes + ' 个节点') +
+      '</strong><p>' +
+      txt('groupHint') +
+      '</p><div class="ops"><button id="duplicate">' +
+      icon('duplicate') +
+      txt('duplicate') +
+      '</button><button id="del">' +
+      icon('trash') +
+      txt('del') +
+      '</button></div>'
+    if (lone) {
+      $('duplicate').hidden = true
+      area.querySelector('p').textContent = en
+        ? 'Drag the junction to move it. Click to start a branch.'
+        : '拖动节点调整位置，单击可从这里接线。'
+    }
+    $('duplicate').onclick = () => {
+      if (copyParts(true)) pasteParts()
+    }
+    $('del').onclick = remove
+    return
+  }
   if (line >= 0) {
     area.innerHTML =
       '<div class="propHead"><div class="partIcon">' +
@@ -1222,7 +1438,7 @@ function properties() {
       '</div><strong>' +
       txt('W') +
       '</strong></div><p>' +
-      d.wires[line].join(' ↔ ') +
+      d.wires[line].slice(0, 2).join(' ↔ ') +
       '</p><div class="ops"><button id="del">' +
       icon('trash') +
       txt('removeWire') +
@@ -1295,8 +1511,12 @@ function properties() {
   }
   area.innerHTML =
     `<div class="propHead"><div class="partIcon">${tileSvg(t)}</div>
-       <strong>${txt(t)}</strong><span class="partPose">${t === 'G' ? '0 V' : (p.rot * 90) + '°'}</span></div>` +
+       <strong>${txt(t)}</strong><span class="partPose">${t === 'G' ? '0 V' : p.rot * 90 + '°'}</span></div>` +
     keys.map(form).join('') +
+    (EL.isAC(p)
+      ? `<label class="label" for="numPhase">${txt('initialPhase')}</label>
+      <div class="control"><input type="number" id="numPhase" min="-360" max="360" step="any" value="${p.phase || 0}"></div>`
+      : '') +
     (t === 'P'
       ? `<label class="label" for="tap">${txt('tap')} <output id="tapValue">${p.tap}%</output></label><input id="tap" type="range" min="0" max="100" step="1" value="${p.tap}"><div class="small">${txt('tapHelp')}</div>`
       : '') +
@@ -1318,6 +1538,23 @@ function properties() {
     icon('trash') +
     txt('del') +
     '</button></div>'
+  if (EL.isAC(p)) {
+    const field = $('numPhase')
+    field.onkeydown = (e) => {
+      if (e.key === 'Enter') field.blur()
+    }
+    field.onchange = () => {
+      const angle = field.valueAsNumber
+      if (!Number.isFinite(angle) || Math.abs(angle) > 360) {
+        field.value = p.phase || 0
+        return toast(txt('range') + ' · −360° … 360°')
+      }
+      if (angle === (p.phase || 0)) return
+      remember()
+      p.phase = angle
+      update(true, true)
+    }
+  }
   if ($('rotate')) $('rotate').onclick = rotate
   $('del').onclick = remove
   if ($('toggle')) $('toggle').onclick = toggle
@@ -1380,16 +1617,15 @@ function readout() {
   const area = $('readout'),
     p = active()
   if (!area || !p) return
-  const rms = result?.f ? Math.SQRT2 : 1
   area.innerHTML = ['voltage', 'current']
     .map((k, i) => {
-      const z = i ? result?.currents[p.id] : result?.differences[p.id]
+      const z = EL.reading(result, i ? 'currents' : 'differences', p.id)
       return (
         '<div><span class="small">' +
         txt(k) +
         (result?.f ? ' RMS' : '') +
         '</span><b>' +
-        (!dirty && z ? fmt(result.f ? mag(z) / rms : z[0], i ? 'A' : 'V') : '—') +
+        (!dirty && z != null ? fmt(z, i ? 'A' : 'V') : '—') +
         '</b></div>'
       )
     })
@@ -1398,7 +1634,8 @@ function readout() {
 function meter() {
   let [a, b] = result?.signals || [],
     f = result?.f,
-    good = a && b && mag(a) > 1e-12 && !dirty
+    mixed = result?.tones,
+    good = !mixed && a && b && mag(a) > 1e-12 && !dirty
   const row = (k, v, cl = '') =>
     '<div class="row ' + cl + '"><span>' + k + '</span><strong>' + (dirty ? '—' : v) + '</strong></div>'
   let display = (z) => (!z ? '—' : fmt(f ? mag(z) : z[0], 'V', 4))
@@ -1417,17 +1654,30 @@ function meter() {
             '">CH' +
             (i + 1) +
             ' ' +
-            txt(f === 0 ? 'voltage' : 'amp') +
+            (mixed ? 'RMS' : txt(f === 0 ? 'voltage' : 'amp')) +
             '</span>',
-          display(v),
+          mixed && v ? fmt(EL.reading(result, 'signals', i), 'V', 4) : display(v),
         ),
       )
       .join('') +
-    row(txt('frequency'), result ? (f ? fmt(f, 'Hz') : 'DC') : '—', 'sep') +
+    row(
+      txt('frequency'),
+      mixed
+        ? mixed.length <= 2
+          ? mixed.map((t) => (t.f ? fmt(t.f, 'Hz') : 'DC')).join(' + ')
+          : mixed.length + (en ? ' bands' : ' 个分量')
+        : result
+          ? f
+            ? fmt(f, 'Hz')
+            : 'DC'
+          : '—',
+      'sep',
+    ) +
     row(txt('gain'), gain) +
     row(txt('phase'), delta == null ? '—' : delta.toFixed(2) + '°')
 }
-const scopeLeft = 52, scopeRight = 22
+const scopeLeft = 52,
+  scopeRight = 22
 const wave = $('wave'),
   ctx = wave.getContext('2d')
 function plot() {
@@ -1448,9 +1698,14 @@ function plot() {
     mid = y0 + H / 2
   const signals = result?.signals || [],
     f = result?.f || 0
-  const max = Math.max(1e-12, ...signals.filter(Boolean).map(mag)),
+  const tones = result?.tones || (result ? [result] : [])
+  const fastest = tones.at(-1)?.f || 0
+  const max = Math.max(
+      1e-12,
+      ...signals.map((z, i) => (!z ? 0 : tones.reduce((sum, t) => sum + mag(t.signals[i]), 0))),
+    ),
     limit = max === 1e-12 ? 1 : +round(max * 1.2, 3)
-  const duration = Number($('time').value) * 10 || (f ? 2.5 / f : 0.01)
+  const duration = Number($('time').value) * 10 || (f ? Math.min(2.5 / f, 12 / fastest) : 0.01)
   $('divisions').textContent = result && signals.some(Boolean) ? fmt(duration / 10, 's') + '/div' : ''
   const timeScale = scaleFor(duration / 2),
     timeUnit = prefix.find((p) => p[0] === timeScale)[1] + 's'
@@ -1482,9 +1737,8 @@ function plot() {
     ctx.textAlign = 'right'
     if (j % 2 === 0) ctx.fillText(fmt((limit * j) / 4, 'V'), x0 - 8, y, 43)
   }
-  const sample = (z, t) =>
-    f ? z[0] * Math.sin(2 * Math.PI * f * t) + z[1] * Math.cos(2 * Math.PI * f * t) : z[0]
-  const tooMany = f * duration > W / 5
+  const sample = (i, t) => EL.sample(result, i, t)
+  const tooMany = fastest * duration > W / 5
   const unavailable = dirty || !result || !signals.some(Boolean) || tooMany
   if (unavailable) held = null
   $('tooltip').setAttribute('aria-live', held == null ? 'off' : 'polite')
@@ -1514,9 +1768,9 @@ function plot() {
   signals.forEach((z, i) => {
     if (!z) return
     ctx.beginPath()
-    const count = Math.ceil(Math.max(W, 30 * f * duration))
+    const count = Math.ceil(Math.max(W, 30 * fastest * duration))
     for (let j = 0; j <= count; j++) {
-      const y = mid - (sample(z, (duration * j) / count) * H) / (2 * limit)
+      const y = mid - (sample(i, (duration * j) / count) * H) / (2 * limit)
       ctx.lineTo(x0 + (j * W) / count, y)
     }
     ctx.strokeStyle = trace[i]
@@ -1532,7 +1786,7 @@ function plot() {
     const tip = $('tooltip')
     tip.style.display = 'block'
     // Keep the readout on the opposite side of the trace near a peak.
-    const above = signals.filter(Boolean).reduce((sum,z) => sum + sample(z, t), 0) > 0
+    const above = signals.reduce((sum, z, i) => sum + (z ? sample(i, t) : 0), 0) > 0
     tip.style.top = above ? 'auto' : y0 + 'px'
     tip.style.bottom = above ? '32px' : 'auto'
     tip.style.left = marker < w / 2 ? marker + 10 + 'px' : 'auto'
@@ -1542,7 +1796,7 @@ function plot() {
       signals
         .map((z, i) => {
           if (!z) return ''
-          const v = sample(z, t)
+          const v = sample(i, t)
           ctx.fillStyle = trace[i]
           ctx.beginPath()
           ctx.arc(marker, mid - (v * H) / (2 * limit), 4, 0, Math.PI * 2)
@@ -1572,14 +1826,17 @@ function holdAt(value) {
 }
 $('cursor').onclick = () => {
   holdAt(held == null ? 0.5 : null)
-  if (held != null) wave.focus({preventScroll:true})
+  if (held != null) wave.focus({ preventScroll: true })
 }
-wave.onclick = e => {
+wave.onclick = (e) => {
   if ($('cursor').disabled) return
-  wave.focus({preventScroll:true})
-  holdAt((e.clientX - wave.getBoundingClientRect().left - scopeLeft) / (wave.clientWidth - scopeLeft - scopeRight))
+  wave.focus({ preventScroll: true })
+  holdAt(
+    (e.clientX - wave.getBoundingClientRect().left - scopeLeft) /
+      (wave.clientWidth - scopeLeft - scopeRight),
+  )
 }
-wave.onkeydown = e => {
+wave.onkeydown = (e) => {
   if ($('cursor').disabled) return
   if (e.key === 'Escape' && held != null) {
     e.stopPropagation()
@@ -1589,7 +1846,7 @@ wave.onkeydown = e => {
     e.preventDefault()
     $('cursor').click()
   }
-  if (['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) {
+  if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) {
     e.preventDefault()
     const step = (e.shiftKey ? 0.05 : 0.005) * (e.key === 'ArrowLeft' ? -1 : 1)
     holdAt(e.key === 'Home' ? 0 : e.key === 'End' ? 1 : (held ?? 0.5) + step)
@@ -1638,7 +1895,9 @@ function update(keepFields = false, changed = true) {
   $('status').textContent = dirty ? txt('waiting') : !standby && err ? txt(err) : ''
   const key = circuitKind()
   $('title').textContent = txt(key)
-  $('counts').textContent = en ? `${d.parts.length} parts  ·  ${d.wires.length} wires` : `${d.parts.length} 个元件  ·  ${d.wires.length} 条导线`
+  $('counts').textContent = en
+    ? `${d.parts.length} parts  ·  ${d.wires.length} wires`
+    : `${d.parts.length} 个元件  ·  ${d.wires.length} 条导线`
   const target = landmark(key)
   const targetLabel = key === 'rlc' ? (en ? 'Resonance' : '谐振频率') : en ? 'Cutoff' : '截止频率'
   const available = target && target >= limits.f[0] && target <= limits.f[1]
@@ -1671,13 +1930,22 @@ function update(keepFields = false, changed = true) {
 }
 function setSourceFrequency(f) {
   remember()
-  const v = d.parts.find(source)
-  v.f = f
-  selected = v.id
+  const ac = d.parts.filter(EL.isAC)
+  for (const v of ac) v.f = f
+  selectItems([ac[0].id])
   line = -1
   cancel()
   running = true
   update()
+}
+function stepLabel() {
+  const sources = d.parts.filter(source),
+    v = sources[0]
+  return (
+    (sources.length > 1 ? txt('syncStep') : '0 → ' + fmt(v.value, unit[v.type])) +
+    ' · ' +
+    txt('stepNote')
+  )
 }
 function circuitKind() {
   const model = EL.example(d.key)
@@ -1715,28 +1983,34 @@ function renderTheme() {
 $('theme').onclick = () => {
   paper = !paper
   renderTheme()
-  try { localStorage.setItem(themeKey, paper ? 'paper' : 'night') } catch {}
+  try {
+    localStorage.setItem(themeKey, paper ? 'paper' : 'night')
+  } catch {}
 }
 const phone = matchMedia('(max-width:690px)')
 function disclosure(button, list) {
-  const show = open => {
+  const show = (open) => {
     button.setAttribute('aria-expanded', open)
     list.classList.toggle('open', open)
   }
   button.onclick = () => show(!list.classList.contains('open'))
-  document.addEventListener('click', e => {
+  document.addEventListener('click', (e) => {
     if (!button.contains(e.target)) show(false)
   })
-  document.addEventListener('focusin', e => {
+  document.addEventListener('focusin', (e) => {
     if (!list.contains(e.target) && e.target !== button) show(false)
   })
-  document.addEventListener('keydown', e => {
-    if (list.classList.contains('open') && e.key === 'Escape') {
-      e.stopPropagation()
-      show(false)
-      button.focus()
-    }
-  }, true)
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (list.classList.contains('open') && e.key === 'Escape') {
+        e.stopPropagation()
+        show(false)
+        button.focus()
+      }
+    },
+    true,
+  )
   phone.addEventListener('change', () => show(false))
 }
 disclosure($('fileMenu'), $('fileList'))
@@ -1754,22 +2028,34 @@ function renderLibrary() {
     ['links', 'W'],
   ]
   let count = 0
-  $('tiles').innerHTML = library.map(([group, ...types]) => {
-    const matches = types.filter(t => (t + ' ' + words[t]).toLowerCase().includes(q))
-    if (!matches.length) return ''
-    count += matches.length
-    const folded = !compact && !q && collapsed.has(group)
-    const heading = group === 'links' ? '' :
-      `<button class="group" data-group="${group}" aria-expanded="${!folded}" ${q ? 'disabled' : ''}>${icon('chevron')}${txt(group)}</button>`
-    return heading + (folded ? '' : matches.map(t =>
-      `<button draggable="${t !== 'W'}" class="tile${mode === t ? ' active' : ''}" data-type="${t}" aria-pressed="${mode === t}">${tileSvg(t)}${txt(t)}<span class="partCode" aria-hidden="true">${t}</span></button>`,
-    ).join(''))
-  }).join('')
+  $('tiles').innerHTML = library
+    .map(([group, ...types]) => {
+      const matches = types.filter((t) => (t + ' ' + words[t]).toLowerCase().includes(q))
+      if (!matches.length) return ''
+      count += matches.length
+      const folded = !compact && !q && collapsed.has(group)
+      const heading =
+        group === 'links'
+          ? ''
+          : `<button class="group" data-group="${group}" aria-expanded="${!folded}" ${q ? 'disabled' : ''}>${icon('chevron')}${txt(group)}</button>`
+      return (
+        heading +
+        (folded
+          ? ''
+          : matches
+              .map(
+                (t) =>
+                  `<button draggable="${t !== 'W'}" class="tile${mode === t ? ' active' : ''}" data-type="${t}" aria-pressed="${mode === t}">${tileSvg(t)}${txt(t)}<span class="partCode" aria-hidden="true">${t}</span></button>`,
+              )
+              .join(''))
+      )
+    })
+    .join('')
   $('total').textContent = count
   $('noMatches').hidden = count > 0
 }
 $('filter').oninput = renderLibrary
-$('filter').onkeydown = e => {
+$('filter').onkeydown = (e) => {
   if (e.key === 'Escape') {
     e.preventDefault()
     $('filter').value = ''
@@ -1783,11 +2069,11 @@ $('filter').onkeydown = e => {
     }
   }
 }
-$('selector').onchange = e => {
+$('selector').onchange = (e) => {
   const p = part(e.target.value)
   if (!p) return
   cancel()
-  selected = p.id
+  selectItems([p.id])
   line = -1
   view.x = p.x * 24
   view.y = p.y * 24
@@ -1816,16 +2102,16 @@ function sizeScope(percent) {
 divider.setAttribute('aria-valuemin', 22)
 divider.setAttribute('aria-valuemax', 55)
 sizeScope(38)
-divider.onpointerdown = e => {
+divider.onpointerdown = (e) => {
   if (e.button === 0) divider.setPointerCapture(e.pointerId)
 }
-divider.onpointermove = e => {
+divider.onpointermove = (e) => {
   if (!divider.hasPointerCapture(e.pointerId)) return
   const box = workspace.getBoundingClientRect()
-  sizeScope(100 * (box.bottom - e.clientY) / box.height)
+  sizeScope((100 * (box.bottom - e.clientY)) / box.height)
 }
 divider.ondblclick = () => sizeScope(38)
-divider.onkeydown = e => {
+divider.onkeydown = (e) => {
   if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
     e.preventDefault()
     sizeScope(+divider.getAttribute('aria-valuenow') + (e.key === 'ArrowUp' ? 3 : -3))
@@ -1834,7 +2120,7 @@ divider.onkeydown = e => {
 function setCoordinates(x, y) {
   $('coords').textContent = 'X: ' + x + '    Y: ' + y
 }
-board.addEventListener('pointermove', e => setCoordinates(...pos(e).map(v => Math.round(v / 24))))
+board.addEventListener('pointermove', (e) => setCoordinates(...pos(e).map((v) => Math.round(v / 24))))
 board.addEventListener('pointerleave', () => setCoordinates('—', '—'))
 setCoordinates('—', '—')
 

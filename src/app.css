@@ -80,7 +80,7 @@ nav button:hover svg { color:var(--accent) }
 }
 .toolbar button, #enlarge, #focusBoard { padding:5px; min-width:31px }
 .toolbar :is(#pointer,#wire) { padding-inline:11px }
-#pointer.active, #wire.active, #gridToggle[aria-pressed=true], #cursor[aria-pressed=true], #focusBoard[aria-pressed=true] {
+#pointer.active, #box.active, #wire.active, #gridToggle[aria-pressed=true], #cursor[aria-pressed=true], #focusBoard[aria-pressed=true] {
   color:var(--accent); background:#183e43; border-color:#2a5a60
 }
 #gridToggle svg { stroke-width:3.3 }
@@ -383,7 +383,7 @@ body:has(.focusBoard) .layoutTools { display:none }
 }
 .paper main { background:#c6d1df }
 .paper .toolbar { background:#fff }
-.paper #pointer.active,.paper #wire.active,.paper #gridToggle[aria-pressed=true],.paper #focusBoard[aria-pressed=true],
+.paper #pointer.active,.paper #box.active,.paper #wire.active,.paper #gridToggle[aria-pressed=true],.paper #focusBoard[aria-pressed=true],
 .paper .presets button.chosen,.paper .presets button:hover:not(:disabled) {
   background:var(--sky); color:var(--accent); border-color:#a2c0f5
 }
@@ -507,7 +507,9 @@ body:has(.focusBoard) .layoutTools { display:none }
   #fileList.open { display:grid; grid-template-columns:1fr 1fr }
   #fileList button { justify-content:start; padding-inline:13px; gap:8px; font-size:14px; min-height:44px }
   #viewList { top:calc(var(--top) + var(--strip)); left:50%; transform:translateX(-50%); background:var(--panel) }
-  #viewList.open { display:flex }
+  #viewList.open { display:grid; grid-template-columns:repeat(5,1fr); width:min(286px,95vw); justify-items:center }
+  #viewList #reset { grid-column:5 }
+  #viewList #smaller { grid-column:1 }
   #viewList button { min-width:44px }
   #viewMenu[aria-expanded=true],#fileMenu[aria-expanded=true] { color:var(--accent); background:var(--sky) }
   main { grid-template-columns:100%; grid-template-areas:'lib' 'board' 'scope' 'prop' 'meter'; grid-template-rows:auto clamp(255px,65vw,320px) 232px auto 245px }
@@ -538,7 +540,13 @@ body:has(.focusBoard) .layoutTools { display:none }
   .live { margin:0 6px }
   .channel:before { display:none }
 }
+@media(min-width:691px) and (max-width:800px) {
+  .toolbar .bar { display:none }
+  .toolbar { gap:2px }
+  .live { font-size:0; gap:0 }
+}
 @media(max-width:370px) {
+  .toolbar > button,.toolbar :is(#pointer,#wire) { min-width:40px }
   .brand { font-size:16px }
   .brand svg { width:22px; height:22px }
   .extras button,#lang,#theme,#help { min-width:37px }

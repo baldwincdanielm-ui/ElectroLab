@@ -185,6 +185,7 @@ function circuitFigure() {
     { x, y, width, height } = original.getBBox()
   const copy = original.cloneNode(true)
   copy.removeAttribute('transform')
+  copy.querySelectorAll('#draftWire,#marquee').forEach((e) => e.remove())
   copy.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'))
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x - 14} ${y - 14} ${width + 28} ${height + 28}">${copy.outerHTML}</svg>`
 }
@@ -196,24 +197,31 @@ function circuitReport(study = null) {
   } catch (e) {
     if (!study) return toast(txt(e.message))
   }
-  const sourcePart = d.parts.find(source)
+  const sources = d.parts.filter(source)
   const name = txt(circuitKind())
   const rows = d.parts
     .filter((p) => p.type !== 'G')
     .map((p) => {
       const t = p.type
       const val = limits[t]
-        ? fmt(p.value, unit[t], 6) + (t === 'P' ? ' · ' + p.tap + '%' : '')
+        ? fmt(p.value, unit[t], 6) +
+          (EL.isAC(p) ? ' · ' + fmt(p.f, 'Hz', 6) + ' ∠' + (p.phase || 0) + '°' : '') +
+          (t === 'P' ? ' · ' + p.tap + '%' : '')
         : t === 'S'
           ? txt(p.closed ? 'closed' : 'opened')
           : '—'
-      const read = (q, u) => (!q ? '—' : fmt(z.f ? mag(q) / Math.SQRT2 : q[0], u, 5))
-      return [p.id, txt(t), val, read(z?.differences[p.id], 'V'), read(z?.currents[p.id], 'A')]
+      const read = (field, u) => {
+        const value = EL.reading(z, field, p.id)
+        return value == null ? '—' : fmt(value, u, 5)
+      }
+      return [p.id, txt(t), val, read('differences', 'V'), read('currents', 'A')]
     })
-  const f = EL.isAC(sourcePart) ? sourcePart.f : 0
+  const f = sources.find(EL.isAC)?.f || 0
   const base = tr('初始电路与稳态工作点', 'Circuit and steady-state operating point')
   const desc = f
-    ? fmt(f, 'Hz', 6) + ' · ' + tr('交流源取峰值，表中读数为有效值', 'Source peak, RMS readings')
+    ? (z?.tones ? tr('多频叠加', 'Superposition') : fmt(f, 'Hz', 6)) +
+      ' · ' +
+      tr('交流源取峰值，表中读数为有效值', 'Source peak, RMS readings')
     : 'DC · ' + tr('0 端至 1 端为正方向', 'Positive from pin 0 to pin 1')
   let content =
     section(
@@ -264,7 +272,14 @@ function circuitReport(study = null) {
     }
     const end = samples.length - 1,
       selected = [
-        ...new Set([0, Math.floor(end / 4), Math.floor(end / 2), Math.floor((3 * end) / 4), end, index]),
+        ...new Set([
+          0,
+          Math.floor(end / 4),
+          Math.floor(end / 2),
+          Math.floor((3 * end) / 4),
+          end,
+          index,
+        ]),
       ].sort((a, b) => a - b)
     content =
       '<div class="studyBase">' +
@@ -272,7 +287,7 @@ function circuitReport(study = null) {
       '</div><div class="studyPage">' +
       section(
         txt(mode),
-        `<p>${step ? '0 → ' + fmt(sourcePart.value, unit[sourcePart.type]) + ' · ' + txt('stepNote') : tr('对数扫频，增益为 20 log₁₀(|CH2| / |CH1|)。', 'Log sweep with gain 20 log₁₀(|CH2| / |CH1|).')}</p><figure>${graph.outerHTML}<figcaption>${step ? 'CH1 / CH2' : 'G / φ'} · ${tr('蓝线 / 橙线', 'Blue / orange')} · ${samples.length} ${tr('个采样点', 'samples')}</figcaption></figure>` +
+        `<p>${step ? stepLabel() : tr('所有交流源同步扫频，直流源的交流分量为零。增益为 20 log₁₀(|CH2| / |CH1|)。', 'Synchronous AC sweep, DC suppressed. Gain 20 log₁₀(|CH2| / |CH1|).')}</p><figure>${graph.outerHTML}<figcaption>${step ? 'CH1 / CH2' : 'G / φ'} · ${tr('蓝线 / 橙线', 'Blue / orange')} · ${samples.length} ${tr('个采样点', 'samples')}</figcaption></figure>` +
           tableHTML(cols, selected.map(sample)),
       ) +
       section(
@@ -287,18 +302,26 @@ function circuitReport(study = null) {
   } else {
     const [a, b] = z.signals
     const measured = z.signals.map(
-      (v, i) => 'CH' + (i + 1) + ' = ' + (v ? (f ? phValue(v, 'V') : fmt(v[0], 'V', 5)) : '—'),
+      (v, i) =>
+        'CH' +
+        (i + 1) +
+        ' = ' +
+        (v
+          ? z.tones
+            ? fmt(EL.reading(z, 'signals', i), 'V', 5) + ' RMS'
+            : f
+              ? phValue(v, 'V')
+              : fmt(v[0], 'V', 5)
+          : '—'),
     )
-    if (a && b && mag(a) > 1e-12 && mag(b) > 1e-12) {
+    if (!z.tones && a && b && mag(a) > 1e-12 && mag(b) > 1e-12) {
       measured.push(txt('gain') + ' = ' + (20 * Math.log10(mag(b) / mag(a))).toFixed(3) + ' dB')
       if (f)
         measured.push(
           txt('phase') + ' = ' + (((phase(b) - phase(a) + 540) % 360) - 180).toFixed(2) + '°',
         )
     }
-    const [u, v] = z.differences[sourcePart.id],
-      [i, j] = z.currents[sourcePart.id]
-    const power = -(u * i + v * j) / (f ? 2 : 1)
+    const power = sources.reduce((sum, p) => sum + EL.supplied(z, p.id), 0)
     content += section(
       tr('结果分析', 'Results'),
       '<p>' +
@@ -307,7 +330,7 @@ function circuitReport(study = null) {
         tr('电源输出有功功率', 'Active power supplied') +
         ' = ' +
         phNum(power, 'W') +
-        (f ? ' · ' + tr('通道相量按峰值标注', 'Probe phasors use peak values') : '') +
+        (f && !z.tones ? ' · ' + tr('通道相量按峰值标注', 'Probe phasors use peak values') : '') +
         '</p>',
     )
   }
