@@ -1,12 +1,12 @@
 # ElectroLab · 电路实验室
 
-[**下载 Windows 安装包**](https://github.com/baldwincdanielm-ui/ElectroLab/releases/download/v0.6.0/ElectroLab-0.6.0-Setup-x64.exe) · [免安装 ZIP](https://github.com/baldwincdanielm-ui/ElectroLab/releases/download/v0.6.0/ElectroLab-0.6.0-Portable-x64.zip) · [发布说明与 SHA-256](https://github.com/baldwincdanielm-ui/ElectroLab/releases/tag/v0.6.0)
+[**下载 Windows 安装包**](https://github.com/baldwincdanielm-ui/ElectroLab/releases/download/v0.6.1/ElectroLab-0.6.1-Setup-x64.exe) · [免安装 ZIP](https://github.com/baldwincdanielm-ui/ElectroLab/releases/download/v0.6.1/ElectroLab-0.6.1-Portable-x64.zip) · [发布说明与 SHA-256](https://github.com/baldwincdanielm-ui/ElectroLab/releases/tag/v0.6.1)
 
 [**在线做实验**](https://baldwincdanielm-ui.github.io/ElectroLab/) · [下载离线版](https://github.com/baldwincdanielm-ui/ElectroLab/raw/refs/heads/main/ElectroLab.html) · [反馈问题](https://github.com/baldwincdanielm-ui/ElectroLab/issues/new/choose) · [English](#english-quick-start)
 
 搭一个电路，观察充电曲线，测出时间常数，再用波特图验证截止频率。ElectroLab 提供直流、正弦稳态、扫频、零状态阶跃、三相交流与单相整流实验。可以拖动探头、导出 CSV，也可以把同一份电路分享给同学。
 
-**v0.6.0** · 中文 / English · [MIT](LICENSE) · [参与开发](CONTRIBUTING.md)
+**v0.6.1** · 中文 / English · [MIT](LICENSE) · [参与开发](CONTRIBUTING.md)
 
 [**三相四线**](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=three) · [星点位移](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=three&example=unequal&wiring=y) · [三角形](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=three&wiring=delta) · [电位器分压](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=pot) · [伏安法](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=meters) · [恒流源与并联 RC](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=parallel)
 
@@ -14,7 +14,9 @@
 
 在线版无需登录。离线使用请下载并双击 **ElectroLab.html**，用新版 Edge 或 Chrome 打开。右上角 EN 可切换英文。
 
-![ElectroLab 低通滤波器实验](preview.png)
+![ElectroLab 低通滤波器与双通道游标](preview.png)
+
+右上角的月亮或太阳按钮可切换明暗工作台，选择会保存在当前设备。示波器和测量面板始终保持深色。[查看深色模式](preview-dark.png)
 
 ## Windows 客户端
 
@@ -34,7 +36,7 @@
 1. 比较半波和桥式。图中蓝线是输入，橙线是输出，绿线是通过整流器流入负载和电容的总电流。拖动游标检查导通路径。桥式在正、负半周交替使用 D1 + D2 和 D3 + D4。
 2. 点「放大纹波」查看输出减去直流分量后的波形。默认桥式输出约 15.198 V DC，峰峰值 281.9 mV，纹波频率 100 Hz。下表首行跟随当前参数，另列另一种接法和当前接法移除电容后的读数。
 3. 点「按纹波选电容」，指定允许的峰峰值。工具依次试算无滤波和 1 至 10 000 µF 的 E6 标称值，找到满足上限的第一项。默认 0.5 V 上限对应 330 µF。点「应用」重新计算。详见[滤波实验单](LABS.md#rectifier)。
-4. 「分享电路」可复制参数，离线版仅生成以 `#lab=rect` 开头的参数串，网页版提供完整链接。在另一份 v0.6.0 中打开整流实验，点「分享电路」，粘贴后点「载入」。分享只含接法和六项电路参数。实验独立于画布 JSON，本次会话内保留最后有效设置。
+4. 「分享电路」可复制参数，离线版仅生成以 `#lab=rect` 开头的参数串，网页版提供完整链接。在另一份 v0.6.1 中打开整流实验，点「分享电路」，粘贴后点「载入」。分享只含接法和六项电路参数。实验独立于画布 JSON，本次会话内保留最后有效设置。
 5. CSV 导出两个完整电源周期。时间列为秒，波形列为伏、安，电阻和电容分别为 Ω 和 µF。除等相位采样外还插入了开关时刻和极值点，积分应按实际时间间隔加权。实验报告保存当前波形模式、游标、对照表和已展开的有效选型目标。
 
 模型采用单管恒压降。以 e 表示扣除通路压降后的电源电压，半波为 uᵢ − Vf，桥式为 |uᵢ| − 2Vf。导通时 C·duₒ/dt = (e − uₒ)/Rₛ − uₒ/R，截止时 C·duₒ/dt = −uₒ/R。求解器分段使用解析解，按周期边界二分求导通与关断时刻，并用高斯积分计算均值和有效值。C = 0 时直接分压。纹波系数为交流分量有效值与直流分量之比。输入范围为 1–240 V RMS、10–400 Hz、Rₛ 0.1–100 Ω、单管 0–2 V、负载 10–100 000 Ω，C 为 0 或 0.001–10 000 µF。
@@ -93,6 +95,9 @@
 
 ## 操作
 
+- 点击示波器波形可固定游标，移动鼠标后仍会显示读数。左右方向键微调，按住 Shift 加快，Esc 释放。游标固定在横轴的相对位置，电源频率或时基变化时请以显示的时间为准。
+- 手机端用「文件」新建、打开、保存或分享电路，点工具栏的「⋯」缩放、切换网格或重置实验。
+
 - 桌面工作台支持按 `/` 搜索中英文元件名，回车选择首个匹配项。元件库按组折叠，窄屏可横向滑动元件栏。在右侧属性栏按编号选择元件，画布会将其居中。
 - 用工具栏右侧的两个面板按钮收起或展开侧栏。按 `G` 切换网格显示，按 `F` 专注原理图，按 Esc 返回。拖动示波器上边缘调节高度，双击分隔线还原。
 
@@ -146,9 +151,11 @@ npm run test:browser
 
 ## English quick start
 
+Switch between light and dark workbenches at the top right. Click a trace to pin the cursor at a horizontal division. Use the arrow keys to adjust it and Escape to release it. The time at the cursor changes with the time base.
+
 Press `/` to search for parts and Enter to pick the first match. Locate a component by ID in Properties. Use `G` for the grid and `F` to focus on the schematic. Drag the scope divider to resize or double-click it to reset.
 
-[Windows x64 downloads](https://github.com/baldwincdanielm-ui/ElectroLab/releases/tag/v0.6.0) include a per-user installer and a portable ZIP. Extract the whole ZIP before launching ElectroLab.exe. Both require the Microsoft Edge WebView2 Runtime. Verify the unsigned downloads against SHA256SUMS.txt. Use Ctrl+S and Ctrl+O to transfer circuits between your browser and desktop.
+[Windows x64 downloads](https://github.com/baldwincdanielm-ui/ElectroLab/releases/tag/v0.6.1) include a per-user installer and a portable ZIP. Extract the whole ZIP before launching ElectroLab.exe. Both require the Microsoft Edge WebView2 Runtime. Verify the unsigned downloads against SHA256SUMS.txt. Use Ctrl+S and Ctrl+O to transfer circuits between your browser and desktop.
 
 Open **Rectifier** for a half-wave or full-bridge supply. Drag the cursor to inspect the conducting diodes. Zoom ripple subtracts the mean output. **Size capacitor** tests no filter and E6 values from 1 to 10,000 µF against a peak-to-peak target. With the defaults, 330 µF meets 0.5 V. This constant-drop model only covers periodic steady state. It excludes inrush and capacitor ratings. Share the parameters by pasting the fragment or link into **Share circuit → Load** on another copy. CSV includes switching events and extrema, so sample intervals vary.
 

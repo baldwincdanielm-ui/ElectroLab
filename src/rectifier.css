@@ -24,7 +24,7 @@ dialog.rectDialog {
   margin-bottom: 12px;
 }
 #rcReport {
-  background: var(--blue);
+  background: var(--accent);
   color: #092228;
 }
 .rcGrid {
@@ -52,7 +52,7 @@ dialog.rectDialog {
   height: 100%;
 }
 #rcState {
-  color: var(--blue);
+  color: var(--accent);
   font-weight: 600;
   text-align: center;
   min-height: 34px;
@@ -96,7 +96,7 @@ dialog.rectDialog {
   margin-top: 4px;
 }
 #rcMessage {
-  color: var(--blue);
+  color: var(--accent);
 }
 .rcFields input:invalid {
   border-color: #ca4141;
@@ -126,7 +126,7 @@ dialog.rectDialog {
 .rcScrub button:hover,
 .rcCaps [aria-pressed='true'] {
   background: var(--sky);
-  color: var(--blue);
+  color: var(--accent);
   border-color: #369588;
 }
 .rcScope {
@@ -157,7 +157,7 @@ dialog.rectDialog {
 }
 .rcLegend input {
   margin: 0 5px 0 0;
-  accent-color: var(--blue);
+  accent-color: var(--accent);
 }
 #rcChart {
   touch-action: none;
@@ -314,12 +314,12 @@ dialog.rectDialog {
 }
 #rcSizer {
   margin-right: auto;
-  color: var(--blue);
+  color: var(--accent);
   font-weight: 600;
   background: var(--sky);
 }
 #rcSizer[aria-expanded='true'] {
-  background: var(--blue);
+  background: var(--accent);
   color: #092228;
 }
 #rcDesign:not([hidden]) {
@@ -350,7 +350,7 @@ dialog.rectDialog {
 #rcApply {
   min-height: 29px;
   padding: 5px 14px;
-  background: var(--blue);
+  background: var(--accent);
 }
 #rcApply:disabled {
   opacity: 0.55;

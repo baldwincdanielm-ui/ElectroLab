@@ -15,7 +15,8 @@
 <body>
 <header>
   <div class="brand"><svg viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="10" fill="#41e2cd"/><path d="M5 20h7l4-11 6 20 4-11h7" stroke="#0c1822" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>ElectroLab</div>
-  <nav class="files">
+  <button id="fileMenu" data-icon="folder" data-t="files" aria-controls="fileList" aria-expanded="false"></button>
+  <nav class="files" id="fileList">
     <button id="fresh" data-icon="plus" data-t="fresh"></button><button id="load" data-icon="folder" data-t="open"></button><input type="file" hidden id="file" accept=".json"><button id="save" data-icon="save" data-t="save"></button><button id="share" data-icon="share" data-t="share"></button>
   </nav>
   <nav class="labs">
@@ -23,13 +24,18 @@
   </nav>
   <nav class="extras">
     <button id="desktop" hidden data-icon="download" data-t="desktop"></button>
+    <button id="theme"></button>
     <button id="help" data-icon="help" data-tip="help"></button><button id="lang">EN</button>
   </nav>
 </header>
 <div class="toolbar">
   <button id="pointer" data-icon="pointer" data-t="selectTool" data-tip="pointer"></button><button id="wire" data-icon="wire" data-t="W" data-tip="wire"></button>
-  <span class="bar"></span><button id="undo" data-icon="undo" data-tip="undo"></button><button id="redo" data-icon="redo" data-tip="redo"></button><button id="reset" data-icon="reset" data-tip="reset"></button>
+  <span class="bar"></span><button id="undo" data-icon="undo" data-tip="undo"></button><button id="redo" data-icon="redo" data-tip="redo"></button>
+  <button id="viewMenu" data-icon="more" data-tip="viewTools" aria-controls="viewList" aria-expanded="false"></button>
+  <div id="viewList">
+    <button id="reset" data-icon="reset" data-tip="reset"></button>
   <span class="bar"></span><button id="smaller" data-icon="minus" data-tip="out"></button><span id="pct"></span><button id="bigger" data-icon="plus" data-tip="in"></button><button id="fit" data-icon="fit" data-tip="fit"></button><button id="gridToggle" data-icon="dots" data-tip="gridToggle"></button>
+  </div>
   <div class="spacer"></div>
   <div class="layoutTools"><button id="leftPane" data-icon="leftPane" data-tip="leftPane"></button><button id="rightPane" data-icon="rightPane" data-tip="rightPane"></button><span class="bar"></span></div>
   <span class="live" id="live" role="status"></span><button id="run" class="primary"></button>
@@ -49,7 +55,8 @@
     </div>
     <div class="surface" id="surface">
       <svg id="board" xmlns="http://www.w3.org/2000/svg" aria-label="Circuit editor"></svg>
-      <div id="mode"></div><div id="status"></div>
+      <div id="emptyBoard" hidden><i data-i="schema"></i><strong data-t="startBoard"></strong><span data-t="startHint"></span></div>
+      <div id="mode"></div><div id="status" role="status"></div>
     </div>
   </section>
   <section class="panel property">
@@ -62,9 +69,10 @@
       <h2><i data-i="pulse"></i><span data-t="scope"></span></h2>
       <button class="channel one" id="ch1"></button><button class="channel two" id="ch2"></button>
       <div class="spacer"></div><span id="divisions"></span>
+      <button id="cursor" data-icon="cross" data-tip="hold" aria-pressed="false"></button>
       <select aria-label="Time base" id="time"></select><button id="enlarge" data-icon="expand" data-tip="large"></button>
     </div>
-    <div id="plot"><canvas id="wave"></canvas><div id="tooltip"></div></div>
+    <div id="plot"><canvas id="wave" tabindex="0"></canvas><div id="tooltip"></div></div>
   </section>
   <section class="panel measure">
     <h2><i data-i="meter"></i><span data-t="measure"></span><span class="spacer"></span><button id="analyze" data-icon="chart" data-t="analysis"></button></h2>

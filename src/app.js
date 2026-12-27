@@ -2,6 +2,10 @@
 const $ = (id) => document.getElementById(id),
   { mag, phase, source, pins, unit, limits } = EL
 const paths = {
+  moon: 'M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z',
+  sun: 'M16 12a4 4 0 1 1-8 0a4 4 0 1 1 8 0M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19',
+  more: 'M4 11h2v2H4zM11 11h2v2h-2zM18 11h2v2h-2z',
+  cross: 'M20 12a8 8 0 1 1-16 0a8 8 0 1 1 16 0M12 1v6M12 17v6M1 12h6M17 12h6M12 12h.1',
   dots: 'M5 5h.2M12 5h.2M19 5h.2M5 12h.2M12 12h.2M19 12h.2M5 19h.2M12 19h.2M19 19h.2',
   schema: 'M3 6h5v4H3zM16 14h5v4h-5zM8 8h5v8h3M13 8h7M4 16h5',
   search: 'M17 10a7 7 0 1 1-14 0a7 7 0 1 1 14 0M15 15l6 6',
@@ -49,6 +53,17 @@ const icon = (k) =>
   paths[k] +
   '"/></svg>'
 const words = {
+  light: '切换浅色工作台|Use light workbench',
+  dark: '切换深色工作台|Use dark workbench',
+  viewTools: '缩放、网格与重置|Zoom, grid and reset',
+  files: '文件|File',
+  startBoard: '从一个元件开始|Start with a component',
+  startHint: '选择电源，再点击画布放置|Pick a source, then click to place it',
+  standby: '等待接线|Ready',
+  hold: '固定游标，方向键微调|Hold cursor, adjust with arrow keys',
+  release: '释放游标|Release cursor',
+  waveHelp: '示波器波形，点击固定游标，左右键移动，Esc 释放|Scope trace. Click to pin, arrow keys to move, Escape to release',
+  benchGuide: '点击波形固定游标，左右方向键微调，按 Esc 释放。右上角的日月图标可切换明暗模式。|Click a trace to pin the cursor, use the arrow keys to move it and Esc to release. Toggle the workbench theme at the top right.',
   selectTool: '选择|Select',
   search: '搜索元件|Find components',
   noMatches: '未找到匹配元件|No matching components',
@@ -205,7 +220,7 @@ const words = {
   next: '点击另一个端点完成连接|Choose the other terminal',
   place: '点击画布放置|Click the canvas to place',
   empty:
-    '选择画布中的元件来调整参数，或从左边拖入新元件。|Select a part to edit its values or add one from the library.',
+    '选择画布中的元件调整参数，或从元件库添加新元件。|Select a part to edit its values or add one from the library.',
   closed: '已闭合|Closed',
   opened: '已断开|Open',
   toggle: '切换开关|Toggle switch',
@@ -292,6 +307,7 @@ let result,
   startPin = null,
   drag = null,
   hover = null,
+  held = null,
   movePoint = null,
   undo = [],
   redo = [],
@@ -452,9 +468,13 @@ function labels() {
   document.querySelectorAll('[data-t],[data-icon]').forEach((e) => {
     e.innerHTML = (e.dataset.icon ? icon(e.dataset.icon) : '') + (e.dataset.t ? txt(e.dataset.t) : '')
     if (e.dataset.tip) e.title = e.ariaLabel = txt(e.dataset.tip)
-    if (e.dataset.t && e.tagName === 'BUTTON' && !e.dataset.tip) e.title = txt(e.dataset.t)
+    if (e.dataset.t && e.tagName === 'BUTTON' && !e.dataset.tip) e.title = e.ariaLabel = txt(e.dataset.t)
   })
   document.querySelectorAll('[data-i]').forEach((e) => (e.innerHTML = icon(e.dataset.i)))
+  const compactLabels = en ? ['Labs', '3-phase', 'Rectifier', 'Report'] : ['案例', '三相', '整流', '报告']
+  document.querySelectorAll('.labs button').forEach((b, i) => b.dataset.short = compactLabels[i])
+  renderTheme()
+  $('wave').title = $('wave').ariaLabel = txt('waveHelp')
   $('lang').textContent = en ? '中' : 'EN'
   $('filter').placeholder = $('filter').ariaLabel = txt('search')
   $('lang').ariaLabel = $('lang').title = en ? '切换至中文' : 'Switch to English'
@@ -473,10 +493,6 @@ function labels() {
       .map((n) => '<option value="' + n + '">' + fmt(n, 's') + '/div</option>')
       .join('')
   time.value = old || '0'
-  for (let i = 0; i < 2; i++) {
-    $('ch' + (i + 1)).title = txt('channels')
-    $('ch' + (i + 1)).textContent = 'CH' + (i + 1)
-  }
 }
 words.components = '基础元件|Basic parts'
 words.links = '连接|Connections'
@@ -562,8 +578,8 @@ const feedbackLink = () =>
 $('help').onclick = () =>
   showDialog(
     'help',
-    [6, 1, 2, 3, 4, 5]
-      .map((i) => '<p>' + txt(sharedView && i === 5 ? 'preview' : 'guide' + i) + '</p>')
+    [6, 1, 2, 3, 'benchGuide', 4, 5]
+      .map((i) => '<p>' + txt(i === 'benchGuide' ? i : sharedView && i === 5 ? 'preview' : 'guide' + i) + '</p>')
       .join('') + feedbackLink(),
   )
 
@@ -714,6 +730,7 @@ function pathFor(a, b) {
 function draw() {
   const { cx, cy } = dimensions(),
     k = factor * 24
+  board.classList.toggle('compact', factor < 0.77)
   const step = k < 9 ? k * 5 : k
   surface.style.setProperty('--step', step + 'px')
   surface.style.setProperty('--gx', cx + 'px')
@@ -911,12 +928,15 @@ function draw() {
           : ''
   $('toolState').innerHTML = icon(mode === 'W' ? 'wire' : mode.startsWith('CH') ? 'pulse' : mode ? 'plus' : 'pointer') +
     (mode ? txt(mode) : txt('selectTool'))
-  $('pointer').classList.toggle('active', !mode)
-  $('wire').classList.toggle('active', mode === 'W')
-  document
-    .querySelectorAll('#tiles button')
-    .forEach((b) => b.classList.toggle('active', b.dataset.type === mode))
-  for (let i = 1; i <= 2; i++) $('ch' + i).classList.toggle('active', mode === 'CH' + i)
+  $('emptyBoard').hidden = !!d.parts.length || !!mode
+  const pressed = (button, state) => {
+    button.classList.toggle('active', state)
+    button.setAttribute('aria-pressed', state)
+  }
+  pressed($('pointer'), !mode)
+  pressed($('wire'), mode === 'W')
+  document.querySelectorAll('#tiles .tile').forEach(b => pressed(b, b.dataset.type === mode))
+  for (let i = 1; i <= 2; i++) pressed($('ch' + i), mode === 'CH' + i)
 }
 function cancel() {
   mode = ''
@@ -1012,7 +1032,7 @@ $('pointer').onclick = () => {
 $('wire').onclick = () => tool('W')
 for (let i = 1; i <= 2; i++)
   $('ch' + i).onclick = () => {
-    document.querySelector('.scope').classList.remove('big')
+    expandScope(false)
     tool('CH' + i)
   }
 let lastSwitch = 0,
@@ -1167,9 +1187,10 @@ document.onkeydown = (e) => {
   if (k === 'g') $('gridToggle').click()
   if (k === 'f') $('focusBoard').click()
   if (k === 'escape') {
+    holdAt(null)
     toggleView('focusBoard', false)
     cancel()
-    document.querySelector('.scope').classList.remove('big')
+    expandScope(false)
     draw()
   }
   if (k === 'w') tool('W')
@@ -1273,13 +1294,8 @@ function properties() {
     )
   }
   area.innerHTML =
-    '<div class="propHead"><div class="partIcon">' +
-    tileSvg(t) +
-    '</div><div><strong>' +
-    p.id +
-    '</strong><span class="small">' +
-    txt(t) +
-    '</span></div></div>' +
+    `<div class="propHead"><div class="partIcon">${tileSvg(t)}</div>
+       <strong>${txt(t)}</strong><span class="partPose">${t === 'G' ? '0 V' : (p.rot * 90) + '°'}</span></div>` +
     keys.map(form).join('') +
     (t === 'P'
       ? `<label class="label" for="tap">${txt('tap')} <output id="tapValue">${p.tap}%</output></label><input id="tap" type="range" min="0" max="100" step="1" value="${p.tap}"><div class="small">${txt('tapHelp')}</div>`
@@ -1411,6 +1427,7 @@ function meter() {
     row(txt('gain'), gain) +
     row(txt('phase'), delta == null ? '—' : delta.toFixed(2) + '°')
 }
+const scopeLeft = 52, scopeRight = 22
 const wave = $('wave'),
   ctx = wave.getContext('2d')
 function plot() {
@@ -1424,9 +1441,9 @@ function plot() {
   }
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
   ctx.clearRect(0, 0, w, h)
-  const x0 = 52,
+  const x0 = scopeLeft,
     y0 = 12,
-    W = w - x0 - 22,
+    W = w - x0 - scopeRight,
     H = h - y0 - 32,
     mid = y0 + H / 2
   const signals = result?.signals || [],
@@ -1461,15 +1478,21 @@ function plot() {
   }
   for (let j = -4; j <= 4; j++) {
     let y = mid - (j * H) / 8
-    stroke(x0, y, w - 22, y, j === 0 ? '#506276' : j % 2 ? '#182430' : '#263442')
+    stroke(x0, y, w - scopeRight, y, j === 0 ? '#506276' : j % 2 ? '#182430' : '#263442')
     ctx.textAlign = 'right'
     if (j % 2 === 0) ctx.fillText(fmt((limit * j) / 4, 'V'), x0 - 8, y, 43)
   }
   const sample = (z, t) =>
     f ? z[0] * Math.sin(2 * Math.PI * f * t) + z[1] * Math.cos(2 * Math.PI * f * t) : z[0]
   const tooMany = f * duration > W / 5
+  const unavailable = dirty || !result || !signals.some(Boolean) || tooMany
+  if (unavailable) held = null
+  $('tooltip').setAttribute('aria-live', held == null ? 'off' : 'polite')
+  $('cursor').disabled = unavailable
+  $('cursor').setAttribute('aria-pressed', held != null)
+  $('cursor').title = $('cursor').ariaLabel = txt(held == null ? 'hold' : 'release')
   $('tooltip').style.display = 'none'
-  if (dirty || !result || !signals.some(Boolean) || tooMany) {
+  if (unavailable) {
     ctx.textAlign = 'center'
     ctx.fillStyle = '#c9dcf2'
     ctx.fillText(
@@ -1498,18 +1521,22 @@ function plot() {
     }
     ctx.strokeStyle = trace[i]
     ctx.lineWidth = 2.1
-    ctx.shadowBlur = 4
-    ctx.shadowColor = trace[i] + '50'
     ctx.stroke()
-    ctx.shadowBlur = 0
   })
-  if (hover != null && hover >= x0 && hover <= w - 22) {
-    const t = (duration * (hover - x0)) / W
-    stroke(hover, y0, hover, y0 + H, '#d7e7ff99')
+  const marker = held == null ? hover : x0 + held * W
+  if (marker != null && marker >= x0 && marker <= w - scopeRight) {
+    const t = (duration * (marker - x0)) / W
+    ctx.setLineDash([4, 3])
+    stroke(marker, y0, marker, y0 + H, '#d7e7ffbb')
+    ctx.setLineDash([])
     const tip = $('tooltip')
     tip.style.display = 'block'
-    tip.style.top = '12px'
-    tip.style.left = Math.max(0, Math.min(w - 147, hover > 0.6 * w ? hover - 146 : hover + 11)) + 'px'
+    // Keep the readout on the opposite side of the trace near a peak.
+    const above = signals.filter(Boolean).reduce((sum,z) => sum + sample(z, t), 0) > 0
+    tip.style.top = above ? 'auto' : y0 + 'px'
+    tip.style.bottom = above ? '32px' : 'auto'
+    tip.style.left = marker < w / 2 ? marker + 10 + 'px' : 'auto'
+    tip.style.right = marker < w / 2 ? 'auto' : w - marker + 10 + 'px'
     tip.innerHTML =
       fmt(t, 's', 4) +
       signals
@@ -1518,7 +1545,7 @@ function plot() {
           const v = sample(z, t)
           ctx.fillStyle = trace[i]
           ctx.beginPath()
-          ctx.arc(hover, mid - (v * H) / (2 * limit), 4, 0, Math.PI * 2)
+          ctx.arc(marker, mid - (v * H) / (2 * limit), 4, 0, Math.PI * 2)
           ctx.fill()
           return (
             '<br><span style="color:' + trace[i] + '">CH' + (i + 1) + ' ' + fmt(v, 'V', 4) + '</span>'
@@ -1528,15 +1555,52 @@ function plot() {
   }
 }
 wave.onpointermove = (e) => {
+  if (held != null) return
   hover = e.clientX - wave.getBoundingClientRect().left
   plot()
 }
 wave.onpointerleave = () => {
+  if (held != null) return
   hover = null
   plot()
 }
+// Keep the same horizontal division when the instrument resizes.
+function holdAt(value) {
+  held = value == null ? null : Math.min(1, Math.max(0, value))
+  hover = null
+  plot()
+}
+$('cursor').onclick = () => {
+  holdAt(held == null ? 0.5 : null)
+  if (held != null) wave.focus({preventScroll:true})
+}
+wave.onclick = e => {
+  if ($('cursor').disabled) return
+  wave.focus({preventScroll:true})
+  holdAt((e.clientX - wave.getBoundingClientRect().left - scopeLeft) / (wave.clientWidth - scopeLeft - scopeRight))
+}
+wave.onkeydown = e => {
+  if ($('cursor').disabled) return
+  if (e.key === 'Escape' && held != null) {
+    e.stopPropagation()
+    holdAt(null)
+  }
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault()
+    $('cursor').click()
+  }
+  if (['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) {
+    e.preventDefault()
+    const step = (e.shiftKey ? 0.05 : 0.005) * (e.key === 'ArrowLeft' ? -1 : 1)
+    holdAt(e.key === 'Home' ? 0 : e.key === 'End' ? 1 : (held ?? 0.5) + step)
+  }
+}
 $('time').onchange = plot
-$('enlarge').onclick = () => document.querySelector('.scope').classList.toggle('big')
+function expandScope(expand) {
+  document.querySelector('.scope').classList.toggle('big', expand)
+  $('enlarge').setAttribute('aria-pressed', expand)
+}
+$('enlarge').onclick = () => expandScope(!document.querySelector('.scope').classList.contains('big'))
 $('run').onclick = () => {
   running = !running
   update(false, false)
@@ -1556,14 +1620,22 @@ function update(keepFields = false, changed = true) {
     result = null
     err = ''
   }
+  d.probes.forEach((pin, i) => {
+    const ch = $('ch' + (i + 1))
+    const node = document.createElement('span')
+    node.textContent = pin || '—'
+    ch.replaceChildren('CH' + (i + 1), node)
+    ch.title = ch.ariaLabel = 'CH' + (i + 1) + ' · ' + (pin || txt('none')) + ' · ' + txt('channels')
+  })
   const live = $('live')
-  live.className = 'live' + (!running ? ' off' : err ? ' error' : '')
-  live.textContent = txt(!running ? 'off' : err ? 'bad' : 'on')
+  const standby = running && !d.parts.length
+  live.className = 'live' + (!running || standby ? ' off' : err ? ' error' : '')
+  live.textContent = txt(standby ? 'standby' : !running ? 'off' : err ? 'bad' : 'on')
   $('run').innerHTML = icon(running ? 'pause' : 'play') + txt(running ? 'pause' : 'run')
   $('run').classList.toggle('paused', !running)
   $('run').title = txt(running ? 'pause' : 'run') + ' · ' + txt('ideal')
   $('run').setAttribute('aria-label', $('run').title)
-  $('status').textContent = dirty ? txt('waiting') : err ? txt(err) : ''
+  $('status').textContent = dirty ? txt('waiting') : !standby && err ? txt(err) : ''
   const key = circuitKind()
   $('title').textContent = txt(key)
   $('counts').textContent = en ? `${d.parts.length} parts  ·  ${d.wires.length} wires` : `${d.parts.length} 个元件  ·  ${d.wires.length} 条导线`
@@ -1628,6 +1700,47 @@ function landmark(key) {
 }
 
 // The workbench keeps view settings separate from circuit files and shared snapshots.
+const themeKey = 'electrolab.workbench'
+let paper = true
+try {
+  const preference = localStorage.getItem(themeKey)
+  paper = preference ? preference === 'paper' : !localStorage.getItem(storage)
+  if (!preference) localStorage.setItem(themeKey, paper ? 'paper' : 'night')
+} catch {}
+function renderTheme() {
+  document.body.classList.toggle('paper', paper)
+  $('theme').innerHTML = icon(paper ? 'moon' : 'sun')
+  $('theme').ariaLabel = $('theme').title = txt(paper ? 'dark' : 'light')
+}
+$('theme').onclick = () => {
+  paper = !paper
+  renderTheme()
+  try { localStorage.setItem(themeKey, paper ? 'paper' : 'night') } catch {}
+}
+const phone = matchMedia('(max-width:690px)')
+function disclosure(button, list) {
+  const show = open => {
+    button.setAttribute('aria-expanded', open)
+    list.classList.toggle('open', open)
+  }
+  button.onclick = () => show(!list.classList.contains('open'))
+  document.addEventListener('click', e => {
+    if (!button.contains(e.target)) show(false)
+  })
+  document.addEventListener('focusin', e => {
+    if (!list.contains(e.target) && e.target !== button) show(false)
+  })
+  document.addEventListener('keydown', e => {
+    if (list.classList.contains('open') && e.key === 'Escape') {
+      e.stopPropagation()
+      show(false)
+      button.focus()
+    }
+  }, true)
+  phone.addEventListener('change', () => show(false))
+}
+disclosure($('fileMenu'), $('fileList'))
+disclosure($('viewMenu'), $('viewList'))
 const collapsed = new Set()
 const compactLayout = matchMedia('(max-width:930px)')
 compactLayout.addEventListener('change', renderLibrary)
@@ -1649,7 +1762,7 @@ function renderLibrary() {
     const heading = group === 'links' ? '' :
       `<button class="group" data-group="${group}" aria-expanded="${!folded}" ${q ? 'disabled' : ''}>${icon('chevron')}${txt(group)}</button>`
     return heading + (folded ? '' : matches.map(t =>
-      `<button draggable="${t !== 'W'}" class="tile${mode === t ? ' active' : ''}" data-type="${t}">${tileSvg(t)}${txt(t)}</button>`,
+      `<button draggable="${t !== 'W'}" class="tile${mode === t ? ' active' : ''}" data-type="${t}" aria-pressed="${mode === t}">${tileSvg(t)}${txt(t)}<span class="partCode" aria-hidden="true">${t}</span></button>`,
     ).join(''))
   }).join('')
   $('total').textContent = count
@@ -1686,7 +1799,7 @@ $('selector').onchange = e => {
 }
 const workspace = document.querySelector('main')
 function toggleView(id, enabled) {
-  if (id === 'focusBoard' && enabled) document.querySelector('.scope').classList.remove('big')
+  if (id === 'focusBoard' && enabled) expandScope(false)
   $(id).setAttribute('aria-pressed', enabled)
   workspace.classList.toggle(id, enabled)
 }

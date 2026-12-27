@@ -11,7 +11,7 @@
 #studyReport,
 .phBtns button,
 #htmlDownload {
-  color: var(--blue);
+  color: var(--accent);
   background: var(--sky);
   font-weight: 600;
 }
@@ -93,7 +93,7 @@ dialog.phaseDialog {
 }
 .studyTabs button[aria-pressed='true'] {
   color: #092228;
-  background: var(--blue);
+  background: var(--accent);
 }
 .phLoads {
   display: grid;
@@ -103,7 +103,7 @@ dialog.phaseDialog {
   margin-bottom: 11px;
 }
 .phLoads input[type='checkbox'] {
-  accent-color: var(--blue);
+  accent-color: var(--accent);
   justify-self: center;
   width: 17px;
   height: 17px;
@@ -165,7 +165,7 @@ dialog.phaseDialog {
 #phPlot {
   max-width: 100%;
   font-size: 12px;
-  color: var(--blue);
+  color: var(--accent);
   border: 0;
   background: var(--bg);
   font-weight: 600;
@@ -212,7 +212,7 @@ dialog.phaseDialog {
 }
 .phBtns #phReport {
   color: #092228;
-  background: var(--blue);
+  background: var(--accent);
 }
 #reportViewer {
   width: min(890px, 97vw);
@@ -293,13 +293,13 @@ dialog.phaseDialog {
   display:flex; flex-wrap:wrap; align-items:center; gap:10px;
 }
 .downloadChoices a,.downloadLinks a {
-  text-decoration:none; color:var(--blue); font-weight:600;
+  text-decoration:none; color:var(--accent); font-weight:600;
 }
 .downloadChoices a {
   display:flex; align-items:center; gap:6px; padding:11px 15px;
   background:var(--sky); border-radius:8px;
 }
-.downloadChoices a:first-child { background:var(--blue); color:#092228 }
+.downloadChoices a:first-child { background:var(--accent); color:#092228 }
 .downloadChoices a:hover { filter:brightness(.94) }
 .downloadChoices svg { width:18px; height:18px }
 .downloadLinks { font-size:13px; gap:14px }
