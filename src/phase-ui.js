@@ -11,7 +11,7 @@ Object.assign(words, {
   phaseRange:
     '线电压 0.1–10000 V，频率 0.1–100000 Hz，R、L、C 取 0 至 10⁶。|Line voltage 0.1–10000 V, frequency 0.1–100000 Hz, R/L/C from 0 to 10⁶.',
 })
-const phaseColors = ['#c36c04', '#008369', '#cf4050']
+const phaseColors = ['var(--phase-a, #c36c04)', 'var(--phase-b, #008369)', 'var(--phase-c, #cf4050)']
 const phases = ['A', 'B', 'C'],
   pairs = ['AB', 'BC', 'CA']
 const phaseLabels = (s) => (s.wiring === 'delta' ? pairs : phases)
@@ -40,22 +40,22 @@ function diagram(s, r) {
     if (ang < -90) ang += 180
     lines += wire(pt, end, c)
     const mid = [(pt[0] + end[0]) / 2, (pt[1] + end[1]) / 2]
-    lines += `<g transform="translate(${mid.join(' ')}) rotate(${ang})"><rect x="-23" y="-10" width="46" height="20" fill="white" stroke="${c}" rx="3" stroke-width="1.6"/><text y="4" fill="${c}" font-size="11">${s.loads[i].open ? '∞' : 'Z' + phaseLabels(s)[i]}</text></g>`
+    lines += `<g transform="translate(${mid.join(' ')}) rotate(${ang})"><rect x="-23" y="-10" width="46" height="20" fill="var(--bg, white)" stroke="${c}" rx="3" stroke-width="1.6"/><text y="4" fill="${c}" font-size="11">${s.loads[i].open ? '∞' : 'Z' + phaseLabels(s)[i]}</text></g>`
     dots += `<circle cx="${pt[0]}" cy="${pt[1]}" r="4" fill="${c}"/><text x="${pt[0] + [0, -15, 15][i]}" y="${pt[1] + [-8, 5, 5][i]}" fill="${c}">${phases[i]}</text>`
   })
   if (!delta) {
-    if (s.wiring === 'yn') lines += wire([cx, cy], [cx, 184], '#52647c')
+    if (s.wiring === 'yn') lines += wire([cx, cy], [cx, 184], 'var(--axis-label, #52647c)')
     dots +=
-      `<circle cx="155" cy="116" r="4" fill="#425577"/><text x="171" y="111">N′</text>` +
+      `<circle cx="155" cy="116" r="4" fill="var(--axis-label, #425577)"/><text x="171" y="111">N′</text>` +
       (s.wiring === 'yn' ? '<text x="155" y="198">N</text>' : '')
   }
-  return `<svg viewBox="0 0 310 210" text-anchor="middle" fill="#34465e" font-size="14" font-weight="600" role="img" aria-label="${txt(s.wiring)}">${lines + dots}</svg>`
+  return `<svg viewBox="0 0 310 210" text-anchor="middle" fill="var(--axis-label, #34465e)" font-size="14" font-weight="600" role="img" aria-label="${txt(s.wiring)}">${lines + dots}</svg>`
 }
 function vectors(r) {
   const max = Math.max(...r.lineI.map(mag), 1e-12)
-  let paths = '<path stroke="#cad6e5" d="M30 105H280M155 8V202"/>'
+  let paths = '<path stroke="var(--axis-line, #cad6e5)" d="M30 105H280M155 8V202"/>'
   for (const radius of [24, 48, 72, 88])
-    paths += `<circle r="${radius}" stroke="#dce4f0" fill="none" cx="155" cy="105"/>`
+    paths += `<circle r="${radius}" stroke="var(--axis-line, #dce4f0)" fill="none" cx="155" cy="105"/>`
   function arrow(z, i, scale, thin) {
     const angle = -phase(z),
       length = mag(z) * scale
@@ -79,11 +79,11 @@ function phaseWave(s, r, mode) {
   let out = ''
   for (let i = 0; i <= 4; i++) {
     const x = 46 + i * 60
-    out += `<path d="M${x} 34V174" stroke="#dae2ed"/><text x="${x}" y="193">${fmt((period * i) / 4, 's', 3)}</text>`
+    out += `<path d="M${x} 34V174" stroke="var(--axis-line, #dae2ed)"/><text x="${x}" y="193">${fmt((period * i) / 4, 's', 3)}</text>`
   }
   for (const i of [-1, 0, 1]) {
     const y = 104 - 70 * i
-    out += `<path stroke="#c8d3e3" d="M46 ${y}H286"/><text x="42" y="${y + 3}" text-anchor="end">${fmt(i * peak, u, 3)}</text>`
+    out += `<path stroke="var(--axis-line, #c8d3e3)" d="M46 ${y}H286"/><text x="42" y="${y + 3}" text-anchor="end">${fmt(i * peak, u, 3)}</text>`
   }
   traces.forEach(([a, b], k) => {
     const pts = Array.from({ length: 241 }, (_, j) => {
@@ -93,7 +93,7 @@ function phaseWave(s, r, mode) {
     })
     out += `<text x="${99 + 64 * k}" y="18" fill="${phaseColors[k]}" font-weight="700">${labels[k]}</text><polyline fill="none" stroke="${phaseColors[k]}" stroke-width="1.8" points="${pts.join(' ')}"/>`
   })
-  return `<svg viewBox="0 0 310 210" font-size="10" text-anchor="middle" fill="#415777" role="img" aria-label="${tr('一个周期的瞬时值', 'Instantaneous values, one cycle')}">${out}</svg>`
+  return `<svg viewBox="0 0 310 210" font-size="10" text-anchor="middle" fill="var(--axis-label, #415777)" role="img" aria-label="${tr('一个周期的瞬时值', 'Instantaneous values, one cycle')}">${out}</svg>`
 }
 function metering(s, r) {
   const headers = [

@@ -12,12 +12,12 @@ const openRect = (() => {
   function diagram(s, p) {
     const bridge = s.mode === 'bridge'
     const muted = '#92a3b8',
-      active = '#008368',
-      load = '#bd580c'
+      active = 'var(--phase-b, #008368)',
+      load = 'var(--phase-a, #bd580c)'
     const color = p.on ? active : muted
     const output = p.vout > 0 ? load : muted
     const wire = (d, stroke) => `<path d="${d}" stroke="${stroke}" fill="none" stroke-width="2.2"/>`
-    const label = (x, y, text, fill = '#435875') =>
+    const label = (x, y, text, fill = 'var(--axis-label, #435875)') =>
       `<text x="${x}" y="${y}" fill="${fill}">${text}</text>`
     const dot = (x, y, fill) => `<circle cx="${x}" cy="${y}" r="3.5" fill="${fill}"/>`
     function diode(n, x, y, angle, length, enabled, dx, dy) {
@@ -25,7 +25,7 @@ const openRect = (() => {
       return `<g transform="translate(${x} ${y}) rotate(${angle})">
         ${wire('M-' + length + ' 0H' + length, ink)}
         <path d="M-9 -10V10L8 0Z" fill="${ink}"/>${wire('M8 -11V11', ink)}
-        </g>${label(x + dx, y + dy, 'D' + n, enabled ? active : '#546881')}`
+        </g>${label(x + dx, y + dy, 'D' + n, enabled ? active : 'var(--axis-label, #546881)')}`
     }
     const pos = p.on && p.vin > 0,
       neg = p.on && p.vin < 0
@@ -52,9 +52,9 @@ const openRect = (() => {
         label(211, 168, '−')
     return `<svg viewBox="0 0 354 192" text-anchor="middle" font-size="13" font-weight="600" role="img" aria-label="${modeText(s.mode)} · ${pathName(s, p)}">
       ${parts}
-      <rect x="44" y="21" width="35" height="14" fill="white" stroke="${color}" stroke-width="2"/>
-      ${label(61, 14, 'Rₛ')}<circle cx="22" cy="86" r="18" fill="white" stroke="${color}" stroke-width="2"/>
-      ${wire('M10 86Q16 72 22 86T34 86', '#3569d8')}${label(45, 64, 'Uᵢ', '#3569d8')}
+      <rect x="44" y="21" width="35" height="14" fill="var(--bg, white)" stroke="${color}" stroke-width="2"/>
+      ${label(61, 14, 'Rₛ')}<circle cx="22" cy="86" r="18" fill="var(--bg, white)" stroke="${color}" stroke-width="2"/>
+      ${wire('M10 86Q16 72 22 86T34 86', 'var(--ch1, #3569d8)')}${label(45, 64, 'Uᵢ', 'var(--ch1, #3569d8)')}
       ${
         s.c
           ? wire('M253 28V96M237 96H269M237 104H269M253 104V176', output) +

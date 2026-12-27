@@ -12,8 +12,8 @@ try {
         $bitmap = [Drawing.Bitmap]::new($size, $size)
         $canvas = [Drawing.Graphics]::FromImage($bitmap)
         $curve = [Drawing.Drawing2D.GraphicsPath]::new()
-        $fill = [Drawing.SolidBrush]::new([Drawing.Color]::FromArgb(32,91,254))
-        $stroke = [Drawing.Pen]::new([Drawing.Color]::White, [single]2.8)
+        $fill = [Drawing.SolidBrush]::new([Drawing.Color]::FromArgb(65,226,205))
+        $stroke = [Drawing.Pen]::new([Drawing.Color]::FromArgb(12,24,34), [single]2.8)
         $stream = [IO.MemoryStream]::new()
         try {
             $canvas.SmoothingMode = 'AntiAlias'

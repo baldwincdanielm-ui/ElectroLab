@@ -2,6 +2,13 @@
 const $ = (id) => document.getElementById(id),
   { mag, phase, source, pins, unit, limits } = EL
 const paths = {
+  dots: 'M5 5h.2M12 5h.2M19 5h.2M5 12h.2M12 12h.2M19 12h.2M5 19h.2M12 19h.2M19 19h.2',
+  schema: 'M3 6h5v4H3zM16 14h5v4h-5zM8 8h5v8h3M13 8h7M4 16h5',
+  search: 'M17 10a7 7 0 1 1-14 0a7 7 0 1 1 14 0M15 15l6 6',
+  chevron: 'M6 9l6 6 6-6',
+  leftPane: 'M3 4h18v16H3zM9 4v16',
+  rightPane: 'M3 4h18v16H3zM15 4v16',
+  check: 'M3 12l6 6L21 6',
   download: 'M12 3V15M7 10L12 15L17 10 M4 15V20H20V15',
   rect: 'M2 12H6M6 5V19L17 12Z M17 5V19M17 12H22',
   three:
@@ -42,6 +49,20 @@ const icon = (k) =>
   paths[k] +
   '"/></svg>'
 const words = {
+  selectTool: '选择|Select',
+  search: '搜索元件|Find components',
+  noMatches: '未找到匹配元件|No matching components',
+  findPart: '定位元件|Locate component',
+  gridToggle: '显示网格 (G)|Show grid (G)',
+  leftPane: '显示元件库|Show library',
+  rightPane: '显示属性与测量|Show inspector and measurements',
+  focusBoard: '切换画布专注模式 (F)|Focus schematic (F)',
+  schematic: '原理图|Schematic',
+  timeBase: '时基|Time base',
+  split: '拖动调整示波器高度，双击还原|Drag to resize scope, double-click to reset',
+  stored: '已自动保存|Autosaved locally',
+  notStored: '自动保存失败|Autosave failed',
+  shared: '分享副本 · 请另存|Shared copy · Save to keep',
   desktop: '下载客户端|Download',
   winDownloads: '下载 ElectroLab|Get ElectroLab',
   rect: '整流实验|Rectifier',
@@ -204,6 +225,8 @@ const words = {
   choose: '点击 CH1 或 CH2 选择测量点|Click CH1 or CH2 to select a probe',
   close: '关闭|Close',
   undoable: '切换后可用撤销返回原电路。|Use Undo to return to the previous circuit.',
+  guide6:
+    '按 / 搜索元件，回车选中第一项。属性栏右上角可按编号定位元件。G 切换网格，F 切换专注模式。桌面布局可收起侧栏，拖动示波器上边缘调节高度，双击还原。窄屏可横向滑动元件栏。|Press / to search and Enter to pick the first match. Locate a part by ID in Properties. G toggles the grid and F focuses the board. On desktop, toggle side panels or drag the scope divider. Double-click to reset it. On phones, swipe the parts strip.',
   guide1:
     '拖入元件，或点选元件再点击画布。依次点击两个圆形端点即可连线。需要分支时，可从同一端点多次接线。交叉的导线不会自动连接。|Drag a part in or click a part and then the board. Click two terminals to wire them. Reuse a terminal to branch. Wire crossings do not connect.',
   guide2:
@@ -280,10 +303,17 @@ function toast(t) {
   toastTimer = setTimeout(() => ($('toast').textContent = ''), 2300)
 }
 function persist() {
-  if (sharedView) return
+  const state = $('storageStatus')
+  if (sharedView) {
+    state.textContent = txt('shared')
+    return
+  }
   try {
     localStorage.setItem(storage, JSON.stringify({ circuit: d, origin, en, selected }))
-  } catch {}
+    state.innerHTML = icon('check') + txt('stored')
+  } catch {
+    state.textContent = txt('notStored')
+  }
 }
 function snap() {
   return JSON.stringify({ d, origin, selected })
@@ -333,7 +363,7 @@ const fmt = (v, u = '', n = 3) => {
 }
 const unitVal = (p, k) => (k === 'f' ? p.f : p.value)
 const colors = ['#2284ec', '#e68a18'],
-  trace = ['#50cdff', '#ffbd4a']
+  trace = ['#57caff', '#ffb856']
 const flip = (p) => p.rot % 2
 const compSymbol = (type, closed = true, tile = false, rot = 0) => {
   const shapes = {
@@ -422,39 +452,17 @@ function labels() {
   document.querySelectorAll('[data-t],[data-icon]').forEach((e) => {
     e.innerHTML = (e.dataset.icon ? icon(e.dataset.icon) : '') + (e.dataset.t ? txt(e.dataset.t) : '')
     if (e.dataset.tip) e.title = e.ariaLabel = txt(e.dataset.tip)
-    if (e.dataset.t && e.tagName === 'BUTTON') e.title = txt(e.dataset.t)
+    if (e.dataset.t && e.tagName === 'BUTTON' && !e.dataset.tip) e.title = txt(e.dataset.t)
   })
   document.querySelectorAll('[data-i]').forEach((e) => (e.innerHTML = icon(e.dataset.i)))
   $('lang').textContent = en ? '中' : 'EN'
-  $('tiles').innerHTML = [
-    ['sources', 'AC', 'DC'],
-    ['current', 'I', 'J'],
-    ['passive', 'R', 'C', 'L', 'S'],
-    ['tools', 'P', 'A', 'U', 'G'],
-    ['links', 'W'],
-  ]
-    .map(
-      ([group, ...types]) =>
-        '<div class="group group-' +
-        group +
-        '">' +
-        txt(group === 'passive' ? 'components' : group) +
-        '</div>' +
-        types
-          .map(
-            (t) =>
-              '<button draggable="' +
-              (t !== 'W') +
-              '" class="tile" data-type="' +
-              t +
-              '">' +
-              tileSvg(t) +
-              txt(t) +
-              '</button>',
-          )
-          .join(''),
-    )
-    .join('')
+  $('filter').placeholder = $('filter').ariaLabel = txt('search')
+  $('lang').ariaLabel = $('lang').title = en ? '切换至中文' : 'Switch to English'
+  $('selector').ariaLabel = $('selector').title = txt('findPart')
+  $('split').ariaLabel = $('split').title = txt('split')
+  $('board').ariaLabel = txt('schematic')
+  $('time').ariaLabel = txt('timeBase')
+  renderLibrary()
   const time = $('time'),
     old = time.value
   time.innerHTML =
@@ -554,7 +562,7 @@ const feedbackLink = () =>
 $('help').onclick = () =>
   showDialog(
     'help',
-    [1, 2, 3, 4, 5]
+    [6, 1, 2, 3, 4, 5]
       .map((i) => '<p>' + txt(sharedView && i === 5 ? 'preview' : 'guide' + i) + '</p>')
       .join('') + feedbackLink(),
   )
@@ -706,9 +714,10 @@ function pathFor(a, b) {
 function draw() {
   const { cx, cy } = dimensions(),
     k = factor * 24
-  surface.style.backgroundImage = 'radial-gradient(circle,#d7dfec 1px, transparent 1.25px)'
-  surface.style.backgroundSize = k + 'px ' + k + 'px'
-  surface.style.backgroundPosition = cx - k / 2 + 'px ' + (cy - k / 2) + 'px'
+  const step = k < 9 ? k * 5 : k
+  surface.style.setProperty('--step', step + 'px')
+  surface.style.setProperty('--gx', cx + 'px')
+  surface.style.setProperty('--gy', cy + 'px')
   $('pct').textContent = Math.round(view.z * 100) + '%'
   let s =
     '<g transform="translate(' +
@@ -762,7 +771,7 @@ function draw() {
       a * 2 +
       '" height="' +
       b * 2 +
-      '" rx="9" fill="' +
+      '" rx="4" fill="' +
       (sel ? '#eaf2ff' : 'transparent') +
       '" stroke="' +
       (sel ? '#628efb' : 'none') +
@@ -900,6 +909,8 @@ function draw() {
         : mode
           ? txt('place') + ' · ' + txt(mode)
           : ''
+  $('toolState').innerHTML = icon(mode === 'W' ? 'wire' : mode.startsWith('CH') ? 'pulse' : mode ? 'plus' : 'pointer') +
+    (mode ? txt(mode) : txt('selectTool'))
   $('pointer').classList.toggle('active', !mode)
   $('wire').classList.toggle('active', mode === 'W')
   document
@@ -972,6 +983,14 @@ function toggle() {
   }
 }
 $('tiles').onclick = (e) => {
+  const group = e.target.closest('[data-group]')?.dataset.group
+  if (group) {
+    if (collapsed.has(group)) collapsed.delete(group)
+    else collapsed.add(group)
+    renderLibrary()
+    $('tiles').querySelector('[data-group="' + group + '"]')?.focus({ preventScroll: true })
+    return
+  }
   const t = e.target.closest('[data-type]')?.dataset.type
   if (t) tool(t)
 }
@@ -1102,8 +1121,14 @@ board.onpointerup = board.onpointercancel = (e) => {
   drag = null
 }
 
-function zoom(f) {
+function zoom(f, pointer = null) {
+  const before = pointer && pos(pointer)
   view.z = Math.max(0.12, Math.min(3, view.z * f))
+  if (pointer) {
+    const after = pos(pointer)
+    view.x += before[0] - after[0]
+    view.y += before[1] - after[1]
+  }
   draw()
 }
 $('smaller').onclick = () => zoom(1 / 1.2)
@@ -1114,10 +1139,10 @@ $('fit').onclick = () => {
 }
 board.onwheel = (e) => {
   e.preventDefault()
-  zoom(e.deltaY > 0 ? 1 / 1.1 : 1.1)
+  zoom(e.deltaY > 0 ? 1 / 1.1 : 1.1, e)
 }
 document.onkeydown = (e) => {
-  if ($('dialog').open || ['INPUT', 'SELECT'].includes(e.target.tagName)) return
+  if ($('dialog').open || $('reportViewer').open || ['INPUT', 'SELECT'].includes(e.target.tagName)) return
   const k = e.key.toLowerCase()
   if (e.ctrlKey || e.metaKey) {
     if (k === 'z' || k === 'y') {
@@ -1134,7 +1159,15 @@ document.onkeydown = (e) => {
     }
     return
   }
+  if (k === '/' && $('filter').getClientRects().length) {
+    e.preventDefault()
+    $('filter').focus()
+  }
+  if (e.altKey || e.repeat) return
+  if (k === 'g') $('gridToggle').click()
+  if (k === 'f') $('focusBoard').click()
   if (k === 'escape') {
+    toggleView('focusBoard', false)
     cancel()
     document.querySelector('.scope').classList.remove('big')
     draw()
@@ -1156,6 +1189,11 @@ const preset = {
 function properties() {
   const area = $('fields'),
     p = active()
+  const selector = $('selector')
+  selector.replaceChildren(...d.parts.map(item => new Option(item.id, item.id)))
+  if (!p) selector.add(new Option('—', ''), 0)
+  selector.value = p?.id || ''
+  selector.disabled = !d.parts.length
   if (line >= 0) {
     area.innerHTML =
       '<div class="propHead"><div class="partIcon">' +
@@ -1396,6 +1434,7 @@ function plot() {
   const max = Math.max(1e-12, ...signals.filter(Boolean).map(mag)),
     limit = max === 1e-12 ? 1 : +round(max * 1.2, 3)
   const duration = Number($('time').value) * 10 || (f ? 2.5 / f : 0.01)
+  $('divisions').textContent = result && signals.some(Boolean) ? fmt(duration / 10, 's') + '/div' : ''
   const timeScale = scaleFor(duration / 2),
     timeUnit = prefix.find((p) => p[0] === timeScale)[1] + 's'
   function stroke(x, y, u, v, c, th = 1) {
@@ -1407,11 +1446,11 @@ function plot() {
     ctx.stroke()
   }
   ctx.font = '12px Consolas,monospace'
-  ctx.fillStyle = '#a1b6cf'
+  ctx.fillStyle = '#93a6bc'
   ctx.textBaseline = 'middle'
   for (let i = 0; i <= 20; i++) {
     const x = x0 + (i * W) / 20
-    stroke(x, y0, x, y0 + H, i % 2 ? '#1d3048' : '#293e58')
+    stroke(x, y0, x, y0 + H, i % 2 ? '#182430' : '#263442')
     ctx.textAlign = 'center'
     if (i % (W < 680 ? 4 : 2) === 0)
       ctx.fillText(
@@ -1422,7 +1461,7 @@ function plot() {
   }
   for (let j = -4; j <= 4; j++) {
     let y = mid - (j * H) / 8
-    stroke(x0, y, w - 22, y, j === 0 ? '#506581' : j % 2 ? '#1d3048' : '#293e58')
+    stroke(x0, y, w - 22, y, j === 0 ? '#506276' : j % 2 ? '#182430' : '#263442')
     ctx.textAlign = 'right'
     if (j % 2 === 0) ctx.fillText(fmt((limit * j) / 4, 'V'), x0 - 8, y, 43)
   }
@@ -1458,8 +1497,8 @@ function plot() {
       ctx.lineTo(x0 + (j * W) / count, y)
     }
     ctx.strokeStyle = trace[i]
-    ctx.lineWidth = 2.35
-    ctx.shadowBlur = 6
+    ctx.lineWidth = 2.1
+    ctx.shadowBlur = 4
     ctx.shadowColor = trace[i] + '50'
     ctx.stroke()
     ctx.shadowBlur = 0
@@ -1521,11 +1560,13 @@ function update(keepFields = false, changed = true) {
   live.className = 'live' + (!running ? ' off' : err ? ' error' : '')
   live.textContent = txt(!running ? 'off' : err ? 'bad' : 'on')
   $('run').innerHTML = icon(running ? 'pause' : 'play') + txt(running ? 'pause' : 'run')
+  $('run').classList.toggle('paused', !running)
   $('run').title = txt(running ? 'pause' : 'run') + ' · ' + txt('ideal')
   $('run').setAttribute('aria-label', $('run').title)
   $('status').textContent = dirty ? txt('waiting') : err ? txt(err) : ''
   const key = circuitKind()
   $('title').textContent = txt(key)
+  $('counts').textContent = en ? `${d.parts.length} parts  ·  ${d.wires.length} wires` : `${d.parts.length} 个元件  ·  ${d.wires.length} 条导线`
   const target = landmark(key)
   const targetLabel = key === 'rlc' ? (en ? 'Resonance' : '谐振频率') : en ? 'Cutoff' : '截止频率'
   const available = target && target >= limits.f[0] && target <= limits.f[1]
@@ -1585,6 +1626,104 @@ function landmark(key) {
             : part('R1').value * part('C1').value))
     : null
 }
+
+// The workbench keeps view settings separate from circuit files and shared snapshots.
+const collapsed = new Set()
+const compactLayout = matchMedia('(max-width:930px)')
+compactLayout.addEventListener('change', renderLibrary)
+function renderLibrary() {
+  const compact = compactLayout.matches
+  const q = compact ? '' : $('filter').value.trim().toLowerCase()
+  const library = [
+    ['sources', 'AC', 'DC', 'I', 'J'],
+    ['components', 'R', 'C', 'L', 'S'],
+    ['tools', 'P', 'A', 'U', 'G'],
+    ['links', 'W'],
+  ]
+  let count = 0
+  $('tiles').innerHTML = library.map(([group, ...types]) => {
+    const matches = types.filter(t => (t + ' ' + words[t]).toLowerCase().includes(q))
+    if (!matches.length) return ''
+    count += matches.length
+    const folded = !compact && !q && collapsed.has(group)
+    const heading = group === 'links' ? '' :
+      `<button class="group" data-group="${group}" aria-expanded="${!folded}" ${q ? 'disabled' : ''}>${icon('chevron')}${txt(group)}</button>`
+    return heading + (folded ? '' : matches.map(t =>
+      `<button draggable="${t !== 'W'}" class="tile${mode === t ? ' active' : ''}" data-type="${t}">${tileSvg(t)}${txt(t)}</button>`,
+    ).join(''))
+  }).join('')
+  $('total').textContent = count
+  $('noMatches').hidden = count > 0
+}
+$('filter').oninput = renderLibrary
+$('filter').onkeydown = e => {
+  if (e.key === 'Escape') {
+    e.preventDefault()
+    $('filter').value = ''
+    renderLibrary()
+    $('filter').blur()
+  } else if (e.key === 'Enter') {
+    const item = $('tiles').querySelector('[data-type]')
+    if (item) {
+      item.click()
+      $('filter').blur()
+    }
+  }
+}
+$('selector').onchange = e => {
+  const p = part(e.target.value)
+  if (!p) return
+  cancel()
+  selected = p.id
+  line = -1
+  view.x = p.x * 24
+  view.y = p.y * 24
+  view.z = Math.max(view.z, 1)
+  draw()
+  properties()
+  persist()
+  $('selector').blur()
+}
+const workspace = document.querySelector('main')
+function toggleView(id, enabled) {
+  if (id === 'focusBoard' && enabled) document.querySelector('.scope').classList.remove('big')
+  $(id).setAttribute('aria-pressed', enabled)
+  workspace.classList.toggle(id, enabled)
+}
+for (const id of ['gridToggle', 'leftPane', 'rightPane', 'focusBoard']) {
+  toggleView(id, id !== 'focusBoard')
+  $(id).onclick = () => toggleView(id, !workspace.classList.contains(id))
+}
+const divider = $('split')
+function sizeScope(percent) {
+  const value = Math.min(55, Math.max(22, Math.round(percent)))
+  divider.setAttribute('aria-valuenow', value)
+  workspace.style.setProperty('--scope-height', value + '%')
+}
+divider.setAttribute('aria-valuemin', 22)
+divider.setAttribute('aria-valuemax', 55)
+sizeScope(38)
+divider.onpointerdown = e => {
+  if (e.button === 0) divider.setPointerCapture(e.pointerId)
+}
+divider.onpointermove = e => {
+  if (!divider.hasPointerCapture(e.pointerId)) return
+  const box = workspace.getBoundingClientRect()
+  sizeScope(100 * (box.bottom - e.clientY) / box.height)
+}
+divider.ondblclick = () => sizeScope(38)
+divider.onkeydown = e => {
+  if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+    e.preventDefault()
+    sizeScope(+divider.getAttribute('aria-valuenow') + (e.key === 'ArrowUp' ? 3 : -3))
+  }
+}
+function setCoordinates(x, y) {
+  $('coords').textContent = 'X: ' + x + '    Y: ' + y
+}
+board.addEventListener('pointermove', e => setCoordinates(...pos(e).map(v => Math.round(v / 24))))
+board.addEventListener('pointerleave', () => setCoordinates('—', '—'))
+setCoordinates('—', '—')
 
 labels()
 autoFit()

@@ -59,7 +59,7 @@ namespace ElectroLab {
             MinimumSize = new Size(650, 520);
             Size = new Size(1360, 900);
             WindowState = FormWindowState.Maximized;
-            BackColor = Color.FromArgb(241, 244, 249);
+            BackColor = Color.FromArgb(14, 19, 27);
             view.Dock = DockStyle.Fill;
             view.AllowExternalDrop = false;
             Controls.Add(view);

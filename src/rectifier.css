@@ -1,34 +1,3 @@
-#rect {
-  background: #e1f5ef;
-  color: #076951;
-}
-#rect:hover {
-  background: #cbecdf;
-}
-@media (max-width: 1440px) {
-  header {
-    gap: 10px;
-    padding-inline: 12px;
-  }
-  .nav {
-    gap: 2px;
-  }
-}
-@media (max-width: 1200px) {
-  .nav #report {
-    font-size: 0;
-    gap: 0;
-  }
-}
-@media (max-width: 690px) {
-  header {
-    gap: 2px;
-    padding-inline: 4px;
-  }
-  .nav {
-    gap: 0;
-  }
-}
 dialog.rectDialog {
   width: min(1110px, 96vw);
   max-width: 96vw;
@@ -56,7 +25,7 @@ dialog.rectDialog {
 }
 #rcReport {
   background: var(--blue);
-  color: white;
+  color: #092228;
 }
 .rcGrid {
   display: grid;
@@ -67,14 +36,14 @@ dialog.rectDialog {
   min-width: 0;
 }
 .rcLeft {
-  background: #f5f8fc;
+  background: var(--raised);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 6px;
   padding: 12px;
 }
 #rcDiagram {
-  background: white;
-  border-radius: 8px;
+  background: var(--bg);
+  border-radius: 6px;
   aspect-ratio: 354/192;
   max-height: 198px;
 }
@@ -83,7 +52,7 @@ dialog.rectDialog {
   height: 100%;
 }
 #rcState {
-  color: #067157;
+  color: var(--blue);
   font-weight: 600;
   text-align: center;
   min-height: 34px;
@@ -98,7 +67,7 @@ dialog.rectDialog {
 .rcFields label,
 #rcMetrics {
   font-size: 12px;
-  color: #53647b;
+  color: var(--muted);
 }
 .rcFields input,
 #rcUrl {
@@ -108,7 +77,8 @@ dialog.rectDialog {
   min-height: 30px;
   font: 15px var(--mono);
   color: var(--ink);
-  border: 1px solid #ccd7e6;
+  background: var(--bg);
+  border: 1px solid var(--line);
   padding: 5px 8px;
   border-radius: 6px;
 }
@@ -120,19 +90,19 @@ dialog.rectDialog {
 #rcTransfer {
   margin-bottom: 12px;
   font-size: 12px;
-  color: #45607c;
+  color: var(--muted);
 }
 #rcTransfer .phBtns {
   margin-top: 4px;
 }
 #rcMessage {
-  color: #2052a0;
+  color: var(--blue);
 }
 .rcFields input:invalid {
   border-color: #ca4141;
 }
 #rcError {
-  color: #b02d32;
+  color: #ff929a;
   font-size: 12px;
   margin-top: 4px;
 }
@@ -148,20 +118,20 @@ dialog.rectDialog {
   padding: 5px 7px;
   min-height: 26px;
   font-size: 12px;
-  color: #3b5573;
-  border: 1px solid #dae4f0;
-  background: white;
+  color: #c1cfe0;
+  border: 1px solid var(--line);
+  background: var(--bg);
 }
 .rcCaps button:hover,
 .rcScrub button:hover,
 .rcCaps [aria-pressed='true'] {
-  background: #e4edff;
-  color: #134abe;
-  border-color: #8caef6;
+  background: var(--sky);
+  color: var(--blue);
+  border-color: #369588;
 }
 .rcScope {
-  border-radius: 12px;
-  background: #122139;
+  border-radius: 6px;
+  background: var(--bg);
   color: white;
   padding: 11px 16px;
 }
@@ -187,7 +157,7 @@ dialog.rectDialog {
 }
 .rcLegend input {
   margin: 0 5px 0 0;
-  accent-color: #3776f9;
+  accent-color: var(--blue);
 }
 #rcChart {
   touch-action: none;
@@ -241,11 +211,11 @@ dialog.rectDialog {
 #rcCompare :is(th, td) {
   padding: 6px 13px;
   font-size: 13px;
-  border-bottom: 1px solid #e1e8f0;
+  border-bottom: 1px solid var(--border);
 }
 #rcCompare th {
-  background: #f2f6fb;
-  color: #495d77;
+  background: var(--raised);
+  color: #bbcce2;
   font-weight: 500;
   font-size: 12px;
 }
@@ -253,8 +223,8 @@ dialog.rectDialog {
   text-align: left;
 }
 #rcCompare tbody tr:first-child {
-  color: #1654bb;
-  background: #f0f6ff;
+  color: #7deade;
+  background: #153337;
   font-weight: 600;
 }
 #rcHint {
@@ -344,13 +314,13 @@ dialog.rectDialog {
 }
 #rcSizer {
   margin-right: auto;
-  color: #006851;
+  color: var(--blue);
   font-weight: 600;
-  background: #e1f5ef;
+  background: var(--sky);
 }
 #rcSizer[aria-expanded='true'] {
-  background: #076956;
-  color: white;
+  background: var(--blue);
+  color: #092228;
 }
 #rcDesign:not([hidden]) {
   display: flex;
@@ -359,15 +329,16 @@ dialog.rectDialog {
   flex-wrap: wrap;
   margin-bottom: 10px;
   padding: 7px 12px;
-  background: #f2faf8;
-  border: 1px solid #c5e9dc;
-  border-radius: 10px;
+  background: #122f31;
+  border: 1px solid #2b605f;
+  border-radius: 6px;
   font-size: 13px;
-  color: #125d50;
+  color: #adefe4;
 }
 #rcTarget {
   width: 76px;
-  border: 1px solid #b3d4cc;
+  background: var(--bg);
+  border: 1px solid var(--line);
   border-radius: 5px;
   padding: 5px;
 }
@@ -379,7 +350,7 @@ dialog.rectDialog {
 #rcApply {
   min-height: 29px;
   padding: 5px 14px;
-  background: #076956;
+  background: var(--blue);
 }
 #rcApply:disabled {
   opacity: 0.55;
