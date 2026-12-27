@@ -1,0 +1,66 @@
+/* Instruments share the workbench controls and scope palette. */
+.measure>h2 {gap:6px;padding-inline:12px}
+.measure>h2>i {display:none}
+#bench {border:1px solid var(--line);min-height:26px;padding:3px 7px;font-size:12px;color:var(--label)}
+#bench svg {display:none}
+#fields:has(.generator) {padding:12px 15px}
+#fields:has(.generator) .propHead {margin-bottom:10px}
+#fields:has(.generator) .ops {margin-top:10px;padding-top:10px}
+.shapes,.ranges {display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.shapes button,.ranges button {background:var(--raised);border-color:var(--line);padding:5px 0;color:var(--label);font-size:12px}
+.shapes button {flex-direction:column;gap:1px}
+.shapes svg {width:28px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6}
+.shapes button[aria-pressed=true],.ranges button[aria-pressed=true] {background:var(--sky);border-color:var(--accent);color:var(--accent)}
+.genFields {display:grid;grid-template-columns:1fr 1fr;gap:9px 12px;margin:12px 0}
+.genFields label,#pulseAdjust label {font-size:12px;color:var(--label);min-width:0}
+.generator .control {height:32px;align-items:center;gap:2px;padding-right:7px}
+.generator .control input {height:100%;font-size:14px;padding:0 2px 0 8px;color:var(--ink);width:0}
+.generator .control small {font:12px var(--mono);color:var(--muted)}
+.genFields .control {margin-top:4px}
+#pulseAdjust .control {width:42%}
+#pulseAdjust .label {margin-top:0}
+#dutySlider {margin:13px 0 17px}
+#generatorInfo span {display:flex;justify-content:space-between;gap:4px;font-size:12px;line-height:1.8;color:var(--muted)}
+#generatorInfo b {font:600 13px/1.7 var(--mono);color:var(--ink)}
+dialog.benchDialog {width:min(646px,96vw);max-width:96vw}
+.instrumentScreen {margin:16px 0;background:#0b121b;border:1px solid #324350;border-radius:6px;padding:15px 19px;color:#bdd0e0;font:14px var(--mono);min-height:160px}
+.instrumentLine,.subRead,.spectrumControls {display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+#dmmValue {display:block;color:#7ce6c9;text-align:right;font:600 clamp(28px,6vw,54px)/1.7 var(--mono);font-variant-numeric:tabular-nums}
+.subRead {padding-top:11px;border-top:1px solid #284054;font-size:13px}
+.subRead b,#specReading {color:#f5fbff;font-size:16px}
+.ranges {grid-template-columns:repeat(3,1fr)}
+.ranges button {min-height:36px;font-size:13px}
+.leads {display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:12px}
+.leads,#branchLabel {display:grid;margin-top:16px}
+.leads b {color:#ff9185;margin-right:7px;font-size:16px}
+.leads label:last-child b {color:var(--muted)}
+.benchDialog select,#swapLeads {display:block;width:100%;min-height:38px;margin-top:6px;font:15px var(--mono);padding:5px 9px}
+#swapLeads {font-size:21px}
+.benchDialog p {font-size:13px;line-height:1.6;margin:14px 0 0}
+#specPlot {width:100%;display:block;margin:12px 0}
+#specPlot g {cursor:pointer}
+#specPlot g:hover text {fill:white}
+.spectrumControls {gap:14px;flex-wrap:nowrap}
+.spectrumControls select {width:80px;margin:0}
+#specCursor {flex:1}
+#specIndex {font:13px var(--mono)}
+@media(min-width:691px) and (max-width:1080px) {
+ .measure>h2 {font-size:12px;padding-inline:7px;gap:5px}
+ .measure #analyze {padding-inline:5px}
+ .measure #analyze svg {display:none}
+}
+@media(min-width:691px) and (max-width:930px) {
+ .tile[data-type=W] {grid-column:span 1}
+}
+@media(max-width:690px) {
+ #bench {min-height:36px}
+ .generator .control {height:38px}
+ dialog.benchDialog {padding:14px}
+ .instrumentScreen {padding:13px 10px;font-size:12px;min-height:132px}
+ .ranges button {font-size:12px}
+ .leads {gap:5px}
+ .subRead b,#specReading {font-size:13px}
+ .benchDialog .studyTabs button {padding-inline:7px}
+ .benchDialog .studyBar {gap:6px}
+ .benchDialog h2 {font-size:15px}
+}

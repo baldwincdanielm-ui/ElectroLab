@@ -14,6 +14,8 @@ for (let [key, file] of [
   ['RECTSTYLE', 'rectifier.css'],
   ['RECT', 'rectifier.js'],
   ['RECTUI', 'rectifier-ui.js'],
+  ['BENCH','bench.js'],
+  ['BENCHSTYLE','bench.css'],
   ['APP', 'app.js'],
   ['REPORT', 'report.js'],
   ['PHASEUI', 'phase-ui.js'],

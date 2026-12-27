@@ -53,6 +53,23 @@
 3. 恢复默认值并打开「分析」。同步扫频时 V2 的交流分量为零，增益约 −9.54 dB。阶跃时两个源同时接入，输出立即达到 7/3 V。试着解释两种分析的区别。
 4. 按 Ctrl+A、Ctrl+D 复制整组电路，改变副本的一只电阻。将 CH1、CH2 分别接到原电路和副本的汇合点，比较两条曲线。
 
+## PWM 实验单 · 为什么滤波后平均值不变？
+
+打开 [PWM 低通滤波](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=pwm)。保留 1 kHz、5 V 峰峰值、2.5 V 偏置，R1 = 1 kΩ，C1 = 220 nF。CH1 接输入，CH2 接电容上端。
+
+1. 先预测再测量。设占空比为 D，高电平时间为 D / f。输入在 0 V 和 5 V 之间切换，平均值为 5D，有效值为 5√D。
+2. 选中 F1，依次设置下表中的占空比。对照「测量结果」记录输出。点击「仪器」，将红表笔接 C1:0，COM 接 G1:0，读取交流有效值。
+3. 恢复 40%，切换「频谱仪」。比较 CH1 与 CH2 的 1 kHz 谱线，检查第 5 次谐波是否为零。导出两份 CSV，比较 1 kHz 和 2 kHz 的衰减。
+4. 把 C1 增大到 1 µF。哪个读数变化更明显，直流分量还是交流有效值？
+
+| 占空比 | 高电平时间 | 输入平均值 | 输入有效值 | 输出平均值（实测） | 输出交流有效值（实测） |
+| --- | --- | --- | --- | --- | --- |
+| 20% | 200 µs | 1 V | 2.236 V | | |
+| 40% | 400 µs | 2 V | 3.162 V | | |
+| 60% | 600 µs | 3 V | 3.873 V | | |
+
+**核对**　周期稳态下，电容每个周期的净电荷变化为零。电阻平均电流为零，平均压降也为零。增大电容会降低交流分量，而不改变本电路的输出平均值。40% 占空比时，第 5 次谐波的幅值因子 sin(5πD) 为零。
+
 ## English lab
 
 [Start with the step response](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=lp&view=step). Close the dialog and select EN if needed. Choose **Measurements → Analyze → Step response**. Keep CH1 at the input and CH2 across the capacitor.

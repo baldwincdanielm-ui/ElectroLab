@@ -204,7 +204,15 @@ function circuitReport(study = null) {
     .map((p) => {
       const t = p.type
       const val = limits[t]
-        ? fmt(p.value, unit[t], 6) +
+        ? (t === 'F'
+            ? waveName(p.shape) +
+              ' · ' +
+              fmt(p.value * 2, 'V', 6) +
+              ' pp · ' +
+              tr('偏置 ', 'Offset ') +
+              fmt(p.offset, 'V', 5) +
+              (p.shape === 'pwm' ? ' · ' + p.duty + '%' : '')
+            : fmt(p.value, unit[t], 6)) +
           (EL.isAC(p) ? ' · ' + fmt(p.f, 'Hz', 6) + ' ∠' + (p.phase || 0) + '°' : '') +
           (t === 'P' ? ' · ' + p.tap + '%' : '')
         : t === 'S'
@@ -218,11 +226,19 @@ function circuitReport(study = null) {
     })
   const f = sources.find(EL.isAC)?.f || 0
   const base = tr('初始电路与稳态工作点', 'Circuit and steady-state operating point')
-  const desc = f
-    ? (z?.tones ? tr('多频叠加', 'Superposition') : fmt(f, 'Hz', 6)) +
-      ' · ' +
-      tr('交流源取峰值，表中读数为有效值', 'Source peak, RMS readings')
-    : 'DC · ' + tr('0 端至 1 端为正方向', 'Positive from pin 0 to pin 1')
+  const desc = z?.periodic
+    ? tr(
+        '周期稳态 · 求解至第 127 次谐波，读数为近似有效值',
+        'Periodic steady state · up to harmonic 127, approximate RMS readings',
+      )
+    : f
+      ? (z?.tones ? tr('多频叠加', 'Superposition') : fmt(f, 'Hz', 6)) +
+        ' · ' +
+        tr(
+          '发生器取峰峰值，其余交流源取峰值，表中读数为有效值',
+          'Generator Vpp, other AC source peaks, RMS readings',
+        )
+      : 'DC · ' + tr('0 端至 1 端为正方向', 'Positive from pin 0 to pin 1')
   let content =
     section(
       tr('实验目的', 'Objective'),
@@ -287,7 +303,7 @@ function circuitReport(study = null) {
       '</div><div class="studyPage">' +
       section(
         txt(mode),
-        `<p>${step ? stepLabel() : tr('所有交流源同步扫频，直流源的交流分量为零。增益为 20 log₁₀(|CH2| / |CH1|)。', 'Synchronous AC sweep, DC suppressed. Gain 20 log₁₀(|CH2| / |CH1|).')}</p><figure>${graph.outerHTML}<figcaption>${step ? 'CH1 / CH2' : 'G / φ'} · ${tr('蓝线 / 橙线', 'Blue / orange')} · ${samples.length} ${tr('个采样点', 'samples')}</figcaption></figure>` +
+        `<p>${step ? stepLabel() : tr('所有交流源同步扫频，发生器取基波，直流源的交流分量为零。增益为 20 log₁₀(|CH2| / |CH1|)。', 'Synchronous fundamental sweep, DC suppressed. Gain 20 log₁₀(|CH2| / |CH1|).')}</p><figure>${graph.outerHTML}<figcaption>${step ? 'CH1 / CH2' : 'G / φ'} · ${tr('蓝线 / 橙线', 'Blue / orange')} · ${samples.length} ${tr('个采样点', 'samples')}</figcaption></figure>` +
           tableHTML(cols, selected.map(sample)),
       ) +
       section(
@@ -314,6 +330,17 @@ function circuitReport(study = null) {
               : fmt(v[0], 'V', 5)
           : '—'),
     )
+    if (z.periodic)
+      z.signals.forEach((s, i) => {
+        if (s)
+          measured.push(
+            'CH' +
+              (i + 1) +
+              tr(' 平均值', ' mean') +
+              ' = ' +
+              fmt(EL.measure(z, 'signals', i).dc, 'V', 5),
+          )
+      })
     if (!z.tones && a && b && mag(a) > 1e-12 && mag(b) > 1e-12) {
       measured.push(txt('gain') + ' = ' + (20 * Math.log10(mag(b) / mag(a))).toFixed(3) + ' dB')
       if (f)

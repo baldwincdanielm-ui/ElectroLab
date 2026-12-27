@@ -8,7 +8,7 @@ function openStudy(mode) {
   const ac = EL.isAC(v)
   const kind = circuitKind(),
     mark = landmark(kind)
-  const rc = kind === 'lp' || kind === 'hp'
+  const rc = kind === 'lp' || kind === 'hp' || kind === 'pwm'
   const tau = rc ? part('R1').value * part('C1').value : null
   const duration = Math.max(1e-9, Math.min(1e6, tau ? 5 * tau : mark ? 2 / mark : ac ? 1 / v.f : 0.01))
   const unitIndex = Math.max(-9, Math.min(0, scaleFor(duration)))
@@ -65,7 +65,9 @@ function openStudy(mode) {
     $('sweepRange').hidden = step
     $('stepRange').hidden = !step
     $('applyHz').hidden = step
-    $('studyNote').textContent = step ? stepLabel() : txt('sweepNote')
+    $('studyNote').textContent = step
+      ? stepLabel()
+      : txt('sweepNote') + (d.parts.some((p) => p.type === 'F') ? ' ' + txt('baseSweep') : '')
     try {
       const span = $('span').valueAsNumber * 10 ** Number($('spanUnit').value)
       rows = step

@@ -1,0 +1,137 @@
+const assert = require('node:assert/strict')
+const { chromium } = require('playwright-core')
+const { readFileSync } = require('node:fs')
+const { pathToFileURL } = require('node:url')
+const path = require('node:path')
+;(async () => {
+  const browser = await chromium.launch({ channel: 'msedge', headless: true })
+  try {
+    const p = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+    const errors = []
+    p.on('pageerror', (err) => errors.push(err.message))
+    p.setDefaultTimeout(5500)
+    p.setDefaultNavigationTimeout(15000)
+    const url = pathToFileURL(path.resolve(__dirname, '../ElectroLab.html')).href
+    const c = (s) => p.click(s),
+      read = (s) => p.innerText(s)
+    const set = async (s, x) => {
+      await p.fill(s, String(x))
+      await p.press(s, 'Enter')
+    }
+    const download = async (selector) => {
+      const [dl] = await Promise.all([p.waitForEvent('download'), c(selector)])
+      return readFileSync(await dl.path(), 'utf8')
+    }
+    await p.goto(url)
+    await c('#cases')
+    await c('[data-key=pwm]')
+    assert.match(await read('#meter'), /3.162 V/)
+    await c('#report')
+    await p.waitForSelector('#htmlDownload:enabled')
+    const report = await p.frameLocator('#paper').locator('body').innerText()
+    assert.match(report, /PWM · 5 V pp/)
+    assert.match(report, /CH2 平均值 = 2 V/)
+    await c('#dismissReport')
+    await c('#bench')
+    assert.match(await read('#dmmValue'), /2.3765/)
+    await p.selectOption('#positive', 'F1:0')
+    assert.match(await read('#dmmValue'), /3.16228/)
+    await c('#swapLeads')
+    assert.match(await read('#dmmScreen'), /-2 V/)
+    await c('[data-range="1"]')
+    await p.selectOption('#branch', 'R1')
+    assert.match(await read('#dmmValue'), /2.086.*mA/)
+    await c('[data-range="2"]')
+    await p.selectOption('#negative', 'C1:0')
+    assert.equal(await read('#dmmValue'), '1 kΩ')
+    await c('#spectrumTab')
+    assert.match(await read('#specReading'), /2.1406/)
+    await c('[data-bin="5"]')
+    assert.match(await read('#specReading'), /^0 V/)
+    await p.press('#specCursor', 'End')
+    assert.match(await read('#spectrumScreen'), /127 kHz/)
+    await p.selectOption('#specChannel', '1')
+    const csv = (await download('#saveSpectrum')).trim().split(/\r?\n/)
+    assert.equal(csv.length, 129)
+    assert.equal(csv[6], '5000,0,')
+    assert(
+      Math.abs(Number(csv[2].split(',')[1]) - 2.140629 / Math.hypot(1, 2 * Math.PI * 0.22)) < 0.00001,
+    )
+    await c('#close')
+    await set('#genDuty', 60)
+    assert.match(await read('#meter'), /3 V/)
+    await p.press('#dutySlider', 'ArrowRight')
+    assert.equal(await p.inputValue('#genDuty'), '61')
+    await c('#undo')
+    assert.equal(await p.inputValue('#genDuty'), '60')
+    await c('#redo')
+    assert.equal(await p.inputValue('#genDuty'), '61')
+    await set('#genDuty', 101)
+    assert.equal(await p.inputValue('#genDuty'), '61')
+    for (const shape of ['sine', 'square', 'triangle', 'pwm']) {
+      await c('[data-shape=' + shape + ']')
+      assert.equal(await p.isVisible('#pulseAdjust'), shape === 'pwm')
+      assert.equal(await read('#status'), '')
+    }
+    await c('#run')
+    await set('#genHz', 2000)
+    await c('#bench')
+    assert(await p.isHidden('#dialog'))
+    await c('#run')
+    await set('#genVpp', 4)
+    await set('#genOffset', 2)
+    await set('#genPhase', -30)
+    assert.match(await read('#generatorInfo'), /305 µs/)
+    assert.match(await read('#meter'), /2.44 V/)
+    const saved = await download('#save')
+    await p.reload()
+    assert.equal(await p.inputValue('#genPhase'), '-30')
+    await c('#share')
+    const link = new URL(await p.inputValue('#shareUrl'))
+    await c('#close')
+    await p.goto(url + '#lab=dc')
+    await c('#bench')
+    assert.equal(await read('#dmmValue'), '6 V')
+    await c('#swapLeads')
+    assert.equal(await read('#dmmValue'), '-6 V')
+    await c('#close')
+    await p.setInputFiles('#file', {
+      name: 'lab.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(saved),
+    })
+    await p.waitForSelector('#genDuty')
+    assert.equal(await p.inputValue('#genHz'), '2000')
+    await p.goto(url + '#lab=pwm')
+    await p.waitForFunction(() => document.getElementById('genDuty')?.value === '40')
+    await p.goto(url + link.hash)
+    await p.waitForFunction(() => document.getElementById('genDuty')?.value === '61')
+    assert.match(await read('#meter'), /2.44 V/)
+    await c('#analyze')
+    assert.match(await read('#studyNote'), /基波/)
+    await c('#step')
+    assert.match(await read('#studyNote'), /峰峰值/)
+    await c('#close')
+    for (const lang of ['zh', 'en']) {
+      if (lang === 'en') await c('#lang')
+      for (const width of [320, 691, 931, 1280]) {
+        await p.setViewportSize({ width, height: 800 })
+        const fits = (selector) =>
+          p.locator(selector).evaluate((n) => n.scrollWidth <= n.clientWidth + 1)
+        for (const s of ['html', '.measure h2', '#fields', '.shapes'])
+          assert(await fits(s), lang + ' ' + width + ' ' + s)
+        await c('#bench')
+        assert(await fits('#dialog'))
+        await c('#spectrumTab')
+        assert(await fits('#dialog'))
+        await c('#close')
+      }
+    }
+    assert.deepEqual(errors, [])
+    console.log(
+      'Generator, meter, spectrum, CSV, report, history, share, offline reload and responsive UI passed',
+    )
+  } finally {
+    await browser.close()
+  }
+})()

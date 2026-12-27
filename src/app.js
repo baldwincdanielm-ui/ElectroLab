@@ -68,7 +68,7 @@ const words = {
   waveHelp:
     '示波器波形，点击固定游标，左右键移动，Esc 释放|Scope trace. Click to pin, arrow keys to move, Escape to release',
   benchGuide:
-    '点击波形固定游标，左右方向键微调，按 Esc 释放。右上角的日月图标可切换明暗模式。|Click a trace to pin the cursor, use the arrow keys to move it and Esc to release. Toggle the workbench theme at the top right.',
+    '点击「仪器」打开万用表和频谱仪。点击波形固定游标，左右方向键微调，按 Esc 释放。右上角的日月图标可切换明暗模式。|Open Tools for the multimeter and spectrum analyzer. Click a trace to pin the cursor, use the arrow keys to move it and Esc to release. Toggle the workbench theme at the top right.',
   selectTool: '选择|Select',
   search: '搜索元件|Find components',
   noMatches: '未找到匹配元件|No matching components',
@@ -92,6 +92,21 @@ const words = {
   tools: '测量与调节|Meters & controls',
   pot: '电位器分压|Potentiometer',
   meters: '伏安法测电阻|Ohm’s law',
+  F: '函数发生器|Generator',
+  instruments: '仪器|Tools',
+  bench: '数字万用表与频谱仪|Multimeter and spectrum analyzer',
+  sine: '正弦|Sine',
+  triangle: '三角|Triangle',
+  square: '方波|Square',
+  pulseWave: 'PWM|PWM',
+  oneGenerator:
+    '每个电路支持一个非正弦发生器，其余源请选择正弦或直流|Use one non-sinusoidal generator. Other sources can be sine or DC.',
+  pwm: 'PWM 低通滤波|PWM low-pass',
+  pwmTip:
+    '调节 F1 的占空比，比较输入脉宽和输出平均值。在仪器中查看滤波前后的谐波。|Adjust F1 duty and compare input pulses to output mean. Inspect the harmonics in Tools.',
+  waveStep:
+    '发生器从零跃升至峰峰值的一半，忽略偏置、波形与初相角。|Generators step from zero to half Vpp without offset, waveform or phase.',
+  baseSweep: '函数发生器仅取基波。|Generators contribute only their fundamental.',
   mix: '交直流叠加|AC + DC superposition',
   mixTip:
     '调节 V2，观察 CH2 的直流偏置。三个电阻相等时，输出为两路输入之和的三分之一。|Adjust V2 to shift CH2. With equal resistors the output is one third of the sum of both inputs.',
@@ -269,7 +284,7 @@ const words = {
   guide3:
     '点击示波器的 CH1 或 CH2，再选导线或端点，测量该点对地电压。增益、相位差按 CH2 相对 CH1 计算。悬停波形可读数。|Choose CH1 or CH2, then a wire or terminal. Both voltages use ground as reference. Gain and phase compare CH2 to CH1. Hover for samples.',
   guide4:
-    '支持多个电压源与电流源。交流源使用峰值，混合频率时通道显示总有效值。点击测量结果旁的「分析」，查看扫频或零初始储能的阶跃响应，导出 CSV。|Combine voltage and current sources. AC uses peaks. Mixed frequencies show total RMS. Select Analyze in Measurements for Bode plots, zero-state step response and CSV export.',
+    '支持多个电压源与电流源。函数发生器使用峰峰值，其余交流源使用峰值。混合频率时通道显示总有效值。点击测量结果旁的「分析」，查看扫频或零初始储能的阶跃响应，导出 CSV。|Combine voltage and current sources. Generators use peak-to-peak voltage. Other AC sources use peaks. Mixed frequencies show total RMS. Select Analyze in Measurements for Bode plots, zero-state step response and CSV export.',
   guide5:
     '自由画布可保存 JSON。整流实验可比较半波和桥式整流，按纹波上限选择滤波电容。三相实验台用线电压有效值，选择 Y 四线、Y 三线或 Δ，点击分享电路后复制链接保存。实验报告可直接填写空白字段，再下载 HTML 或打印为 PDF。|Save the board as JSON. In Rectifier, compare half wave and bridge circuits or size a filter by ripple. Three-phase uses line RMS voltages and Y with neutral, floating Y or delta. Copy a link to preserve it. Fill blank report fields, then save HTML or print to PDF.',
   waiting: '已暂停，运行后更新测量|Paused. Resume for new readings.',
@@ -308,18 +323,21 @@ function clean(data) {
   if (![...EL.cases, 'blank'].includes(x.key)) throw Error('file')
   return {
     key: x.key,
-    parts: x.parts.map(({ id, type, x, y, value, rot, f, phase, closed, tap }) => ({
-      id,
-      type,
-      x,
-      y,
-      rot,
-      value: limits[type] ? value : undefined,
-      f: EL.isAC({ type }) ? f : undefined,
-      phase: EL.isAC({ type }) ? phase : undefined,
-      tap: type === 'P' ? tap : undefined,
-      closed: type === 'S' ? closed : undefined,
-    })),
+    parts: x.parts.map(
+      ({ id, type, x, y, value, rot, f, phase, closed, tap, shape, duty, offset }) => ({
+        id,
+        type,
+        x,
+        y,
+        rot,
+        value: limits[type] ? value : undefined,
+        f: EL.isAC({ type }) ? f : undefined,
+        ...(type === 'F' ? { shape, duty, offset } : {}),
+        phase: EL.isAC({ type }) ? phase : undefined,
+        tap: type === 'P' ? tap : undefined,
+        closed: type === 'S' ? closed : undefined,
+      }),
+    ),
     wires: x.wires,
     junctions: x.junctions?.map(({ id, x, y }) => ({ id, x, y })),
     probes: x.probes,
@@ -379,7 +397,8 @@ function replace(x, reset = false) {
   d = x
   groupIds = []
   if (!reset) origin = structuredClone(x)
-  selected = part('P1')?.id || part('C1')?.id || part('R2')?.id || d.parts[0]?.id || null
+  selected =
+    part('F1')?.id || part('P1')?.id || part('C1')?.id || part('R2')?.id || d.parts[0]?.id || null
   line = -1
   cancel()
   autoFit()
@@ -408,7 +427,7 @@ const unitVal = (p, k) => (k === 'f' ? p.f : p.value)
 const colors = ['#2284ec', '#e68a18'],
   trace = ['#57caff', '#ffb856']
 const flip = (p) => p.rot % 2
-const compSymbol = (type, closed = true, tile = false, rot = 0) => {
+const compSymbol = (type, closed = true, tile = false, rot = 0, shape = 'pwm') => {
   const shapes = {
     P: 'M-48 0H-26M26 0H48 M-26 -9H26V9H-26Z M0 -' + (tile ? 26 : 48) + 'V-10M-5 -17L0 -10L5 -17',
     R: 'M-48 0H-26M26 0H48 M-26 -10H26V10H-26Z',
@@ -434,6 +453,14 @@ const compSymbol = (type, closed = true, tile = false, rot = 0) => {
       '"/>'
     )
   }
+  if (type === 'F')
+    return (
+      '<path d="M-48 0H-24M24 0H48"/><circle r="24" fill="white"/><path transform="rotate(' +
+      (tile ? 0 : -90 * rot) +
+      ')" d="' +
+      shapeIcon(shape) +
+      '"/>'
+    )
   if (type === 'AC' || type === 'DC') {
     const rad = tile ? 21 : 25
     return (
@@ -527,6 +554,7 @@ function labels() {
 words.components = '基础元件|Basic parts'
 words.links = '连接|Connections'
 function showDialog(title, body) {
+  $('dialog').classList.toggle('benchDialog', title === 'bench')
   $('dialog').classList.toggle('rectDialog', title === 'rect')
   $('dialog').classList.toggle('phaseDialog', title === 'three')
   $('dialog').classList.toggle('study', title === 'studies')
@@ -832,11 +860,12 @@ function draw() {
       ')" stroke="' +
       (sel ? '#1e5cfa' : '#20395b') +
       '" stroke-width="3.2">' +
-      compSymbol(p.type, p.closed, false, p.rot) +
+      compSymbol(p.type, p.closed, false, p.rot, p.shape) +
       '</g>'
     if (!g) {
       const anchor = v ? (textX < 0 ? 'end' : 'start') : 'middle'
       let val = limits[p.type] ? fmt(p.value, unit[p.type]) : txt(p.closed ? 'closed' : 'opened')
+      if (p.type === 'F') val = waveName(p.shape) + (p.shape === 'pwm' ? ' ' + p.duty + '%' : '')
       if (p.type === 'P') val += ' · ' + p.tap + '%'
       if (p.type === 'A' || p.type === 'U') {
         const z = EL.reading(result, p.type === 'A' ? 'currents' : 'differences', p.id)
@@ -1017,9 +1046,17 @@ function place(t, xy) {
   do {
     id = (['AC', 'DC'].includes(t) ? 'V' : t) + n++
   } while (part(id))
-  let p = { id, type: t, x, y, rot: ['AC', 'DC', 'C', 'I', 'J', 'P', 'U'].includes(t) ? 1 : 0 }
+  let p = { id, type: t, x, y, rot: ['F', 'AC', 'DC', 'C', 'I', 'J', 'P', 'U'].includes(t) ? 1 : 0 }
   if (limits[t]) p.value = { R: 1000, C: 1e-7, L: 0.01, AC: 5, DC: 9, I: 0.01, J: 0.01, P: 10000 }[t]
   if (EL.isAC(p)) p.f = 1000
+  if (t === 'F')
+    Object.assign(p, {
+      value: 2.5,
+      phase: 0,
+      offset: 2.5,
+      duty: 40,
+      shape: d.parts.some((q) => q.type === 'F' && q.shape !== 'sine') ? 'sine' : 'pwm',
+    })
   if (t === 'P') p.tap = 50
   if (t === 'S') p.closed = false
   remember()
@@ -1451,7 +1488,7 @@ function properties() {
     return
   }
   const t = p.type,
-    keys = !limits[t] ? [] : EL.isAC(p) ? [t, 'f'] : [t]
+    keys = t === 'F' || !limits[t] ? [] : EL.isAC(p) ? [t, 'f'] : [t]
   const form = (k) => {
     const [lo, hi] = limits[k],
       val = unitVal(p, k),
@@ -1512,8 +1549,8 @@ function properties() {
   area.innerHTML =
     `<div class="propHead"><div class="partIcon">${tileSvg(t)}</div>
        <strong>${txt(t)}</strong><span class="partPose">${t === 'G' ? '0 V' : p.rot * 90 + '°'}</span></div>` +
-    keys.map(form).join('') +
-    (EL.isAC(p)
+    (t === 'F' ? generatorPanel(p) : keys.map(form).join('')) +
+    (t !== 'F' && EL.isAC(p)
       ? `<label class="label" for="numPhase">${txt('initialPhase')}</label>
       <div class="control"><input type="number" id="numPhase" min="-360" max="360" step="any" value="${p.phase || 0}"></div>`
       : '') +
@@ -1538,7 +1575,8 @@ function properties() {
     icon('trash') +
     txt('del') +
     '</button></div>'
-  if (EL.isAC(p)) {
+  if (t === 'F') bindGenerator(p)
+  else if (EL.isAC(p)) {
     const field = $('numPhase')
     field.onkeydown = (e) => {
       if (e.key === 'Enter') field.blur()
@@ -1645,6 +1683,22 @@ function meter() {
       ? '−∞ dB'
       : (20 * Math.log10(mag(b) / mag(a))).toFixed(2) + ' dB'
     : '—'
+  if (result?.periodic && !dirty) {
+    const g = result.periodic.g
+    const ch = [0, 1].map((i) => EL.measure(result, 'signals', i))
+    $('meter').innerHTML =
+      ch
+        .map((m, i) =>
+          row(
+            '<span class="pill ' + (i ? 'amber' : '') + '">CH' + (i + 1) + ' RMS</span>',
+            fmt(m?.rms, 'V', 4),
+          ),
+        )
+        .join('') +
+      row(g.id + ' · ' + waveName(g.shape), fmt(g.f, 'Hz', 5), 'sep') +
+      ch.map((m, i) => row('CH' + (i + 1) + (en ? ' mean' : ' 平均值'), fmt(m?.dc, 'V', 5))).join('')
+    return
+  }
   $('meter').innerHTML =
     [a, b]
       .map((v, i) =>
@@ -1699,11 +1753,13 @@ function plot() {
   const signals = result?.signals || [],
     f = result?.f || 0
   const tones = result?.tones || (result ? [result] : [])
-  const fastest = tones.at(-1)?.f || 0
-  const max = Math.max(
-      1e-12,
-      ...signals.map((z, i) => (!z ? 0 : tones.reduce((sum, t) => sum + mag(t.signals[i]), 0))),
-    ),
+  const fastest = result?.periodic?.fastest || tones.at(-1)?.f || 0
+  const max = result?.periodic
+      ? periodicPeak(result)
+      : Math.max(
+          1e-12,
+          ...signals.map((z, i) => (!z ? 0 : tones.reduce((sum, t) => sum + mag(t.signals[i]), 0))),
+        ),
     limit = max === 1e-12 ? 1 : +round(max * 1.2, 3)
   const duration = Number($('time').value) * 10 || (f ? Math.min(2.5 / f, 12 / fastest) : 0.01)
   $('divisions').textContent = result && signals.some(Boolean) ? fmt(duration / 10, 's') + '/div' : ''
@@ -1738,7 +1794,7 @@ function plot() {
     if (j % 2 === 0) ctx.fillText(fmt((limit * j) / 4, 'V'), x0 - 8, y, 43)
   }
   const sample = (i, t) => EL.sample(result, i, t)
-  const tooMany = fastest * duration > W / 5
+  const tooMany = fastest * duration > W / (result?.periodic ? 18 : 5)
   const unavailable = dirty || !result || !signals.some(Boolean) || tooMany
   if (unavailable) held = null
   $('tooltip').setAttribute('aria-live', held == null ? 'off' : 'polite')
@@ -1769,9 +1825,11 @@ function plot() {
     if (!z) return
     ctx.beginPath()
     const count = Math.ceil(Math.max(W, 30 * fastest * duration))
-    for (let j = 0; j <= count; j++) {
-      const y = mid - (sample(i, (duration * j) / count) * H) / (2 * limit)
-      ctx.lineTo(x0 + (j * W) / count, y)
+    const points = result.periodic ? periodicTrace(result, i, duration, count) : null
+    for (let j = 0; j < (points?.length || count + 1); j++) {
+      const at = points ? points[j][0] : j / count
+      const y = mid - ((points ? points[j][1] : sample(i, duration * at)) * H) / (2 * limit)
+      ctx.lineTo(x0 + at * W, y)
     }
     ctx.strokeStyle = trace[i]
     ctx.lineWidth = 2.1
@@ -1944,7 +2002,8 @@ function stepLabel() {
   return (
     (sources.length > 1 ? txt('syncStep') : '0 → ' + fmt(v.value, unit[v.type])) +
     ' · ' +
-    txt('stepNote')
+    txt('stepNote') +
+    (sources.some((p) => p.type === 'F') ? ' ' + txt('waveStep') : '')
   )
 }
 function circuitKind() {
@@ -1956,7 +2015,7 @@ function circuitKind() {
   return isOriginal ? d.key : 'blank'
 }
 function landmark(key) {
-  const presetCircuit = ['lp', 'hp', 'rlc'].includes(key)
+  const presetCircuit = ['lp', 'hp', 'rlc', 'pwm'].includes(key)
   return presetCircuit
     ? 1 /
         (2 *
@@ -2022,7 +2081,7 @@ function renderLibrary() {
   const compact = compactLayout.matches
   const q = compact ? '' : $('filter').value.trim().toLowerCase()
   const library = [
-    ['sources', 'AC', 'DC', 'I', 'J'],
+    ['sources', 'AC', 'DC', 'I', 'J', 'F'],
     ['components', 'R', 'C', 'L', 'S'],
     ['tools', 'P', 'A', 'U', 'G'],
     ['links', 'W'],
@@ -2030,7 +2089,18 @@ function renderLibrary() {
   let count = 0
   $('tiles').innerHTML = library
     .map(([group, ...types]) => {
-      const matches = types.filter((t) => (t + ' ' + words[t]).toLowerCase().includes(q))
+      const matches = types.filter((t) =>
+        (
+          t +
+          ' ' +
+          words[t] +
+          (t === 'F'
+            ? ' pwm sine square triangle pulse waveform signal 信号源 正弦 方波 三角波 脉冲'
+            : '')
+        )
+          .toLowerCase()
+          .includes(q),
+      )
       if (!matches.length) return ''
       count += matches.length
       const folded = !compact && !q && collapsed.has(group)
@@ -2124,6 +2194,7 @@ board.addEventListener('pointermove', (e) => setCoordinates(...pos(e).map((v) =>
 board.addEventListener('pointerleave', () => setCoordinates('—', '—'))
 setCoordinates('—', '—')
 
+$('bench').onclick = openBench
 labels()
 autoFit()
 update()

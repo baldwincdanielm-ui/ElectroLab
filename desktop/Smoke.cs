@@ -61,7 +61,13 @@ sealed class Smoke : LabWindow {
         if (await Task.WhenAny(done.Task, Task.Delay(8000)) != done.Task || !done.Task.Result)
             throw new Exception("Reload failed");
         await Until("document.documentElement.lang === 'en'");
-        Console.WriteLine("PASS: WinForms, WebView2, local storage, board, rectifier, three-phase, JSON/CSV/report exports");
+        await JS("$('cases').click(); document.querySelector('[data-key=pwm]').click(); $('bench').click()");
+        await Until("$('dmmValue').innerText.includes('2.3765')");
+        await JS("$('spectrumTab').click()");
+        await Until("$('specReading').innerText.includes('2.1406')");
+        await PressButton("saveSpectrum");
+        await FileCheck(".csv", "frequency_Hz,voltage_rms_V,phase_deg");
+        Console.WriteLine("PASS: WinForms, WebView2, storage, board, rectifier, three-phase, PWM, meter, spectrum, JSON/CSV/report exports");
     }
 
     [STAThread]

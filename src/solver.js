@@ -1,4 +1,4 @@
-// Ideal multi-source, sinusoidal steady-state or DC circuit analysis. SI units.
+// Ideal multi-source, periodic steady-state or DC circuit analysis. SI units.
 // A signal [a,b] means a*sin(wt) + b*cos(wt); values are peak, not RMS.
 const EL = (() => {
   const add = ([a, b], [c, d]) => [a + c, b + d],
@@ -12,11 +12,12 @@ const EL = (() => {
   const pins = (c) =>
     (c.type === 'G' ? [0] : c.type === 'P' ? [0, 1, 2] : [0, 1]).map((i) => c.id + ':' + i)
   const isCurrent = (c) => ['I', 'J'].includes(c.type)
-  const isAC = (c) => ['AC', 'J'].includes(c.type)
-  const source = (c) => ['AC', 'DC'].includes(c.type) || isCurrent(c)
-  const types = ['AC', 'DC', 'I', 'J', 'R', 'L', 'C', 'S', 'G', 'P', 'A', 'U']
-  const cases = ['lp', 'hp', 'rlc', 'dc', 'switch', 'pot', 'meters', 'parallel', 'mix']
+  const isAC = (c) => ['AC', 'J', 'F'].includes(c.type)
+  const source = (c) => ['AC', 'DC', 'F'].includes(c.type) || isCurrent(c)
+  const types = ['F', 'AC', 'DC', 'I', 'J', 'R', 'L', 'C', 'S', 'G', 'P', 'A', 'U']
+  const cases = ['lp', 'hp', 'rlc', 'dc', 'switch', 'pot', 'meters', 'parallel', 'mix', 'pwm']
   const limits = {
+    F: [0.01, 1000],
     AC: [0.01, 1000],
     DC: [0.01, 1000],
     I: [1e-6, 100],
@@ -27,7 +28,7 @@ const EL = (() => {
     L: [1e-6, 100],
     f: [0.1, 1e6],
   }
-  const unit = { AC: 'V', DC: 'V', I: 'A', J: 'A', P: 'Ω', R: 'Ω', L: 'H', C: 'F', f: 'Hz' }
+  const unit = { F: 'V', AC: 'V', DC: 'V', I: 'A', J: 'A', P: 'Ω', R: 'Ω', L: 'H', C: 'F', f: 'Hz' }
   // Wiper percentage measured from terminal 1. End positions are ideal shorts.
   function branches(parts) {
     return parts.flatMap((p) => {
@@ -66,6 +67,16 @@ const EL = (() => {
       )
         throw Error('file')
       if (isAC(p) && p.phase !== undefined && (!Number.isFinite(p.phase) || Math.abs(p.phase) > 360))
+        throw Error('range')
+      if (
+        p.type === 'F' &&
+        (!shapes.includes(p.shape) ||
+          !Number.isFinite(p.offset) ||
+          Math.abs(p.offset) > 1000 ||
+          !Number.isFinite(p.duty) ||
+          p.duty < 1 ||
+          p.duty > 99)
+      )
         throw Error('range')
       if (p.type === 'P' && (!Number.isInteger(p.tap) || p.tap < 0 || p.tap > 100)) throw Error('range')
       for (const k of [p.type, ...(isAC(p) ? ['f'] : [])]) {
@@ -162,7 +173,47 @@ const EL = (() => {
     })
     return { parts, all, sources, ground, root, idx, n: nodes.length }
   }
-  function solveTone(d, f) {
+  const shapes = ['sine', 'square', 'triangle', 'pwm']
+  const harmonics = 127
+  const complexWave = (v) => v.type === 'F' && v.shape !== 'sine'
+  const fraction = (v) => (v.shape === 'pwm' ? v.duty / 100 : 0.5)
+  function generator(v, t) {
+    const cycles = t * v.f + (v.phase || 0) / 360
+    const x = cycles - Math.floor(cycles + 1e-12)
+    const unit =
+      v.shape === 'sine'
+        ? Math.sin(2 * Math.PI * x)
+        : v.shape === 'triangle'
+          ? 1 - 4 * Math.abs(((x + 0.25) % 1) - 0.5)
+          : x < fraction(v) - 1e-12
+            ? 1
+            : -1
+    return v.offset + v.value * unit
+  }
+  // Fourier coefficients use sine as the phase reference. The rectangular
+  // high interval starts at zero, so changing duty also shifts the fundamental.
+  function driveAt(v, f) {
+    if (!isAC(v)) return f ? zero : [v.value, 0]
+    if (!f) return [v.type === 'F' ? v.offset + v.value * (2 * fraction(v) - 1) : 0, 0]
+    const k = Math.round(f / v.f)
+    if (!k || k > 1e6 || Math.abs(f - k * v.f) > f * 1e-14) return zero
+    const phi = (k * (v.phase || 0) * Math.PI) / 180
+    let amp = v.value,
+      angle = phi
+    if (!complexWave(v)) {
+      if (k !== 1) return zero
+    } else if (v.shape === 'triangle') {
+      if (!(k % 2)) return zero
+      amp *= (8 * (k % 4 === 1 ? 1 : -1)) / (Math.PI * k) ** 2
+    } else {
+      const a = Math.PI * k * fraction(v)
+      if (Math.abs(Math.sin(a)) < 1e-13) return zero
+      amp *= (4 * Math.sin(a)) / (Math.PI * k)
+      angle += Math.PI / 2 - a
+    }
+    return [amp * Math.cos(angle), amp * Math.sin(angle)]
+  }
+  function solveTone(d, f, test = null) {
     const { parts, all, sources, ground, root, idx, n } = topology(d, false, f)
     const meters = parts.filter((p) => p.type === 'A')
     const om = 2 * Math.PI * f,
@@ -198,9 +249,7 @@ const EL = (() => {
     }
     sources.forEach(({ v, pos, minus }, i) => {
       const k = n + i
-      const angle = isAC(v) ? ((v.phase || 0) * Math.PI) / 180 : 0
-      const drive =
-        (isAC(v) ? v.f : 0) === f ? [v.value * Math.cos(angle), v.value * Math.sin(angle)] : zero
+      const drive = test ? (test.drive === v.id ? one : zero) : driveAt(v, f)
       if (isCurrent(v)) {
         stamp(pos, N, drive)
         stamp(minus, N, neg(drive))
@@ -211,6 +260,12 @@ const EL = (() => {
         A[k][N] = drive
       }
     })
+    if (test?.pins) {
+      const [a, b] = test.pins
+      for (const pin of [a, b]) if (idx(pin) < 0 && root(pin) !== ground) throw Error('floating')
+      stamp(idx(a), N, one)
+      stamp(idx(b), N, neg(one))
+    }
     meters.forEach((p, i) => voltageBranch(...pins(p).map(idx), offset + i))
     // Scale rows before Gaussian elimination with partial pivoting.
     for (let row of A) {
@@ -262,11 +317,54 @@ const EL = (() => {
   function solve(d) {
     const src = validate(d).parts.filter(source)
     if (!src.length) throw Error('source')
-    const bands = [...new Set(src.map((v) => (isAC(v) ? v.f : 0)))].sort((a, b) => a - b)
-    const tones = bands.map((f) => solveTone(d, f))
+    const complex = src.filter(complexWave)
+    if (complex.length > 1) throw Error('oneGenerator')
+    const g = complex[0]
+    const bands = new Set()
+    for (const v of src) {
+      if (!isAC(v) || driveAt(v, 0)[0]) bands.add(0)
+      if (isAC(v)) bands.add(v.f)
+    }
+    if (g)
+      for (let k = 2; k <= harmonics; k++) {
+        const f = g.f * k
+        if (mag(driveAt(g, f))) bands.add(f)
+      }
+    const frequencies = [...bands]
+      .sort((a, b) => a - b)
+      .filter((f, i, arr) => i === 0 || f - arr[i - 1] > f * 1e-14)
+    const tones = frequencies.map((f) => solveTone(d, f))
     if (tones.length === 1) return tones[0]
-    // The top-level phasors are for the lowest AC frequency only.
-    return { ...tones.find((t) => t.f), tones }
+    const result = { ...tones.find((t) => t.f), tones }
+    if (g) {
+      // Keep ideal edges on the direct path. Beyond the resolved band we
+      // approximate the transfer by the real part at the band edge. Remove
+      // these same terms from the trace to avoid counting harmonics twice.
+      const path = solveTone(d, g.f * harmonics, { drive: g.id })
+      const basis = tones.map((t) => driveAt(g, t.f))
+      const variance =
+        g.value ** 2 * (g.shape === 'triangle' ? 1 / 3 : 4 * fraction(g) * (1 - fraction(g)))
+      const tailPower = Math.max(
+        0,
+        variance - basis.reduce((s, z, i) => s + (tones[i].f ? mag(z) ** 2 / 2 : 0), 0),
+      )
+      const gains = path.signals.map((z) => z?.[0] || 0)
+      const residuals = tones.map((t, k) =>
+        t.signals.map((z, i) => z && add(z, neg(mul([gains[i], 0], basis[k])))),
+      )
+      result.periodic = {
+        g: { ...g },
+        path,
+        tailPower,
+        gains,
+        residuals,
+        fastest: Math.max(...src.map((v) => (isAC(v) ? v.f : 0))),
+      }
+    }
+    return result
+  }
+  function tailGain(r, field, key) {
+    return r.periodic?.path[field][key]?.[0] || 0
   }
   function reading(r, field, key) {
     if (!r || !r[field][key]) return null
@@ -277,24 +375,67 @@ const EL = (() => {
       if (!z) return null
       power += mag(z) ** 2 / (t.f ? 2 : 1)
     }
+    if (r.periodic) power += r.periodic.tailPower * tailGain(r, field, key) ** 2
     return Math.sqrt(power)
   }
   function sample(r, i, time) {
     if (!r.signals[i]) return null
-    let sum = 0
+    const wave = r.periodic
+    let sum = wave ? wave.gains[i] * generator(wave.g, time) : 0
+    let k = 0
     for (const t of r.tones || [r]) {
-      const [a, b] = t.signals[i]
+      const [a, b] = wave ? wave.residuals[k++][i] : t.signals[i]
       const angle = 2 * Math.PI * t.f * time
       sum += t.f ? a * Math.sin(angle) + b * Math.cos(angle) : a
     }
     return sum
   }
   function supplied(r, id) {
+    const tail = r.periodic
+      ? r.periodic.tailPower * tailGain(r, 'differences', id) * tailGain(r, 'currents', id)
+      : 0
     return (r.tones || [r]).reduce((sum, t) => {
       const [u, v] = t.differences[id],
         [i, j] = t.currents[id]
       return sum - (u * i + v * j) / (t.f ? 2 : 1)
-    }, 0)
+    }, -tail)
+  }
+  function measure(r, field, a, b = null) {
+    if (!r || !r[field][a] || (b != null && !r[field][b])) return null
+    let dc = 0,
+      power = 0
+    for (const t of r.tones || [r]) {
+      if (!t[field][a] || (b != null && !t[field][b])) return null
+      const z = add(t[field][a], neg(t[field][b] || zero))
+      if (t.f) power += mag(z) ** 2 / 2
+      else dc = z[0]
+    }
+    if (r.periodic) power += r.periodic.tailPower * (tailGain(r, field, a) - tailGain(r, field, b)) ** 2
+    return { dc, ac: Math.sqrt(power), rms: Math.sqrt(power + dc * dc) }
+  }
+  // Keep empty bins in harmonic spectra. Mixed non-integer frequencies
+  // instead get one row per resolved frequency.
+  function spectrum(r, i) {
+    if (!r.signals[i]) return []
+    const rows = (r.tones || [r]).map((t) => {
+      const z = t.signals[i],
+        v = mag(z)
+      return [t.f, v / (t.f ? Math.SQRT2 : 1), t.f && v > 1e-12 ? phase(z) : '']
+    })
+    const base = r.periodic?.g.f
+    if (
+      !base ||
+      !rows.every(([f]) => f <= base * harmonics && Math.abs(f / base - Math.round(f / base)) < 1e-10)
+    )
+      return rows
+    const bins = Array.from({ length: harmonics + 1 }, (_, n) => [n * base, 0, ''])
+    for (const row of rows) bins[Math.round(row[0] / base)] = row
+    return bins
+  }
+  // Small-signal DC resistance: suppress independent sources, inject 1 A.
+  function resistance(d, a, b) {
+    const z = solveTone(d, 0, { pins: [a, b] })
+    return Math.abs(z.volts[a][0] - z.volts[b][0])
   }
   function example(key) {
     const parts = [],
@@ -305,6 +446,15 @@ const EL = (() => {
       parts.push(p)
     }
     if (key === 'blank') return { key, parts, wires, probes: [null, null] }
+    if (key === 'pwm') {
+      part('F1', 'F', -8, 0, 1, 2.5, 1000)
+      Object.assign(parts[0], { shape: 'pwm', duty: 40, offset: 2.5, phase: 0 })
+      part('R1', 'R', 0, -4, 0, 1000)
+      part('C1', 'C', 8, 0, 1, 2.2e-7)
+      part('G1', 'G', 0, 4, 0)
+      wires.push(['F1:0', 'R1:0'], ['R1:1', 'C1:0'], ['C1:1', 'G1:0'], ['F1:1', 'G1:0'])
+      return { key, parts, wires, probes: ['F1:0', 'C1:0'] }
+    }
     if (key === 'mix') {
       part('V1', 'AC', -10, 0, 1, 4, 1000)
       part('R1', 'R', -5, -4, 0, 1000)
@@ -379,6 +529,12 @@ const EL = (() => {
   return {
     solve,
     solveTone,
+    shapes,
+    generator,
+    harmonics,
+    measure,
+    resistance,
+    spectrum,
     reading,
     sample,
     supplied,
