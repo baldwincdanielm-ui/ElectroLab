@@ -64,3 +64,24 @@ dialog.benchDialog {width:min(646px,96vw);max-width:96vw}
  .benchDialog .studyBar {gap:6px}
  .benchDialog h2 {font-size:15px}
 }
+
+@media (max-width:540px){
+  .study .studyTabs{display:grid;grid-template-columns:repeat(3,1fr);width:100%}
+  .study .studyTabs button{padding-inline:2px;min-height:34px}
+  .studyExports{margin-left:auto}
+}
+@media(min-width:691px) and (max-width:930px){
+  #tiles{grid-template-columns:repeat(9,minmax(0,1fr))}
+}
+
+#board [data-id] circle.emission {fill:#fca31d}
+#deviceReadings {padding:5px 16px 2px;color:#cfdfef;font:13px var(--mono);border-top:1px solid #314662}
+#deviceReadings div {display:grid;grid-template-columns:1fr 1fr 1.6fr 1.6fr;align-items:center;padding:4px 0}
+#deviceReadings span:nth-last-child(-n+2){text-align:right}
+#deviceReadings .conducting {color:#50e0c4}
+@media(max-width:540px){
+ #deviceReadings {padding-inline:0;font-size:11px}
+}
+@media(min-width:931px){
+ .library .tile,.library .tile[data-type=W]{height:clamp(24px,calc(4.5vh - 14px),40px)}
+}

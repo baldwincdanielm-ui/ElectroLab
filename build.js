@@ -9,6 +9,7 @@ for (let [key, file] of [
   ['EXTRA', 'extra.css'],
   ['SOLVER', 'solver.js'],
   ['EDITOR', 'editor.js'],
+  ['TRANSIENT', 'transient.js'],
   ['ANALYSIS', 'analysis.js'],
   ['THREE', 'three.js'],
   ['RECTSTYLE', 'rectifier.css'],

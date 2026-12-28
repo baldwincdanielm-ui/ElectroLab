@@ -10,13 +10,31 @@ const EL = (() => {
   const zero = [0, 0],
     one = [1, 0]
   const pins = (c) =>
-    (c.type === 'G' ? [0] : c.type === 'P' ? [0, 1, 2] : [0, 1]).map((i) => c.id + ':' + i)
+    (c.type === 'G' ? [0] : ['P', 'M'].includes(c.type) ? [0, 1, 2] : [0, 1]).map((i) => c.id + ':' + i)
   const isCurrent = (c) => ['I', 'J'].includes(c.type)
   const isAC = (c) => ['AC', 'J', 'F'].includes(c.type)
   const source = (c) => ['AC', 'DC', 'F'].includes(c.type) || isCurrent(c)
-  const types = ['F', 'AC', 'DC', 'I', 'J', 'R', 'L', 'C', 'S', 'G', 'P', 'A', 'U']
-  const cases = ['lp', 'hp', 'rlc', 'dc', 'switch', 'pot', 'meters', 'parallel', 'mix', 'pwm']
+  const semiconductor = (p) => ['D', 'E', 'M'].includes(p.type)
+  const needsTransient = (d) => d.parts.some(semiconductor) || d.parts.filter(complexWave).length > 1
+  const types = ['D', 'E', 'M', 'F', 'AC', 'DC', 'I', 'J', 'R', 'L', 'C', 'S', 'G', 'P', 'A', 'U']
+  const cases = [
+    'lp',
+    'hp',
+    'rlc',
+    'dc',
+    'switch',
+    'pot',
+    'meters',
+    'parallel',
+    'mix',
+    'pwm',
+    'diode',
+    'dimmer',
+  ]
   const limits = {
+    D: [0.05, 2],
+    E: [0.5, 5],
+    M: [0.1, 12],
     F: [0.01, 1000],
     AC: [0.01, 1000],
     DC: [0.01, 1000],
@@ -28,7 +46,21 @@ const EL = (() => {
     L: [1e-6, 100],
     f: [0.1, 1e6],
   }
-  const unit = { F: 'V', AC: 'V', DC: 'V', I: 'A', J: 'A', P: 'Ω', R: 'Ω', L: 'H', C: 'F', f: 'Hz' }
+  const unit = {
+    D: 'V',
+    E: 'V',
+    M: 'V',
+    F: 'V',
+    AC: 'V',
+    DC: 'V',
+    I: 'A',
+    J: 'A',
+    P: 'Ω',
+    R: 'Ω',
+    L: 'H',
+    C: 'F',
+    f: 'Hz',
+  }
   // Wiper percentage measured from terminal 1. End positions are ideal shorts.
   function branches(parts) {
     return parts.flatMap((p) => {
@@ -214,6 +246,7 @@ const EL = (() => {
     return [amp * Math.cos(angle), amp * Math.sin(angle)]
   }
   function solveTone(d, f, test = null) {
+    if (d.parts.some(semiconductor)) throw Error('transientOnly')
     const { parts, all, sources, ground, root, idx, n } = topology(d, false, f)
     const meters = parts.filter((p) => p.type === 'A')
     const om = 2 * Math.PI * f,
@@ -367,6 +400,7 @@ const EL = (() => {
     return r.periodic?.path[field][key]?.[0] || 0
   }
   function reading(r, field, key) {
+    if (r?.transient) return r.transient.measure(field, key)?.rms ?? null
     if (!r || !r[field][key]) return null
     if (!r.f) return r[field][key][0]
     let power = 0
@@ -379,6 +413,7 @@ const EL = (() => {
     return Math.sqrt(power)
   }
   function sample(r, i, time) {
+    if (r.transient) return r.transient.sample(i, time)
     if (!r.signals[i]) return null
     const wave = r.periodic
     let sum = wave ? wave.gains[i] * generator(wave.g, time) : 0
@@ -391,6 +426,7 @@ const EL = (() => {
     return sum
   }
   function supplied(r, id) {
+    if (r.transient) return r.transient.supplied(id)
     const tail = r.periodic
       ? r.periodic.tailPower * tailGain(r, 'differences', id) * tailGain(r, 'currents', id)
       : 0
@@ -401,6 +437,7 @@ const EL = (() => {
     }, -tail)
   }
   function measure(r, field, a, b = null) {
+    if (r?.transient) return r.transient.measure(field, a, b)
     if (!r || !r[field][a] || (b != null && !r[field][b])) return null
     let dc = 0,
       power = 0
@@ -446,6 +483,54 @@ const EL = (() => {
       parts.push(p)
     }
     if (key === 'blank') return { key, parts, wires, probes: [null, null] }
+    if (key === 'diode') {
+      part('V1', 'AC', -11, 0, 1, 10, 50)
+      part('R1', 'R', -6, -4, 0, 100)
+      part('D1', 'D', 1, -4, 0, 0.7)
+      part('C1', 'C', 6, 0, 1, 10e-6)
+      part('R2', 'R', 11, 0, 1, 1000)
+      part('G1', 'G', 0, 4, 0)
+      wires.push(
+        ['V1:0', 'R1:0'],
+        ['R1:1', 'D1:0'],
+        ['D1:1', 'N1:0'],
+        ['N1:0', 'C1:0'],
+        ['N1:0', 'R2:0'],
+        ['R2:1', 'N2:0'],
+        ['C1:1', 'N2:0'],
+        ['N2:0', 'G1:0'],
+        ['V1:1', 'G1:0'],
+      )
+      return {
+        key,
+        parts,
+        wires,
+        junctions: [
+          { id: 'N1', x: 6, y: -4 },
+          { id: 'N2', x: 6, y: 4 },
+        ],
+        probes: ['V1:0', 'N1:0'],
+      }
+    }
+    if (key === 'dimmer') {
+      part('F1', 'F', -1, 2, 1, 2.5, 1000)
+      Object.assign(parts[0], { shape: 'pwm', duty: 40, offset: 2.5, phase: 0 })
+      part('V1', 'DC', -10, 0, 1, 5)
+      part('R1', 'R', -5, -5, 0, 330)
+      part('E1', 'E', 2, -5, 0, 2)
+      part('M1', 'M', 9, 0, 1, 2.5)
+      part('G1', 'G', -1, 5, 0)
+      wires.push(
+        ['V1:0', 'R1:0'],
+        ['R1:1', 'E1:0'],
+        ['E1:1', 'M1:0'],
+        ['M1:2', 'F1:0'],
+        ['M1:1', 'G1:0'],
+        ['F1:1', 'G1:0'],
+        ['V1:1', 'G1:0'],
+      )
+      return { key, parts, wires, probes: ['F1:0', 'M1:0'] }
+    }
     if (key === 'pwm') {
       part('F1', 'F', -8, 0, 1, 2.5, 1000)
       Object.assign(parts[0], { shape: 'pwm', duty: 40, offset: 2.5, phase: 0 })
@@ -529,6 +614,8 @@ const EL = (() => {
   return {
     solve,
     solveTone,
+    semiconductor,
+    needsTransient,
     shapes,
     generator,
     harmonics,

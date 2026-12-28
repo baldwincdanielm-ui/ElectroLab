@@ -70,6 +70,18 @@
 
 **核对**　周期稳态下，电容每个周期的净电荷变化为零。电阻平均电流为零，平均压降也为零。增大电容会降低交流分量，而不改变本电路的输出平均值。40% 占空比时，第 5 次谐波的幅值因子 sin(5πD) 为零。
 
+## 瞬态实验单 · LED 为何变亮？
+
+打开 [PWM 调光](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=dimmer)。保持直流电源 5 V、R1 为 330 Ω、LED 正向压降 2 V、MOS 管阈值 2.5 V。
+
+1. 选中 F1，保持 0–5 V、1 kHz。把占空比分别设为 20%、40%、80%，记录 E1 平均电流。先算导通时的电流，再乘以占空比。记得计入 LED 的 10 Ω 和 M1 的 0.1 Ω 导通电阻。
+2. 在 40% 下点击「分析」，比较 0.25 ms 与 0.50 ms 两个时刻的栅极电压、漏极电压和 E1 电流。导出 CSV，找出 0.4 ms 附近的两行，解释为何时间戳相同。
+3. 把 M1 的阈值提高到 6 V。平均电流如何变化？撤销这次改动后，把占空比提高到 80%，再比较平均电流和导通电流。
+
+**核对**　导通电流约 8.82 mA。忽略漏电，三个占空比下的平均电流约为 1.76、3.53、7.06 mA。提高占空比延长了导通时间。阈值超过栅极最高电压时，M1 保持截止。
+
+**延伸**　打开 [二极管半波整流](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=diode&view=transient)，分别检查 5 ms 和 15 ms 的 D1 状态。默认电路中，CH2 在这两个时刻分别约为 7.76 V 和 3.41 V。D1 截止时，由 C1 向负载供电。增大 C1，再比较第一个充电峰和后续波峰。
+
 ## English lab
 
 [Start with the step response](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=lp&view=step). Close the dialog and select EN if needed. Choose **Measurements → Analyze → Step response**. Keep CH1 at the input and CH2 across the capacitor.

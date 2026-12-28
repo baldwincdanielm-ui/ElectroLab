@@ -158,6 +158,10 @@ function openBench() {
       <p id="specNote"></p>
     </div>`,
   )
+  if (r.transient) {
+    $('spectrumTab').disabled = true
+    document.querySelector('[data-range="2"]').disabled = true
+  }
   let range = 0
   const plus = $('positive'),
     minus = $('negative')
@@ -183,7 +187,7 @@ function openBench() {
     } else {
       const m =
         range === 0 ? EL.measure(r, 'volts', a, b) : EL.measure(r, 'currents', $('branch').value)
-      primary = fmt(r.f ? m?.rms : m?.dc, unit, 6)
+      primary = fmt(r.transient || r.f ? m?.rms : m?.dc, unit, 6)
       detail = `<div class="subRead"><span>DC <b>${fmt(m?.dc, unit, 5)}</b></span><span>AC RMS <b>${fmt(m?.ac, unit, 5)}</b></span></div>`
       note = range
         ? tr(
@@ -196,7 +200,12 @@ function openBench() {
           )
     }
     $('dmmScreen').innerHTML =
-      `<div class="instrumentLine"><span>${range === 1 ? $('branch').value : a + ' − ' + b}</span><span>${range === 2 ? 'Ω' : r.f ? 'AC + DC RMS' : 'DC'}</span></div><output id="dmmValue">${primary}</output>${detail}`
+      `<div class="instrumentLine"><span>${range === 1 ? $('branch').value : a + ' − ' + b}</span><span>${range === 2 ? 'Ω' : r.transient ? 'RMS · ' + fmt(r.transient.span, 's') : r.f ? 'AC + DC RMS' : 'DC'}</span></div><output id="dmmValue">${primary}</output>${detail}`
+    if (r.transient)
+      note = tr(
+        '主读数为时间窗内的总有效值。DC 为带符号平均值，AC RMS 为去均值后的有效值。瞬态下停用电阻档和频谱。',
+        'Window RMS. DC is the signed mean, AC RMS excludes the mean. Resistance and spectrum are unavailable in transient mode.',
+      )
     $('meterNote').textContent =
       note +
       (range !== 2 && r.periodic

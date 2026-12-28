@@ -193,7 +193,7 @@ function circuitReport(study = null) {
   // Reports use the current snapshot, even if the main scope is frozen.
   let z
   try {
-    z = EL.solve(d)
+    z = study?.snapshot || solveBoard()
   } catch (e) {
     if (!study) return toast(txt(e.message))
   }
@@ -225,38 +225,48 @@ function circuitReport(study = null) {
       return [p.id, txt(t), val, read('differences', 'V'), read('currents', 'A')]
     })
   const f = sources.find(EL.isAC)?.f || 0
-  const base = tr('初始电路与稳态工作点', 'Circuit and steady-state operating point')
-  const desc = z?.periodic
-    ? tr(
-        '周期稳态 · 求解至第 127 次谐波，读数为近似有效值',
-        'Periodic steady state · up to harmonic 127, approximate RMS readings',
-      )
-    : f
-      ? (z?.tones ? tr('多频叠加', 'Superposition') : fmt(f, 'Hz', 6)) +
-        ' · ' +
-        tr(
-          '发生器取峰峰值，其余交流源取峰值，表中读数为有效值',
-          'Generator Vpp, other AC source peaks, RMS readings',
+  const base = z?.transient
+    ? tr('电路与瞬态测量', 'Circuit and transient measurements')
+    : tr('初始电路与稳态工作点', 'Circuit and steady-state operating point')
+  const desc = z?.transient
+    ? tr('上电起算 · 电压电流为时间窗内有效值 · ', 'From startup · Window RMS readings · ') +
+      fmt(z.transient.span, 's', 6)
+    : z?.periodic
+      ? tr(
+          '周期稳态 · 求解至第 127 次谐波，读数为近似有效值',
+          'Periodic steady state · up to harmonic 127, approximate RMS readings',
         )
-      : 'DC · ' + tr('0 端至 1 端为正方向', 'Positive from pin 0 to pin 1')
+      : f
+        ? (z?.tones ? tr('多频叠加', 'Superposition') : fmt(f, 'Hz', 6)) +
+          ' · ' +
+          tr(
+            '发生器取峰峰值，其余交流源取峰值，表中读数为有效值',
+            'Generator Vpp, other AC source peaks, RMS readings',
+          )
+        : 'DC · ' + tr('0 端至 1 端为正方向', 'Positive from pin 0 to pin 1')
   let content =
     section(
       tr('实验目的', 'Objective'),
       '<p>' +
-        (study
-          ? study.mode === 'step'
-            ? tr(
-                '观察零初始储能下两个测量点对阶跃输入的响应。',
-                'Observe the zero-state step response at both probes.',
-              )
+        (z?.transient
+          ? tr(
+              '观察实际激励下的上电波形，比较两个测量点的电压。',
+              'Compare startup voltages at the two probes using the configured sources.',
+            )
+          : study
+            ? study.mode === 'step'
+              ? tr(
+                  '观察零初始储能下两个测量点对阶跃输入的响应。',
+                  'Observe the zero-state step response at both probes.',
+                )
+              : tr(
+                  '测量 CH2 相对 CH1 的幅频与相频特性。',
+                  'Measure the gain and phase of CH2 relative to CH1.',
+                )
             : tr(
-                '测量 CH2 相对 CH1 的幅频与相频特性。',
-                'Measure the gain and phase of CH2 relative to CH1.',
-              )
-          : tr(
-              '用节点分析法计算工作点，对比各支路电压与电流。',
-              'Use nodal analysis to compare branch voltages and currents.',
-            )) +
+                '用节点分析法计算工作点，对比各支路电压与电流。',
+                'Use nodal analysis to compare branch voltages and currents.',
+              )) +
         '</p>',
     ) +
     section(
@@ -266,11 +276,14 @@ function circuitReport(study = null) {
     )
   if (study) {
     const { mode, rows: samples, index } = study,
-      step = mode === 'step'
+      step = mode !== 'sweep'
     const cols = step
       ? ['t (s)', 'CH1 (V)', 'CH2 (V)']
       : ['f (Hz)', 'G (dB)', 'φ (°)', 'CH1 peak (V)', 'CH2 peak (V)']
-    const sample = (i) => samples[i].map((v) => (v == null ? '—' : round(v, 6)))
+    const devices = Studies.deviceColumns(study.snapshot)
+    cols.push(...devices.map(([name]) => name))
+    const sample = (i) =>
+      [...samples[i], ...devices.map(([, v]) => v[i])].map((v) => (v == null ? '—' : round(v, 6)))
     const graph = $('trace').cloneNode(true)
     graph.setAttribute('viewBox', '0 0 ' + $('trace').clientWidth + ' ' + $('trace').clientHeight)
     graph.querySelectorAll('text').forEach((t) => {
@@ -303,13 +316,26 @@ function circuitReport(study = null) {
       '</div><div class="studyPage">' +
       section(
         txt(mode),
-        `<p>${step ? stepLabel() : tr('所有交流源同步扫频，发生器取基波，直流源的交流分量为零。增益为 20 log₁₀(|CH2| / |CH1|)。', 'Synchronous fundamental sweep, DC suppressed. Gain 20 log₁₀(|CH2| / |CH1|).')}</p><figure>${graph.outerHTML}<figcaption>${step ? 'CH1 / CH2' : 'G / φ'} · ${tr('蓝线 / 橙线', 'Blue / orange')} · ${samples.length} ${tr('个采样点', 'samples')}</figcaption></figure>` +
-          tableHTML(cols, selected.map(sample)),
+        `<p>${mode === 'transient' ? txt('transientNote') : step ? stepLabel() : tr('所有交流源同步扫频，发生器取基波，直流源的交流分量为零。增益为 20 log₁₀(|CH2| / |CH1|)。', 'Synchronous fundamental sweep, DC suppressed. Gain 20 log₁₀(|CH2| / |CH1|).')}</p><figure>${graph.outerHTML}<figcaption>${step ? 'CH1 / CH2' : 'G / φ'} · ${tr('蓝线 / 橙线', 'Blue / orange')} · ${samples.length} ${tr('个采样点', 'samples')}</figcaption></figure>` +
+          tableHTML(
+            cols.slice(0, 3),
+            selected.map((i) => sample(i).slice(0, 3)),
+          ) +
+          (devices.length
+            ? tableHTML(
+                ['ID', 'U (V)', 'I (A)', tr('游标状态', 'Cursor state')],
+                Object.keys(study.snapshot.transient.states).map((id, j) => {
+                  const [u, i, on] = sample(index).slice(3 + j * 3, 6 + j * 3)
+                  return [id, u, i, on === '1' ? tr('导通', 'On') : tr('截止', 'Off')]
+                }),
+              )
+            : ''),
       ) +
       section(
         tr('游标读数', 'Cursor'),
         '<p>' +
           sample(index)
+            .slice(0, 3)
             .map((v, i) => cols[i] + ' = ' + v)
             .join('　') +
           '</p>',
@@ -323,14 +349,14 @@ function circuitReport(study = null) {
         (i + 1) +
         ' = ' +
         (v
-          ? z.tones
+          ? z.tones || z.transient
             ? fmt(EL.reading(z, 'signals', i), 'V', 5) + ' RMS'
             : f
               ? phValue(v, 'V')
               : fmt(v[0], 'V', 5)
           : '—'),
     )
-    if (z.periodic)
+    if (z.periodic || z.transient)
       z.signals.forEach((s, i) => {
         if (s)
           measured.push(
@@ -341,7 +367,7 @@ function circuitReport(study = null) {
               fmt(EL.measure(z, 'signals', i).dc, 'V', 5),
           )
       })
-    if (!z.tones && a && b && mag(a) > 1e-12 && mag(b) > 1e-12) {
+    if (!z.transient && !z.tones && a && b && mag(a) > 1e-12 && mag(b) > 1e-12) {
       measured.push(txt('gain') + ' = ' + (20 * Math.log10(mag(b) / mag(a))).toFixed(3) + ' dB')
       if (f)
         measured.push(
@@ -357,7 +383,9 @@ function circuitReport(study = null) {
         tr('电源输出有功功率', 'Active power supplied') +
         ' = ' +
         phNum(power, 'W') +
-        (f && !z.tones ? ' · ' + tr('通道相量按峰值标注', 'Probe phasors use peak values') : '') +
+        (f && !z.tones && !z.transient
+          ? ' · ' + tr('通道相量按峰值标注', 'Probe phasors use peak values')
+          : '') +
         '</p>',
     )
   }

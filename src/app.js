@@ -143,6 +143,34 @@ const words = {
   AHelp: '理想电流表串联接入，内阻为零。|Ideal zero-resistance ammeter. Connect in series.',
   UHelp: '理想电压表并联接入，内阻无限大。|Ideal open-circuit voltmeter. Connect in parallel.',
   analysis: '分析|Analyze',
+  transient: '瞬态分析|Transient',
+  timeLive: '瞬态仿真|Transient',
+  transientOnly: '含半导体元件，请使用瞬态分析。|Use transient analysis for semiconductor circuits.',
+  tooLong:
+    '时间窗过长，请缩短到最高频率的 24 个周期以内。|Shorten the window to at most 24 cycles of the fastest source.',
+  unstable:
+    '器件状态未收敛，请检查开关反馈与接线。|Device states did not converge. Check switching feedback and wiring.',
+  transientNote:
+    '零初始储能，按实际源波形从上电时刻计算。跳变前后保留同一时刻的两个读数。|Zero initial energy. Sources use their actual waveforms. A repeated time marks the two sides of a pulse edge.',
+  diode: '二极管半波整流|Diode rectifier',
+  diodeTip:
+    '改变 C1，观察上电充电和截止期间的放电。选中 D1 可调整导通压降。|Change C1 to compare startup and discharge. Select D1 to adjust the forward drop.',
+  dimmer: 'PWM 调光|PWM dimmer',
+  dimmerTip:
+    '改变 F1 占空比，观察 E1 平均电流。CH1 测栅极，CH2 测漏极。|Vary F1 duty to change E1 mean current. CH1 measures gate voltage, CH2 drain voltage.',
+  devices: '半导体|Semiconductors',
+  D: '二极管|Diode',
+  E: '发光二极管|LED',
+  M: 'N 沟道 MOS 管|N-MOSFET',
+  Dval: '正向压降|Forward drop',
+  Eval: '正向压降|Forward drop',
+  Mval: '栅源阈值|Gate threshold',
+  DHelp:
+    '0 端为阳极，横线侧为阴极。导通电阻 1 Ω，截止电阻 10 GΩ。|Anode at pin 0, cathode at the bar. 1 Ω on, 10 GΩ off.',
+  EHelp:
+    '0 端为阳极，横线侧为阴极。导通电阻 10 Ω，截止电阻 10 GΩ。亮度仅示意平均电流。|Pin 0 is the anode, bar is the cathode. 10 Ω on, 10 GΩ off. Glow indicates mean current.',
+  MHelp:
+    '0 漏极 D · 1 源极 S · 2 栅极 G。简化开关，栅源电压高于阈值时为 0.1 Ω，否则为 100 GΩ。不含体二极管。|0 drain · 1 source · 2 gate. Switch model, 0.1 Ω above threshold, 100 GΩ otherwise. No body diode.',
   studies: '电路分析|Circuit analysis',
   sweep: '扫频 · 波特图|Bode plot',
   step: '阶跃响应|Step response',
@@ -284,7 +312,7 @@ const words = {
   guide3:
     '点击示波器的 CH1 或 CH2，再选导线或端点，测量该点对地电压。增益、相位差按 CH2 相对 CH1 计算。悬停波形可读数。|Choose CH1 or CH2, then a wire or terminal. Both voltages use ground as reference. Gain and phase compare CH2 to CH1. Hover for samples.',
   guide4:
-    '支持多个电压源与电流源。函数发生器使用峰峰值，其余交流源使用峰值。混合频率时通道显示总有效值。点击测量结果旁的「分析」，查看扫频或零初始储能的阶跃响应，导出 CSV。|Combine voltage and current sources. Generators use peak-to-peak voltage. Other AC sources use peaks. Mixed frequencies show total RMS. Select Analyze in Measurements for Bode plots, zero-state step response and CSV export.',
+    '支持多个电压源与电流源。函数发生器使用峰峰值，其余交流源使用峰值。混合频率时通道显示总有效值。点击测量结果旁的「分析」，查看扫频、阶跃响应或瞬态分析，导出 CSV。|Combine voltage and current sources. Generators use peak-to-peak voltage. Other AC sources use peaks. Mixed frequencies show total RMS. Select Analyze in Measurements for Bode plots, step response, transients and CSV export.',
   guide5:
     '自由画布可保存 JSON。整流实验可比较半波和桥式整流，按纹波上限选择滤波电容。三相实验台用线电压有效值，选择 Y 四线、Y 三线或 Δ，点击分享电路后复制链接保存。实验报告可直接填写空白字段，再下载 HTML 或打印为 PDF。|Save the board as JSON. In Rectifier, compare half wave and bridge circuits or size a filter by ripple. Three-phase uses line RMS voltages and Y with neutral, floating Y or delta. Copy a link to preserve it. Fill blank report fields, then save HTML or print to PDF.',
   waiting: '已暂停，运行后更新测量|Paused. Resume for new readings.',
@@ -398,7 +426,13 @@ function replace(x, reset = false) {
   groupIds = []
   if (!reset) origin = structuredClone(x)
   selected =
-    part('F1')?.id || part('P1')?.id || part('C1')?.id || part('R2')?.id || d.parts[0]?.id || null
+    part('F1')?.id ||
+    part('D1')?.id ||
+    part('P1')?.id ||
+    part('C1')?.id ||
+    part('R2')?.id ||
+    d.parts[0]?.id ||
+    null
   line = -1
   cancel()
   autoFit()
@@ -429,6 +463,12 @@ const colors = ['#2284ec', '#e68a18'],
 const flip = (p) => p.rot % 2
 const compSymbol = (type, closed = true, tile = false, rot = 0, shape = 'pwm') => {
   const shapes = {
+    D: 'M-48 0H48 M-14 -17L14 0L-14 17Z M14 -17V17',
+    E: 'M-48 0H48 M-13 -13L10 0L-13 13Z M10 -13V13 M6 -10L18 -22L12 -21M18 -22L17 -16 M16 -6L28 -18L22 -17M28 -18L27 -12',
+    M:
+      'M-48 0H-16V6 M48 0H16V6 M-23 6H-10 M-6 6H6 M10 6H23 M-19 13H19 M0 13V' +
+      (tile ? 25 : 48) +
+      ' M16 0H0V5 M-4 -2L0 3L4 -2',
     P: 'M-48 0H-26M26 0H48 M-26 -9H26V9H-26Z M0 -' + (tile ? 26 : 48) + 'V-10M-5 -17L0 -10L5 -17',
     R: 'M-48 0H-26M26 0H48 M-26 -10H26V10H-26Z',
     C: 'M-48 0H-6M6 0H48 M-6 -21V21M6 -21V21',
@@ -497,6 +537,7 @@ function tileSvg(t) {
             [-48, 0],
             [48, 0],
           ]
+  if (t === 'M') ends.push([0, 25])
   return (
     '<svg viewBox="-56 -28 112 56"><g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="3.6" transform="translate(0 ' +
     (t === 'G' ? -16 : 0) +
@@ -679,7 +720,7 @@ function openSnapshot() {
     running = true
     replace(copy)
     toast(txt('preview'))
-    if (['step', 'sweep'].includes(study)) openStudy(study)
+    if (['step', 'sweep', 'transient'].includes(study)) openStudy(study)
   } catch {
     toast(txt('invalidLink'))
   }
@@ -834,6 +875,10 @@ function draw() {
       b = g ? 27 : v ? 54 : 32
     let textX = v ? (p.x <= 0 ? -46 : 46) : 0,
       textY = v ? -5 : -35
+    if (p.type === 'M') {
+      if (v) textX = p.rot === 1 ? 46 : -46
+      else textX = 45
+    }
     if (p.type === 'P') {
       if (v) textX = p.rot === 1 ? -46 : 46
       else textX = 40
@@ -854,6 +899,14 @@ function draw() {
       '" stroke="' +
       (sel ? '#628efb' : 'none') +
       '" stroke-width="1.5" stroke-dasharray="5 4"/>'
+    if (p.type === 'E' && result?.transient) {
+      const current = EL.measure(result, 'currents', p.id).dc
+      if (current > 1e-6)
+        s +=
+          '<circle class="emission" r="23" fill="#ffb122" stroke="none" opacity="' +
+          Math.min(0.88, Math.sqrt(current / 0.02)) +
+          '"/>'
+    }
     s +=
       '<g transform="rotate(' +
       p.rot * 90 +
@@ -866,6 +919,7 @@ function draw() {
       const anchor = v ? (textX < 0 ? 'end' : 'start') : 'middle'
       let val = limits[p.type] ? fmt(p.value, unit[p.type]) : txt(p.closed ? 'closed' : 'opened')
       if (p.type === 'F') val = waveName(p.shape) + (p.shape === 'pwm' ? ' ' + p.duty + '%' : '')
+      if (p.type === 'M') val = 'Vₜ ' + val
       if (p.type === 'P') val += ' · ' + p.tap + '%'
       if (p.type === 'A' || p.type === 'U') {
         const z = EL.reading(result, p.type === 'A' ? 'currents' : 'differences', p.id)
@@ -966,7 +1020,10 @@ function draw() {
     s +=
       '<g data-pin="' +
       pin +
-      '"><circle class="pin" cx="' +
+      '"><title>' +
+      pin +
+      (part(pin.split(':')[0])?.type === 'M' ? ' · ' + ['D', 'S', 'G'][+pin.at(-1)] : '') +
+      '</title><circle class="pin" cx="' +
       x +
       '" cy="' +
       y +
@@ -1046,8 +1103,27 @@ function place(t, xy) {
   do {
     id = (['AC', 'DC'].includes(t) ? 'V' : t) + n++
   } while (part(id))
-  let p = { id, type: t, x, y, rot: ['F', 'AC', 'DC', 'C', 'I', 'J', 'P', 'U'].includes(t) ? 1 : 0 }
-  if (limits[t]) p.value = { R: 1000, C: 1e-7, L: 0.01, AC: 5, DC: 9, I: 0.01, J: 0.01, P: 10000 }[t]
+  let p = {
+    id,
+    type: t,
+    x,
+    y,
+    rot: ['M', 'F', 'AC', 'DC', 'C', 'I', 'J', 'P', 'U'].includes(t) ? 1 : 0,
+  }
+  if (limits[t])
+    p.value = {
+      D: 0.7,
+      E: 2,
+      M: 2.5,
+      R: 1000,
+      C: 1e-7,
+      L: 0.01,
+      AC: 5,
+      DC: 9,
+      I: 0.01,
+      J: 0.01,
+      P: 10000,
+    }[t]
   if (EL.isAC(p)) p.f = 1000
   if (t === 'F')
     Object.assign(p, {
@@ -1423,6 +1499,9 @@ document.onkeydown = (e) => {
   if (k === 'delete' || k === 'backspace') remove()
 }
 const preset = {
+  D: [0.2, 0.3, 0.6, 0.7],
+  E: [1.8, 2, 2.2, 3.2],
+  M: [1, 1.8, 2.5, 4],
   I: [0.001, 0.005, 0.01, 0.02],
   P: [1000, 5000, 10000, 50000],
   C: [1e-8, 4.7e-8, 1e-7, 1e-6],
@@ -1557,7 +1636,7 @@ function properties() {
     (t === 'P'
       ? `<label class="label" for="tap">${txt('tap')} <output id="tapValue">${p.tap}%</output></label><input id="tap" type="range" min="0" max="100" step="1" value="${p.tap}"><div class="small">${txt('tapHelp')}</div>`
       : '') +
-    (['A', 'U'].includes(t) ? '<p class="empty">' + txt(t + 'Help') + '</p>' : '') +
+    (['D', 'M', 'E', 'A', 'U'].includes(t) ? '<p class="empty">' + txt(t + 'Help') + '</p>' : '') +
     (t === 'S'
       ? '<button id="toggle" class="primary">' +
         txt(p.closed ? 'closed' : 'opened') +
@@ -1661,7 +1740,7 @@ function readout() {
       return (
         '<div><span class="small">' +
         txt(k) +
-        (result?.f ? ' RMS' : '') +
+        (result?.f || result?.transient ? ' RMS' : '') +
         '</span><b>' +
         (!dirty && z != null ? fmt(z, i ? 'A' : 'V') : '—') +
         '</b></div>'
@@ -1676,6 +1755,31 @@ function meter() {
     good = !mixed && a && b && mag(a) > 1e-12 && !dirty
   const row = (k, v, cl = '') =>
     '<div class="row ' + cl + '"><span>' + k + '</span><strong>' + (dirty ? '—' : v) + '</strong></div>'
+  if (result?.transient && !dirty) {
+    const ch = [0, 1].map((i) => EL.measure(result, 'signals', i))
+    const led = d.parts.find((p) => p.type === 'E')
+    $('meter').innerHTML =
+      ch
+        .map((m, i) =>
+          row(
+            '<span class="pill ' + (i ? 'amber' : '') + '">CH' + (i + 1) + ' RMS</span>',
+            fmt(m?.rms, 'V', 4),
+          ),
+        )
+        .join('') +
+      row(en ? 'Time window' : '时间窗', fmt(result.transient.span, 's', 5), 'sep') +
+      row('CH2 ' + (en ? 'mean' : '平均值'), fmt(ch[1]?.dc, 'V', 5)) +
+      (led
+        ? row(
+            led.id + (en ? ' mean current' : ' 平均电流'),
+            fmt(EL.measure(result, 'currents', led.id).dc, 'A', 5),
+          )
+        : row(
+            'CH2 ' + (en ? 'peak-to-peak' : '峰峰值'),
+            ch[1] ? fmt(Math.max(...result.signals[1]) - Math.min(...result.signals[1]), 'V', 5) : '—',
+          ))
+    return
+  }
   let display = (z) => (!z ? '—' : fmt(f ? mag(z) : z[0], 'V', 4))
   let delta = good && f && mag(b) > 1e-12 ? ((phase(b) - phase(a) + 540) % 360) - 180 : null
   let gain = good
@@ -1754,14 +1858,19 @@ function plot() {
     f = result?.f || 0
   const tones = result?.tones || (result ? [result] : [])
   const fastest = result?.periodic?.fastest || tones.at(-1)?.f || 0
-  const max = result?.periodic
-      ? periodicPeak(result)
-      : Math.max(
-          1e-12,
-          ...signals.map((z, i) => (!z ? 0 : tones.reduce((sum, t) => sum + mag(t.signals[i]), 0))),
-        ),
+  const max = result?.transient
+      ? result.transient.peak
+      : result?.periodic
+        ? periodicPeak(result)
+        : Math.max(
+            1e-12,
+            ...signals.map((z, i) => (!z ? 0 : tones.reduce((sum, t) => sum + mag(t.signals[i]), 0))),
+          ),
     limit = max === 1e-12 ? 1 : +round(max * 1.2, 3)
-  const duration = Number($('time').value) * 10 || (f ? Math.min(2.5 / f, 12 / fastest) : 0.01)
+  const duration =
+    result?.transient?.span ||
+    Number($('time').value) * 10 ||
+    (f ? Math.min(2.5 / f, 12 / fastest) : 0.01)
   $('divisions').textContent = result && signals.some(Boolean) ? fmt(duration / 10, 's') + '/div' : ''
   const timeScale = scaleFor(duration / 2),
     timeUnit = prefix.find((p) => p[0] === timeScale)[1] + 's'
@@ -1809,7 +1918,7 @@ function plot() {
       dirty
         ? txt('waiting')
         : !result
-          ? txt('noresult')
+          ? txt(err || 'noresult')
           : tooMany
             ? en
               ? 'Reduce time per division'
@@ -1825,7 +1934,11 @@ function plot() {
     if (!z) return
     ctx.beginPath()
     const count = Math.ceil(Math.max(W, 30 * fastest * duration))
-    const points = result.periodic ? periodicTrace(result, i, duration, count) : null
+    const points = result.transient
+      ? result.transient.rows.map((row) => [row[0] / duration, row[i + 1]])
+      : result.periodic
+        ? periodicTrace(result, i, duration, count)
+        : null
     for (let j = 0; j < (points?.length || count + 1); j++) {
       const at = points ? points[j][0] : j / count
       const y = mid - ((points ? points[j][1] : sample(i, duration * at)) * H) / (2 * limit)
@@ -1910,7 +2023,7 @@ wave.onkeydown = (e) => {
     holdAt(e.key === 'Home' ? 0 : e.key === 'End' ? 1 : (held ?? 0.5) + step)
   }
 }
-$('time').onchange = plot
+$('time').onchange = () => (EL.needsTransient(d) ? update(true, true) : plot())
 function expandScope(expand) {
   document.querySelector('.scope').classList.toggle('big', expand)
   $('enlarge').setAttribute('aria-pressed', expand)
@@ -1920,12 +2033,17 @@ $('run').onclick = () => {
   running = !running
   update(false, false)
 }
+function solveBoard() {
+  return EL.needsTransient(d)
+    ? Studies.simulate(d, Number($('time').value) * 10 || undefined)
+    : EL.solve(d)
+}
 function update(keepFields = false, changed = true) {
   if (running) {
     dirty = false
     err = ''
     try {
-      result = EL.solve(d)
+      result = solveBoard()
     } catch (ex) {
       result = null
       err = words[ex.message] ? ex.message : 'file'
@@ -1945,10 +2063,13 @@ function update(keepFields = false, changed = true) {
   const live = $('live')
   const standby = running && !d.parts.length
   live.className = 'live' + (!running || standby ? ' off' : err ? ' error' : '')
-  live.textContent = txt(standby ? 'standby' : !running ? 'off' : err ? 'bad' : 'on')
+  live.textContent = txt(
+    standby ? 'standby' : !running ? 'off' : err ? 'bad' : result?.transient ? 'timeLive' : 'on',
+  )
   $('run').innerHTML = icon(running ? 'pause' : 'play') + txt(running ? 'pause' : 'run')
   $('run').classList.toggle('paused', !running)
-  $('run').title = txt(running ? 'pause' : 'run') + ' · ' + txt('ideal')
+  $('run').title =
+    txt(running ? 'pause' : 'run') + ' · ' + txt(EL.needsTransient(d) ? 'timeLive' : 'ideal')
   $('run').setAttribute('aria-label', $('run').title)
   $('status').textContent = dirty ? txt('waiting') : !standby && err ? txt(err) : ''
   const key = circuitKind()
@@ -2083,6 +2204,7 @@ function renderLibrary() {
   const library = [
     ['sources', 'AC', 'DC', 'I', 'J', 'F'],
     ['components', 'R', 'C', 'L', 'S'],
+    ['devices', 'D', 'E', 'M'],
     ['tools', 'P', 'A', 'U', 'G'],
     ['links', 'W'],
   ]

@@ -6,11 +6,15 @@ function openStudy(mode) {
   if (!v) return toast(txt('source'))
   if (d.probes.includes(null)) return toast(txt('needProbes'))
   const ac = EL.isAC(v)
+  const nonlinear = d.parts.some(EL.semiconductor)
+  if (nonlinear) mode = 'transient'
+  const hz = Math.max(0, ...d.parts.filter(EL.isAC).map((p) => p.f))
   const kind = circuitKind(),
     mark = landmark(kind)
   const rc = kind === 'lp' || kind === 'hp' || kind === 'pwm'
   const tau = rc ? part('R1').value * part('C1').value : null
   const duration = Math.max(1e-9, Math.min(1e6, tau ? 5 * tau : mark ? 2 / mark : ac ? 1 / v.f : 0.01))
+  const transientSpan = result?.transient?.span || (hz ? 3 / hz : duration)
   const unitIndex = Math.max(-9, Math.min(0, scaleFor(duration)))
   const center = Math.min(1e6, Math.max(0.1, mark || v.f || 1000))
   const decade = 10 ** Math.floor(Math.log10(center))
@@ -21,7 +25,7 @@ function openStudy(mode) {
     'studies',
     `
     <div class="studyBar"><div class="studyTabs">
-      ${button('sweep', 'sweep')}${button('step', 'step')}
+      ${button('sweep', 'sweep')}${button('step', 'step')}${button('transient', 'transient')}
     </div><div class="studyExports">${button('studyReport', 'report')}${button('exportCsv', 'exportCsv')}</div></div>
     <form id="studyForm" novalidate>
       <div id="sweepRange">${field('fromHz', 'fromHz', Math.max(0.1, decade / 100))}
@@ -36,6 +40,7 @@ function openStudy(mode) {
     <div id="instrument">
       <div class="studyReadings" id="readings"></div>
       <svg id="trace" role="img" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div id="deviceReadings" hidden></div>
       <input id="scrub" type="range" aria-label="${txt('cursor')}" min="0" step="1">
     </div>
     <p id="studyNote"></p>
@@ -46,9 +51,17 @@ function openStudy(mode) {
     scrub = $('scrub'),
     svg = $('trace')
   dialog.querySelector('h2').firstChild.textContent += ' · ' + txt(kind)
-  $('sweep').disabled = !ac
+  $('sweep').disabled = !ac || nonlinear
+  $('step').disabled = nonlinear
   $('sweep').title = ac ? '' : txt('needAC')
-  let rows, marker, frame
+  let rows, marker, frame, snapshot
+  const spans = { step: duration, transient: transientSpan }
+  function setSpan(seconds) {
+    const unit = Math.max(-9, Math.min(0, scaleFor(seconds)))
+    $('spanUnit').value = unit
+    $('span').value = round(seconds / 10 ** unit, 12)
+  }
+  if (mode === 'transient') setSpan(transientSpan)
   function invalidate(message) {
     rows = null
     $('studyError').textContent = message
@@ -59,21 +72,29 @@ function openStudy(mode) {
         true
   }
   function calculate() {
-    const step = mode === 'step'
-    $('step').setAttribute('aria-pressed', step)
+    const transient = mode === 'transient'
+    const step = mode !== 'sweep'
+    $('transient').setAttribute('aria-pressed', transient)
+    $('step').setAttribute('aria-pressed', mode === 'step')
     $('sweep').setAttribute('aria-pressed', !step)
     $('sweepRange').hidden = step
     $('stepRange').hidden = !step
     $('applyHz').hidden = step
-    $('studyNote').textContent = step
-      ? stepLabel()
-      : txt('sweepNote') + (d.parts.some((p) => p.type === 'F') ? ' ' + txt('baseSweep') : '')
+    $('studyNote').textContent = transient
+      ? txt('transientNote')
+      : step
+        ? stepLabel()
+        : txt('sweepNote') + (d.parts.some((p) => p.type === 'F') ? ' ' + txt('baseSweep') : '')
     try {
       const span = $('span').valueAsNumber * 10 ** Number($('spanUnit').value)
-      rows = step
-        ? Studies.step(d, span)
-        : Studies.sweep(d, $('fromHz').valueAsNumber, $('toHz').valueAsNumber, [mark])
-      const target = step ? tau : mark
+      snapshot = transient ? Studies.simulate(d, span) : null
+      if (step) spans[mode] = span
+      rows = transient
+        ? snapshot.transient.rows
+        : step
+          ? Studies.step(d, span)
+          : Studies.sweep(d, $('fromHz').valueAsNumber, $('toHz').valueAsNumber, [mark])
+      const target = transient ? null : step ? tau : mark
       const hasTarget = target && target >= rows[0][0] && target <= rows.at(-1)[0]
       marker = hasTarget ? nearest(target) : -1
       $('landmark').hidden = !hasTarget
@@ -85,7 +106,7 @@ function openStudy(mode) {
       $('instrument').hidden = $('studyReport').disabled = $('exportCsv').disabled = false
       $('studyActions').hidden = step && !hasTarget
       scrub.max = rows.length - 1
-      scrub.value = hasTarget ? marker : step ? 100 : nearest(v.f)
+      scrub.value = hasTarget ? marker : transient ? nearest(span / 12) : step ? 100 : nearest(v.f)
       render()
     } catch (error) {
       if (!Object.hasOwn(words, error.message)) throw error
@@ -106,7 +127,7 @@ function openStudy(mode) {
   function readCursor() {
     const i = Number(scrub.value),
       [x, a, b] = rows[i],
-      step = mode === 'step'
+      step = mode !== 'sweep'
     const val = (n, unit) => (n == null ? '—' : n.toFixed(2) + unit)
     const items = [
       [txt(step ? 'time' : 'frequency'), fmt(x, step ? 's' : 'Hz', 5)],
@@ -119,6 +140,27 @@ function openStudy(mode) {
     scrub.setAttribute('aria-valuetext', items.map((item) => item.join(' ')).join(', '))
     scrub.style.setProperty('--at', (100 * i) / (rows.length - 1) + '%')
     $('applyHz').disabled = a == null
+    const panel = $('deviceReadings')
+    const ids = Object.keys(snapshot?.transient.states || {})
+    panel.hidden = !ids.length
+    panel.innerHTML = ids
+      .map((id) => {
+        const on = snapshot.transient.states[id][i]
+        return (
+          '<div><b>' +
+          id +
+          '</b><span class="' +
+          (on ? 'conducting' : '') +
+          '">' +
+          (on ? tr('导通', 'On') : tr('截止', 'Off')) +
+          '</span><span>' +
+          fmt(snapshot.differences[id][i], 'V', 4) +
+          '</span><span>' +
+          fmt(snapshot.currents[id][i], 'A', 4) +
+          '</span></div>'
+        )
+      })
+      .join('')
     frame.cursor(i)
   }
   function pick(e) {
@@ -150,19 +192,17 @@ function openStudy(mode) {
   }
   $('studyForm').oninput = () =>
     invalidate(en ? 'Recalculate to update the plot.' : '参数已修改，请点击重算。')
-  $('sweep').onclick = () => {
-    mode = 'sweep'
-    calculate()
-  }
-  $('step').onclick = () => {
-    mode = 'step'
-    calculate()
-  }
-  $('studyReport').onclick = () => circuitReport({ mode, rows, index: Number(scrub.value) })
+  for (const tab of ['step', 'transient', 'sweep'])
+    $(tab).onclick = () => {
+      if (tab !== mode && tab !== 'sweep') setSpan(spans[tab])
+      mode = tab
+      calculate()
+    }
+  $('studyReport').onclick = () => circuitReport({ mode, rows, snapshot, index: Number(scrub.value) })
   $('exportCsv').onclick = () => {
     const a = document.createElement('a')
     a.href = URL.createObjectURL(
-      new Blob([Studies.csv(mode, rows)], { type: 'text/csv;charset=utf-8' }),
+      new Blob([Studies.csv(mode, rows, snapshot)], { type: 'text/csv;charset=utf-8' }),
     )
     a.download = 'ElectroLab-' + kind + '-' + mode + '.csv'
     a.click()
@@ -175,7 +215,7 @@ function openStudy(mode) {
 }
 
 function drawStudy(svg, mode, rows) {
-  const step = mode === 'step'
+  const step = mode !== 'sweep'
   const w = svg.clientWidth,
     h = svg.clientHeight,
     left = w < 450 ? 47 : 62,
@@ -270,6 +310,7 @@ function drawStudy(svg, mode, rows) {
   }
 }
 
-$('analyze').onclick = () => openStudy(d.parts.some(EL.isAC) ? 'sweep' : 'step')
+$('analyze').onclick = () =>
+  openStudy(EL.needsTransient(d) ? 'transient' : d.parts.some(EL.isAC) ? 'sweep' : 'step')
 openSnapshot()
 window.addEventListener('hashchange', openSnapshot)

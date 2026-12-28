@@ -8,6 +8,7 @@ const Studies = ((el) => {
   // Include exact landmarks as well as the logarithmic grid (important for high Q).
   function sweep(d, start, stop, marks = []) {
     requireProbes(d)
+    if (d.parts.some(el.semiconductor)) throw Error('transientOnly')
     if (
       !(start >= el.limits.f[0] && start < stop && stop <= el.limits.f[1]) ||
       ![start, stop].every(Number.isFinite)
@@ -144,6 +145,7 @@ const Studies = ((el) => {
   function step(d, duration) {
     requireProbes(d)
     if (!Number.isFinite(duration) || duration < 1e-9 || duration > 1e6) throw Error('duration')
+    if (d.parts.some(el.semiconductor)) throw Error('transientOnly')
     const net = el.topology(d, true)
     // At t=0+ a discharged capacitor shorts its terminals and the current in
     // an unenergized inductor is zero. Reject incompatible ideal initial states.
@@ -185,11 +187,29 @@ const Studies = ((el) => {
     throw Error('precision')
   }
 
-  function csv(mode, rows) {
-    const header =
-      mode === 'step' ? 'time_s,ch1_V,ch2_V' : 'frequency_Hz,gain_dB,phase_deg,ch1_peak_V,ch2_peak_V'
-    return [header, ...rows.map((row) => row.join(',')), ''].join('\r\n')
+  // Use the same device columns in the exported CSV, cursor and report.
+  function deviceColumns(z) {
+    return Object.keys(z?.transient?.states || {}).flatMap((id) => [
+      [id + '_V', z.differences[id]],
+      [id + '_A', z.currents[id]],
+      [id + '_on', z.transient.states[id]],
+    ])
   }
-  return { sweep, step, csv }
+  function csv(mode, rows, snapshot) {
+    const header =
+      mode !== 'sweep' ? 'time_s,ch1_V,ch2_V' : 'frequency_Hz,gain_dB,phase_deg,ch1_peak_V,ch2_peak_V'
+    const cols = deviceColumns(snapshot)
+    const names = [header, ...cols.map(([name]) => name)].join(',')
+    return [
+      names,
+      ...rows.map((row, i) => [...row, ...cols.map(([, values]) => values[i])].join(',')),
+      '',
+    ].join('\r\n')
+  }
+  const simulate = (typeof module === 'undefined' ? makeTransient : require('./transient.js'))(
+    el,
+    factor,
+  )
+  return { sweep, step, csv, simulate, deviceColumns }
 })(typeof module === 'undefined' ? EL : require('./solver.js'))
 if (typeof module !== 'undefined') module.exports = Studies
