@@ -9,14 +9,25 @@ const EL = (() => {
     phase = (z) => (Math.atan2(z[1], z[0]) * 180) / Math.PI
   const zero = [0, 0],
     one = [1, 0]
-  const pins = (c) =>
-    (c.type === 'G' ? [0] : ['P', 'M'].includes(c.type) ? [0, 1, 2] : [0, 1]).map((i) => c.id + ':' + i)
+  const pinNames = {
+    M: ['D', 'S', 'G'],
+    H: ['D', 'S', 'G'],
+    Q: ['C', 'E', 'B'],
+    T: ['C', 'E', 'B'],
+    O: ['OUT', '−', '+'],
+    Z: ['A', 'K'],
+  }
+  const pins = (c) => {
+    const count = pinNames[c.type]?.length ?? (c.type === 'G' ? 1 : c.type === 'P' ? 3 : 2)
+    return Array.from({ length: count }, (_, i) => c.id + ':' + i)
+  }
   const isCurrent = (c) => ['I', 'J'].includes(c.type)
   const isAC = (c) => ['AC', 'J', 'F'].includes(c.type)
   const source = (c) => ['AC', 'DC', 'F'].includes(c.type) || isCurrent(c)
-  const semiconductor = (p) => ['D', 'E', 'M'].includes(p.type)
+  const devices = ['D', 'E', 'M', 'H', 'Z', 'Q', 'T', 'O']
+  const semiconductor = (p) => devices.includes(p.type)
   const needsTransient = (d) => d.parts.some(semiconductor) || d.parts.filter(complexWave).length > 1
-  const types = ['D', 'E', 'M', 'F', 'AC', 'DC', 'I', 'J', 'R', 'L', 'C', 'S', 'G', 'P', 'A', 'U']
+  const types = [...devices, 'F', 'AC', 'DC', 'I', 'J', 'R', 'L', 'C', 'S', 'G', 'P', 'A', 'U']
   const cases = [
     'lp',
     'hp',
@@ -30,11 +41,22 @@ const EL = (() => {
     'pwm',
     'diode',
     'dimmer',
+    'emitter',
+    'highside',
+    'inverting',
+    'noninverting',
+    'zener',
+    'inverter',
   ]
   const limits = {
     D: [0.05, 2],
     E: [0.5, 5],
     M: [0.1, 12],
+    H: [0.1, 12],
+    Z: [1, 200],
+    Q: [1, 999],
+    T: [1, 999],
+    O: [0.1, 100],
     F: [0.01, 1000],
     AC: [0.01, 1000],
     DC: [0.01, 1000],
@@ -50,6 +72,11 @@ const EL = (() => {
     D: 'V',
     E: 'V',
     M: 'V',
+    H: 'V',
+    Z: 'V',
+    Q: '×',
+    T: '×',
+    O: 'V',
     F: 'V',
     AC: 'V',
     DC: 'V',
@@ -483,6 +510,82 @@ const EL = (() => {
       parts.push(p)
     }
     if (key === 'blank') return { key, parts, wires, probes: [null, null] }
+    if (key === 'emitter') {
+      part('F1', 'F', -11, 3, 1, 1, 1000)
+      Object.assign(parts[0], { shape: 'sine', offset: 3.65, duty: 50, phase: 0 })
+      part('R1', 'R', -5, 1, 0, 49000)
+      part('Q1', 'Q', 2, 1, 1, 100)
+      part('R2', 'R', 2, -5, 1, 1000)
+      part('V1', 'DC', 11, 0, 1, 12)
+      part('G1', 'G', 2, 6, 0)
+      wires.push(
+        ['F1:0', 'R1:0'], ['R1:1', 'Q1:2'], ['Q1:0', 'R2:1'],
+        ['R2:0', 'V1:0', [[2, -9], [11, -9]]],
+        ['F1:1', 'G1:0'], ['Q1:1', 'G1:0'], ['V1:1', 'G1:0'],
+      )
+      return { key, parts, wires, probes: ['F1:0', 'Q1:0'] }
+    }
+    if (key === 'highside') {
+      part('F1', 'F', 11, -1, 1, 2.5, 1000)
+      Object.assign(parts[0], { shape: 'pwm', offset: 2.5, duty: 40, phase: 0 })
+      part('R1', 'R', 5, -3, 0, 10000)
+      part('T1', 'T', -2, -3, 3, 100)
+      part('R2', 'R', -2, 4, 1, 1000)
+      part('V1', 'DC', -11, 0, 1, 5)
+      part('G1', 'G', -2, 8, 0)
+      wires.push(
+        ['F1:0', 'R1:1'], ['R1:0', 'T1:2'], ['T1:0', 'R2:0'],
+        ['T1:1', 'V1:0', [[-2, -7], [-11, -7]]],
+        ['F1:1', 'G1:0'], ['R2:1', 'G1:0'], ['V1:1', 'G1:0'],
+      )
+      return { key, parts, wires, probes: ['F1:0', 'T1:0'] }
+    }
+    if (key === 'inverting' || key === 'noninverting') {
+      const invert = key === 'inverting'
+      part('V1', 'AC', -12, invert ? 1 : 5, 1, 1, 1000)
+      part('R1', 'R', -6, -1, 0, 10000)
+      part('R2', 'R', 3, -6, 0, 47000)
+      part('O1', 'O', 3, 0, 0, 12)
+      part('G1', 'G', -12, invert ? 6 : 8, 0)
+      part('G2', 'G', invert ? -1 : -9, invert ? 4 : 0, 0)
+      const junctions = [{ id: 'N1', x: -1, y: -1 }, { id: 'N2', x: 8, y: 0 }]
+      wires.push(
+        ['V1:1', 'G1:0'], ['R1:1', 'N1:0'], ['N1:0', 'O1:1'],
+        ['N1:0', 'R2:0', [[-1, -6]]], ['R2:1', 'N2:0', [[8, -6]]], ['O1:0', 'N2:0'],
+        [invert ? 'V1:0' : 'G2:0', 'R1:0', invert ? [] : [[-9, -1]]],
+        [invert ? 'G2:0' : 'V1:0', 'O1:2', invert ? [[-1, 1]] : [[-2, 3], [-2, 1]]],
+      )
+      return { key, parts, wires, junctions, probes: ['V1:0', 'N2:0'] }
+    }
+    if (key === 'zener') {
+      part('V1', 'DC', -9, 0, 1, 9)
+      part('R1', 'R', -5, -4, 0, 330)
+      part('Z1', 'Z', 1, 0, 3, 5.1)
+      part('R2', 'R', 9, 0, 1, 1000)
+      part('G1', 'G', 1, 4, 0)
+      wires.push(
+        ['V1:0', 'R1:0'], ['R1:1', 'N1:0'], ['N1:0', 'Z1:1'],
+        ['R2:0', 'N1:0'], ['R2:1', 'G1:0'], ['Z1:0', 'G1:0'], ['V1:1', 'G1:0'],
+      )
+      return { key, parts, wires, junctions: [{ id: 'N1', x: 1, y: -4 }], probes: ['V1:0', 'N1:0'] }
+    }
+    if (key === 'inverter') {
+      part('F1', 'F', -10, 3, 1, 2.5, 1000)
+      Object.assign(parts[0], { shape: 'square', offset: 2.5, duty: 50, phase: 0 })
+      part('H1', 'H', 2, -4, 3, 2.5)
+      part('M1', 'M', 2, 4, 1, 2.5)
+      part('V1', 'DC', 11, 0, 1, 5)
+      part('G1', 'G', 2, 8, 0)
+      const junctions = [{ id: 'N1', x: -4, y: 0 }, { id: 'N2', x: 2, y: 0 }, { id: 'N3', x: 7, y: 0 }]
+      wires.push(
+        ['F1:0', 'N1:0', [[-10, 0]]], ['N1:0', 'M1:2', [[-4, 4]]],
+        ['N1:0', 'H1:2', [[-4, -8], [7, -8], [7, -4]]],
+        ['H1:1', 'V1:0', [[2, -10], [11, -10]]],
+        ['H1:0', 'N2:0'], ['N2:0', 'M1:0'], ['N2:0', 'N3:0'],
+        ['F1:1', 'G1:0'], ['M1:1', 'G1:0'], ['V1:1', 'G1:0'],
+      )
+      return { key, parts, wires, junctions, probes: ['F1:0', 'N3:0'] }
+    }
     if (key === 'diode') {
       part('V1', 'AC', -11, 0, 1, 10, 50)
       part('R1', 'R', -6, -4, 0, 100)
@@ -629,6 +732,8 @@ const EL = (() => {
     validate,
     example,
     pins,
+    pinNames,
+    devices,
     source,
     mag,
     phase,

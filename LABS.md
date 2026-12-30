@@ -82,6 +82,15 @@
 
 **延伸**　打开 [二极管半波整流](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=diode&view=transient)，分别检查 5 ms 和 15 ms 的 D1 状态。默认电路中，CH2 在这两个时刻分别约为 7.76 V 和 3.41 V。D1 截止时，由 C1 向负载供电。增大 C1，再比较第一个充电峰和后续波峰。
 
+## 模电实验单 · 放大器为什么会削顶？
+
+1. 打开「反相放大器」。输入为 1 kHz、峰值 1 V 的正弦波，R1 为 10 kΩ，R2 为 47 kΩ。先按 −R2/R1 预测增益，再在「分析」中读取 0.25 ms 的两路电压。
+2. 把 O1 的限幅电压改为 2 V。在 0.25 ms 和 0.75 ms 分别记录输出及工作区。比较调节前后的峰峰值。此时还能用固定比例预测整个周期的输出吗？
+3. 打开「同相放大器」。用 1 + R2/R1 预测增益。把 R2 改成 10 kΩ，再比较 CH1 和 CH2 的峰值与极性。
+4. 打开「共射极放大器」，保持 F1 偏置为 3.65 V。把 Q1 的 β 从 100 调至 200，观察削顶出现在输出波形的哪一侧。导出 CSV，找出 Q1_region 为 2 的区间。
+
+**核对**　反相电路在 0.25 ms 时输入约 +1 V，输出约 −4.700 V。限幅后两个时刻分别约为 −2 V 和 +2 V。默认同相增益约 +5.700，反馈电阻减至 10 kΩ 后约 +2。共射极电路在 β = 100 时，按模型估算静态基极电流为 (3.65 − 0.65) V / (49 + 1) kΩ = 60 µA，集电极静态电压约 6 V。β 提高到 200 后，输出低端被饱和区限制在约 0.119 V。
+
 ## English lab
 
 [Start with the step response](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=lp&view=step). Close the dialog and select EN if needed. Choose **Measurements → Analyze → Step response**. Keep CH1 at the input and CH2 across the capacitor.

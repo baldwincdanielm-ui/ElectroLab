@@ -53,6 +53,7 @@ dialog.benchDialog {width:min(646px,96vw);max-width:96vw}
  .tile[data-type=W] {grid-column:span 1}
 }
 @media(max-width:690px) {
+ #tiles .tile:is([data-type=H],[data-type=M],[data-type=Q],[data-type=T]) {min-width:91px}
  #bench {min-height:36px}
  .generator .control {height:38px}
  dialog.benchDialog {padding:14px}
@@ -70,17 +71,18 @@ dialog.benchDialog {width:min(646px,96vw);max-width:96vw}
   .study .studyTabs button{padding-inline:2px;min-height:34px}
   .studyExports{margin-left:auto}
 }
-@media(min-width:691px) and (max-width:930px){
-  #tiles{grid-template-columns:repeat(9,minmax(0,1fr))}
-}
-
 #board [data-id] circle.emission {fill:#fca31d}
 #deviceReadings {padding:5px 16px 2px;color:#cfdfef;font:13px var(--mono);border-top:1px solid #314662}
-#deviceReadings div {display:grid;grid-template-columns:1fr 1fr 1.6fr 1.6fr;align-items:center;padding:4px 0}
+#deviceReadings div {display:grid;grid-template-columns:1fr minmax(max-content,1fr) 1.6fr 1.6fr;align-items:center;padding:4px 0}
 #deviceReadings span:nth-last-child(-n+2){text-align:right}
 #deviceReadings .conducting {color:#50e0c4}
 @media(max-width:540px){
  #deviceReadings {padding-inline:0;font-size:11px}
+ #deviceReadings div {grid-template-columns:0.7fr minmax(max-content,1fr) 1.5fr 1.5fr;column-gap:3px}
+}
+@media(min-width:691px) and (max-width:930px){
+ #tiles {grid-template-columns:repeat(8,minmax(0,1fr))}
+ .tile[data-type=Q],.tile[data-type=T]{font-size:10px;white-space:normal;line-height:1.05}
 }
 @media(min-width:931px){
  .library .tile,.library .tile[data-type=W]{height:clamp(24px,calc(4.5vh - 14px),40px)}

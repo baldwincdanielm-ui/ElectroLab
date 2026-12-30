@@ -189,11 +189,14 @@ const Studies = ((el) => {
 
   // Use the same device columns in the exported CSV, cursor and report.
   function deviceColumns(z) {
-    return Object.keys(z?.transient?.states || {}).flatMap((id) => [
-      [id + '_V', z.differences[id]],
-      [id + '_A', z.currents[id]],
-      [id + '_on', z.transient.states[id]],
-    ])
+    return Object.keys(z?.transient?.states || {}).flatMap((id) => {
+      const region = ['Q', 'T', 'O', 'Z'].includes(z.transient.deviceTypes[id])
+      return [
+        [id + '_V', z.differences[id]],
+        [id + '_A', z.currents[id]],
+        [id + (region ? '_region' : '_on'), z.transient.states[id]],
+      ]
+    })
   }
   function csv(mode, rows, snapshot) {
     const header =

@@ -75,7 +75,13 @@ sealed class Smoke : LabWindow {
         await FileCheck(".csv", "E1_V,E1_A,E1_on,M1_V,M1_A,M1_on");
         await JS("$('close').click(); $('cases').click(); document.querySelector('[data-key=diode]').click()");
         await Until("$('meter').innerText.includes('4.5855')");
-        Console.WriteLine("PASS: WinForms, WebView2, storage, board, rectifier, three-phase, PWM, meter, spectrum, transients, diodes, LED, MOSFET, JSON/CSV/report exports");
+        await JS("$('cases').click(); document.querySelector('[data-key=emitter]').click(); $('analyze').click()");
+        await Until("$('deviceReadings').innerText.includes('Active')");
+        await PressButton("exportCsv");
+        await FileCheck(".csv", "Q1_V,Q1_A,Q1_region");
+        await JS("$('close').click(); $('cases').click(); document.querySelector('[data-key=inverting]').click()");
+        await Until("$('meter').innerText.includes('9.3995')");
+        Console.WriteLine("PASS: WinForms, WebView2, storage, board, rectifier, three-phase, PWM, meter, spectrum, transients, diodes, LED, MOSFET, BJT, op amp, JSON/CSV/report exports");
     }
 
     [STAThread]

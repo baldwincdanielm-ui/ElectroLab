@@ -2,6 +2,63 @@
 // RC/RL branches. Pulse edges have separate left and right limits at one time.
 function makeTransient(el, factor) {
   const gamma = 1 - Math.SQRT1_2
+  const leakage = 1e-10
+  const gain = 1e5
+  const baseDrop = 0.65
+  const baseResistance = 1000
+  const saturationResistance = 10
+  // Each region has a fixed Norton equivalent. Control voltage is measured
+  // between the third terminal and pin 1, even for ground-referenced op amps.
+  function configure(b) {
+    const { region, type, value, polarity } = b
+    b.bias = 0
+    b.gm = 0
+    if (type === 'M' || type === 'H') {
+      b.g = region ? 10 : 1e-11
+    } else if (type === 'O') {
+      b.g = 1 // 1 ohm series resistance after the limited voltage source
+      if (region === 0) b.gm = -gain
+      else b.bias = region === 1 ? -value : value
+    } else if (b.base) {
+      b.base.g = region ? 1 / baseResistance : leakage
+      b.base.bias = polarity * baseDrop * (leakage - b.base.g)
+      b.g = region === 2 ? 1 / saturationResistance : leakage
+      if (region === 1) {
+        b.gm = value / baseResistance
+        b.bias = -polarity * baseDrop * b.gm
+      }
+    } else {
+      const forward = type === 'Z' ? 0.7 : value
+      b.g = region === 0 ? leakage : region === 2 ? 0.2 : type === 'E' ? 0.1 : 1
+      b.bias = (leakage - b.g) * (region === 2 ? -value : forward)
+    }
+  }
+  function nextRegion(b, v, control) {
+    const { type, value, polarity, region } = b
+    if (type === 'M' || type === 'H') return +(polarity * control > value)
+    if (type === 'O') {
+      const target = gain * control
+      // Re-enter the linear region when releasing a rail. In a feedback
+      // circuit the opposite rail's error may be large while clamped.
+      if (region === 1) return target >= value ? 1 : 0
+      if (region === 2) return target <= -value ? 2 : 0
+      return target > value ? 1 : target < -value ? 2 : 0
+    }
+    if (b.base) {
+      const drive = polarity * control - baseDrop
+      if (drive <= 0) return region === 2 ? 1 : 0
+      const vce = polarity * v
+      if (region === 0 && vce >= 0) return 1
+      // A high active-region trial current can pull the collector below the
+      // emitter. Solve the saturated channel before declaring reverse bias.
+      if (vce < 0) return region === 1 ? 2 : 3
+      const excess = (value * drive) / baseResistance - vce / saturationResistance
+      return excess > 1e-12 || (region === 2 && excess >= -1e-12) ? 2 : 1
+    }
+    if (type === 'Z' && (v < -value - 1e-10 || (region === 2 && v <= -value + 1e-10))) return 2
+    const over = v - (type === 'Z' ? 0.7 : value)
+    return over > 1e-10 || (region === 1 && over >= -1e-10) ? 1 : 0
+  }
   const rect = (v) => v.type === 'F' && ['square', 'pwm'].includes(v.shape)
   function drive(v, t, left) {
     if (!el.isAC(v)) return v.value
@@ -52,8 +109,14 @@ function makeTransient(el, factor) {
       .branches(parts)
       .map((p) => ({ id: p.id, type: p.type, value: p.value, a: idx(p.a), b: idx(p.b) }))
     const devices = parts.filter(el.semiconductor).map((p) => {
-      const [a, b, gate] = pins(p)
-      const branch = { a, b, gate, id: p.id, type: p.type, value: p.value, on: false }
+      const [a, ref, control] = pins(p)
+      const { id, type, value } = p
+      const polarity = type === 'H' || type === 'T' ? -1 : 1
+      const branch = { a, b: type === 'O' ? -1 : ref, control, ref, id, type, value, polarity, region: 0 }
+      if (type === 'Q' || type === 'T') {
+        branch.base = { a: control, b: ref }
+        branches.push(branch.base)
+      }
       branches.push(branch)
       return branch
     })
@@ -78,23 +141,14 @@ function makeTransient(el, factor) {
     const cache = new Map()
     let budget = 0
     function linear(h) {
-      const key = (h ? h.toPrecision(10) : 'edge') + ':' + devices.map((d) => +d.on).join('')
+      const key = (h ? h.toPrecision(10) : 'edge') + ':' + devices.map((d) => d.region).join('')
       const len = h ? size : total
       for (const b of branches) {
         if (b.type === 'R') b.g = 1 / b.value
         else if (b.type === 'C') b.g = h ? b.value / h : 0
         else if (b.type === 'L') b.g = h / b.value
-        else
-          b.g = !b.on
-            ? b.type === 'M'
-              ? 1e-11
-              : 1e-10
-            : b.type === 'M'
-              ? 10
-              : b.type === 'E'
-                ? 0.1
-                : 1
       }
+      for (const device of devices) configure(device)
       if (cache.has(key)) return cache.get(key)
       const A = Array.from({ length: len }, () => new Float64Array(len))
       function add(a, b, v) {
@@ -108,12 +162,18 @@ function makeTransient(el, factor) {
       }
       for (const s of input) if (s.k != null) constrain(s)
       if (!h) for (const c of groups.values()) constrain(c)
-      for (const { a, b, g } of branches) {
+      for (const { a, b, g, gm, control, ref } of branches) {
         if (!g || a === b) continue
         add(a, a, g)
         add(b, b, g)
         add(a, b, -g)
         add(b, a, -g)
+        if (gm) {
+          add(a, control, gm)
+          add(a, ref, -gm)
+          add(b, control, -gm)
+          add(b, ref, gm)
+        }
       }
       let fn
       try {
@@ -152,18 +212,20 @@ function makeTransient(el, factor) {
           }
         }
         for (const b of devices) {
-          b.bias = b.on && b.type !== 'M' ? (1e-10 - b.g) * b.value : 0
+          if (b.base) inject(b.base, b.base.bias)
           inject(b, b.bias)
         }
         run(rhs, x)
         if (!x.every(Number.isFinite)) throw Error('precision')
         let changed = false
         for (const b of devices) {
-          const over = (b.type === 'M' ? voltage(b.gate) - voltage(b.b) : drop(b)) - b.value
-          if (b.type === 'M' ? b.on !== over > 0 : b.on ? over < -1e-10 : over > 1e-10) {
-            b.on = !b.on
+          const control = b.control == null ? 0 : voltage(b.control) - voltage(b.ref)
+          const region = nextRegion(b, drop(b), control)
+          if (region !== b.region) {
+            b.region = region
             changed = true
           }
+          b.current = b.g * drop(b) + b.gm * control + b.bias
         }
         if (changed) continue
         for (const b of storage) {
@@ -225,7 +287,7 @@ function makeTransient(el, factor) {
       if (j >= 12000) throw Error('precision')
       zero[j] = 0
       time[j] = t
-      for (const b of devices) states[b.id][j] = +b.on
+      for (const b of devices) states[b.id][j] = b.region
       for (let i = 0; i < n; i++) nodes[i][j] = x[i]
       for (const s of input) s.data[j] = s.k == null ? s.current : x[s.k]
       for (const b of branches) if (b.data) b.data[j] = b.current ?? b.g * drop(b) + (b.bias || 0)
@@ -246,7 +308,7 @@ function makeTransient(el, factor) {
     const length = rows.length
     for (const p of parts) {
       const [a, b] = el.pins(p)
-      differences[p.id] = volts[a].map((v, j) => v - (volts[b]?.[j] || 0))
+      differences[p.id] = p.type === 'O' ? volts[a] : volts[a].map((v, j) => v - (volts[b]?.[j] || 0))
     }
     function avg(fn) {
       let last = fn(0),
@@ -289,7 +351,8 @@ function makeTransient(el, factor) {
     }
     const peak = rows.reduce((max, row) => Math.max(max, Math.abs(row[1]), Math.abs(row[2])), 1e-12)
     const supplied = (id) => -avg((j) => differences[id][j] * currents[id][j])
-    result.transient = { rows, span, peak, measure, sample, supplied, states }
+    const deviceTypes = Object.fromEntries(devices.map((b) => [b.id, b.type]))
+    result.transient = { rows, span, peak, measure, sample, supplied, states, deviceTypes }
     return result
   }
 }

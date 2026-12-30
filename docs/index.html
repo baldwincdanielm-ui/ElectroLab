@@ -1097,6 +1097,7 @@ dialog.benchDialog {width:min(646px,96vw);max-width:96vw}
  .tile[data-type=W] {grid-column:span 1}
 }
 @media(max-width:690px) {
+ #tiles .tile:is([data-type=H],[data-type=M],[data-type=Q],[data-type=T]) {min-width:91px}
  #bench {min-height:36px}
  .generator .control {height:38px}
  dialog.benchDialog {padding:14px}
@@ -1114,17 +1115,18 @@ dialog.benchDialog {width:min(646px,96vw);max-width:96vw}
   .study .studyTabs button{padding-inline:2px;min-height:34px}
   .studyExports{margin-left:auto}
 }
-@media(min-width:691px) and (max-width:930px){
-  #tiles{grid-template-columns:repeat(9,minmax(0,1fr))}
-}
-
 #board [data-id] circle.emission {fill:#fca31d}
 #deviceReadings {padding:5px 16px 2px;color:#cfdfef;font:13px var(--mono);border-top:1px solid #314662}
-#deviceReadings div {display:grid;grid-template-columns:1fr 1fr 1.6fr 1.6fr;align-items:center;padding:4px 0}
+#deviceReadings div {display:grid;grid-template-columns:1fr minmax(max-content,1fr) 1.6fr 1.6fr;align-items:center;padding:4px 0}
 #deviceReadings span:nth-last-child(-n+2){text-align:right}
 #deviceReadings .conducting {color:#50e0c4}
 @media(max-width:540px){
  #deviceReadings {padding-inline:0;font-size:11px}
+ #deviceReadings div {grid-template-columns:0.7fr minmax(max-content,1fr) 1.5fr 1.5fr;column-gap:3px}
+}
+@media(min-width:691px) and (max-width:930px){
+ #tiles {grid-template-columns:repeat(8,minmax(0,1fr))}
+ .tile[data-type=Q],.tile[data-type=T]{font-size:10px;white-space:normal;line-height:1.05}
 }
 @media(min-width:931px){
  .library .tile,.library .tile[data-type=W]{height:clamp(24px,calc(4.5vh - 14px),40px)}
@@ -1571,7 +1573,7 @@ dialog.rectDialog {
 </main>
 <footer>
   <span id="toolState"></span><span class="bar"></span><span id="coords"></span>
-  <div class="spacer"></div><span id="storageStatus"></span><span class="bar"></span><span class="version">ElectroLab&nbsp; v0.9.0</span>
+  <div class="spacer"></div><span id="storageStatus"></span><span class="bar"></span><span class="version">ElectroLab&nbsp; v0.10.0</span>
 </footer>
 <dialog id="dialog"><div id="dialogBody"></div></dialog>
 <dialog id="reportViewer"><div id="reportActions"></div><iframe id="paper" title="ElectroLab"></iframe></dialog>
@@ -1587,14 +1589,25 @@ const EL = (() => {
     phase = (z) => (Math.atan2(z[1], z[0]) * 180) / Math.PI
   const zero = [0, 0],
     one = [1, 0]
-  const pins = (c) =>
-    (c.type === 'G' ? [0] : ['P', 'M'].includes(c.type) ? [0, 1, 2] : [0, 1]).map((i) => c.id + ':' + i)
+  const pinNames = {
+    M: ['D', 'S', 'G'],
+    H: ['D', 'S', 'G'],
+    Q: ['C', 'E', 'B'],
+    T: ['C', 'E', 'B'],
+    O: ['OUT', '−', '+'],
+    Z: ['A', 'K'],
+  }
+  const pins = (c) => {
+    const count = pinNames[c.type]?.length ?? (c.type === 'G' ? 1 : c.type === 'P' ? 3 : 2)
+    return Array.from({ length: count }, (_, i) => c.id + ':' + i)
+  }
   const isCurrent = (c) => ['I', 'J'].includes(c.type)
   const isAC = (c) => ['AC', 'J', 'F'].includes(c.type)
   const source = (c) => ['AC', 'DC', 'F'].includes(c.type) || isCurrent(c)
-  const semiconductor = (p) => ['D', 'E', 'M'].includes(p.type)
+  const devices = ['D', 'E', 'M', 'H', 'Z', 'Q', 'T', 'O']
+  const semiconductor = (p) => devices.includes(p.type)
   const needsTransient = (d) => d.parts.some(semiconductor) || d.parts.filter(complexWave).length > 1
-  const types = ['D', 'E', 'M', 'F', 'AC', 'DC', 'I', 'J', 'R', 'L', 'C', 'S', 'G', 'P', 'A', 'U']
+  const types = [...devices, 'F', 'AC', 'DC', 'I', 'J', 'R', 'L', 'C', 'S', 'G', 'P', 'A', 'U']
   const cases = [
     'lp',
     'hp',
@@ -1608,11 +1621,22 @@ const EL = (() => {
     'pwm',
     'diode',
     'dimmer',
+    'emitter',
+    'highside',
+    'inverting',
+    'noninverting',
+    'zener',
+    'inverter',
   ]
   const limits = {
     D: [0.05, 2],
     E: [0.5, 5],
     M: [0.1, 12],
+    H: [0.1, 12],
+    Z: [1, 200],
+    Q: [1, 999],
+    T: [1, 999],
+    O: [0.1, 100],
     F: [0.01, 1000],
     AC: [0.01, 1000],
     DC: [0.01, 1000],
@@ -1628,6 +1652,11 @@ const EL = (() => {
     D: 'V',
     E: 'V',
     M: 'V',
+    H: 'V',
+    Z: 'V',
+    Q: '×',
+    T: '×',
+    O: 'V',
     F: 'V',
     AC: 'V',
     DC: 'V',
@@ -2061,6 +2090,82 @@ const EL = (() => {
       parts.push(p)
     }
     if (key === 'blank') return { key, parts, wires, probes: [null, null] }
+    if (key === 'emitter') {
+      part('F1', 'F', -11, 3, 1, 1, 1000)
+      Object.assign(parts[0], { shape: 'sine', offset: 3.65, duty: 50, phase: 0 })
+      part('R1', 'R', -5, 1, 0, 49000)
+      part('Q1', 'Q', 2, 1, 1, 100)
+      part('R2', 'R', 2, -5, 1, 1000)
+      part('V1', 'DC', 11, 0, 1, 12)
+      part('G1', 'G', 2, 6, 0)
+      wires.push(
+        ['F1:0', 'R1:0'], ['R1:1', 'Q1:2'], ['Q1:0', 'R2:1'],
+        ['R2:0', 'V1:0', [[2, -9], [11, -9]]],
+        ['F1:1', 'G1:0'], ['Q1:1', 'G1:0'], ['V1:1', 'G1:0'],
+      )
+      return { key, parts, wires, probes: ['F1:0', 'Q1:0'] }
+    }
+    if (key === 'highside') {
+      part('F1', 'F', 11, -1, 1, 2.5, 1000)
+      Object.assign(parts[0], { shape: 'pwm', offset: 2.5, duty: 40, phase: 0 })
+      part('R1', 'R', 5, -3, 0, 10000)
+      part('T1', 'T', -2, -3, 3, 100)
+      part('R2', 'R', -2, 4, 1, 1000)
+      part('V1', 'DC', -11, 0, 1, 5)
+      part('G1', 'G', -2, 8, 0)
+      wires.push(
+        ['F1:0', 'R1:1'], ['R1:0', 'T1:2'], ['T1:0', 'R2:0'],
+        ['T1:1', 'V1:0', [[-2, -7], [-11, -7]]],
+        ['F1:1', 'G1:0'], ['R2:1', 'G1:0'], ['V1:1', 'G1:0'],
+      )
+      return { key, parts, wires, probes: ['F1:0', 'T1:0'] }
+    }
+    if (key === 'inverting' || key === 'noninverting') {
+      const invert = key === 'inverting'
+      part('V1', 'AC', -12, invert ? 1 : 5, 1, 1, 1000)
+      part('R1', 'R', -6, -1, 0, 10000)
+      part('R2', 'R', 3, -6, 0, 47000)
+      part('O1', 'O', 3, 0, 0, 12)
+      part('G1', 'G', -12, invert ? 6 : 8, 0)
+      part('G2', 'G', invert ? -1 : -9, invert ? 4 : 0, 0)
+      const junctions = [{ id: 'N1', x: -1, y: -1 }, { id: 'N2', x: 8, y: 0 }]
+      wires.push(
+        ['V1:1', 'G1:0'], ['R1:1', 'N1:0'], ['N1:0', 'O1:1'],
+        ['N1:0', 'R2:0', [[-1, -6]]], ['R2:1', 'N2:0', [[8, -6]]], ['O1:0', 'N2:0'],
+        [invert ? 'V1:0' : 'G2:0', 'R1:0', invert ? [] : [[-9, -1]]],
+        [invert ? 'G2:0' : 'V1:0', 'O1:2', invert ? [[-1, 1]] : [[-2, 3], [-2, 1]]],
+      )
+      return { key, parts, wires, junctions, probes: ['V1:0', 'N2:0'] }
+    }
+    if (key === 'zener') {
+      part('V1', 'DC', -9, 0, 1, 9)
+      part('R1', 'R', -5, -4, 0, 330)
+      part('Z1', 'Z', 1, 0, 3, 5.1)
+      part('R2', 'R', 9, 0, 1, 1000)
+      part('G1', 'G', 1, 4, 0)
+      wires.push(
+        ['V1:0', 'R1:0'], ['R1:1', 'N1:0'], ['N1:0', 'Z1:1'],
+        ['R2:0', 'N1:0'], ['R2:1', 'G1:0'], ['Z1:0', 'G1:0'], ['V1:1', 'G1:0'],
+      )
+      return { key, parts, wires, junctions: [{ id: 'N1', x: 1, y: -4 }], probes: ['V1:0', 'N1:0'] }
+    }
+    if (key === 'inverter') {
+      part('F1', 'F', -10, 3, 1, 2.5, 1000)
+      Object.assign(parts[0], { shape: 'square', offset: 2.5, duty: 50, phase: 0 })
+      part('H1', 'H', 2, -4, 3, 2.5)
+      part('M1', 'M', 2, 4, 1, 2.5)
+      part('V1', 'DC', 11, 0, 1, 5)
+      part('G1', 'G', 2, 8, 0)
+      const junctions = [{ id: 'N1', x: -4, y: 0 }, { id: 'N2', x: 2, y: 0 }, { id: 'N3', x: 7, y: 0 }]
+      wires.push(
+        ['F1:0', 'N1:0', [[-10, 0]]], ['N1:0', 'M1:2', [[-4, 4]]],
+        ['N1:0', 'H1:2', [[-4, -8], [7, -8], [7, -4]]],
+        ['H1:1', 'V1:0', [[2, -10], [11, -10]]],
+        ['H1:0', 'N2:0'], ['N2:0', 'M1:0'], ['N2:0', 'N3:0'],
+        ['F1:1', 'G1:0'], ['M1:1', 'G1:0'], ['V1:1', 'G1:0'],
+      )
+      return { key, parts, wires, junctions, probes: ['F1:0', 'N3:0'] }
+    }
     if (key === 'diode') {
       part('V1', 'AC', -11, 0, 1, 10, 50)
       part('R1', 'R', -6, -4, 0, 100)
@@ -2207,6 +2312,8 @@ const EL = (() => {
     validate,
     example,
     pins,
+    pinNames,
+    devices,
     source,
     mag,
     phase,
@@ -2242,7 +2349,12 @@ const Editor = ((el) => {
     const p = items(d).find((p) => p.id === owner(pin))
     if (!p.type || p.type === 'G') return [p.x, p.y]
     const i = pin.split(':')[1]
-    const dir = (p.rot + (i === '2' ? (p.type === 'M' ? 1 : 3) : 0)) % 4
+    if (p.type === 'O') {
+      let [x, y] = [[2, 0], [-2, -1], [-2, 1]][i]
+      for (let turn = 0; turn < p.rot; turn++) [x, y] = [-y, x]
+      return [p.x + x, p.y + y]
+    }
+    const dir = (p.rot + (i === '2' ? (p.type === 'P' ? 3 : 1) : 0)) % 4
     const v = i === '0' ? -2 : 2
     return [p.x + v * [1, 0, -1, 0][dir], p.y + v * [0, 1, 0, -1][dir]]
   }
@@ -2408,6 +2520,63 @@ if (typeof module !== 'undefined') module.exports = Editor
 // RC/RL branches. Pulse edges have separate left and right limits at one time.
 function makeTransient(el, factor) {
   const gamma = 1 - Math.SQRT1_2
+  const leakage = 1e-10
+  const gain = 1e5
+  const baseDrop = 0.65
+  const baseResistance = 1000
+  const saturationResistance = 10
+  // Each region has a fixed Norton equivalent. Control voltage is measured
+  // between the third terminal and pin 1, even for ground-referenced op amps.
+  function configure(b) {
+    const { region, type, value, polarity } = b
+    b.bias = 0
+    b.gm = 0
+    if (type === 'M' || type === 'H') {
+      b.g = region ? 10 : 1e-11
+    } else if (type === 'O') {
+      b.g = 1 // 1 ohm series resistance after the limited voltage source
+      if (region === 0) b.gm = -gain
+      else b.bias = region === 1 ? -value : value
+    } else if (b.base) {
+      b.base.g = region ? 1 / baseResistance : leakage
+      b.base.bias = polarity * baseDrop * (leakage - b.base.g)
+      b.g = region === 2 ? 1 / saturationResistance : leakage
+      if (region === 1) {
+        b.gm = value / baseResistance
+        b.bias = -polarity * baseDrop * b.gm
+      }
+    } else {
+      const forward = type === 'Z' ? 0.7 : value
+      b.g = region === 0 ? leakage : region === 2 ? 0.2 : type === 'E' ? 0.1 : 1
+      b.bias = (leakage - b.g) * (region === 2 ? -value : forward)
+    }
+  }
+  function nextRegion(b, v, control) {
+    const { type, value, polarity, region } = b
+    if (type === 'M' || type === 'H') return +(polarity * control > value)
+    if (type === 'O') {
+      const target = gain * control
+      // Re-enter the linear region when releasing a rail. In a feedback
+      // circuit the opposite rail's error may be large while clamped.
+      if (region === 1) return target >= value ? 1 : 0
+      if (region === 2) return target <= -value ? 2 : 0
+      return target > value ? 1 : target < -value ? 2 : 0
+    }
+    if (b.base) {
+      const drive = polarity * control - baseDrop
+      if (drive <= 0) return region === 2 ? 1 : 0
+      const vce = polarity * v
+      if (region === 0 && vce >= 0) return 1
+      // A high active-region trial current can pull the collector below the
+      // emitter. Solve the saturated channel before declaring reverse bias.
+      if (vce < 0) return region === 1 ? 2 : 3
+      const excess = (value * drive) / baseResistance - vce / saturationResistance
+      return excess > 1e-12 || (region === 2 && excess >= -1e-12) ? 2 : 1
+    }
+    if (type === 'Z' && (v < -value - 1e-10 || (region === 2 && v <= -value + 1e-10))) return 2
+    const over = v - (type === 'Z' ? 0.7 : value)
+    return over > 1e-10 || (region === 1 && over >= -1e-10) ? 1 : 0
+  }
   const rect = (v) => v.type === 'F' && ['square', 'pwm'].includes(v.shape)
   function drive(v, t, left) {
     if (!el.isAC(v)) return v.value
@@ -2458,8 +2627,14 @@ function makeTransient(el, factor) {
       .branches(parts)
       .map((p) => ({ id: p.id, type: p.type, value: p.value, a: idx(p.a), b: idx(p.b) }))
     const devices = parts.filter(el.semiconductor).map((p) => {
-      const [a, b, gate] = pins(p)
-      const branch = { a, b, gate, id: p.id, type: p.type, value: p.value, on: false }
+      const [a, ref, control] = pins(p)
+      const { id, type, value } = p
+      const polarity = type === 'H' || type === 'T' ? -1 : 1
+      const branch = { a, b: type === 'O' ? -1 : ref, control, ref, id, type, value, polarity, region: 0 }
+      if (type === 'Q' || type === 'T') {
+        branch.base = { a: control, b: ref }
+        branches.push(branch.base)
+      }
       branches.push(branch)
       return branch
     })
@@ -2484,23 +2659,14 @@ function makeTransient(el, factor) {
     const cache = new Map()
     let budget = 0
     function linear(h) {
-      const key = (h ? h.toPrecision(10) : 'edge') + ':' + devices.map((d) => +d.on).join('')
+      const key = (h ? h.toPrecision(10) : 'edge') + ':' + devices.map((d) => d.region).join('')
       const len = h ? size : total
       for (const b of branches) {
         if (b.type === 'R') b.g = 1 / b.value
         else if (b.type === 'C') b.g = h ? b.value / h : 0
         else if (b.type === 'L') b.g = h / b.value
-        else
-          b.g = !b.on
-            ? b.type === 'M'
-              ? 1e-11
-              : 1e-10
-            : b.type === 'M'
-              ? 10
-              : b.type === 'E'
-                ? 0.1
-                : 1
       }
+      for (const device of devices) configure(device)
       if (cache.has(key)) return cache.get(key)
       const A = Array.from({ length: len }, () => new Float64Array(len))
       function add(a, b, v) {
@@ -2514,12 +2680,18 @@ function makeTransient(el, factor) {
       }
       for (const s of input) if (s.k != null) constrain(s)
       if (!h) for (const c of groups.values()) constrain(c)
-      for (const { a, b, g } of branches) {
+      for (const { a, b, g, gm, control, ref } of branches) {
         if (!g || a === b) continue
         add(a, a, g)
         add(b, b, g)
         add(a, b, -g)
         add(b, a, -g)
+        if (gm) {
+          add(a, control, gm)
+          add(a, ref, -gm)
+          add(b, control, -gm)
+          add(b, ref, gm)
+        }
       }
       let fn
       try {
@@ -2558,18 +2730,20 @@ function makeTransient(el, factor) {
           }
         }
         for (const b of devices) {
-          b.bias = b.on && b.type !== 'M' ? (1e-10 - b.g) * b.value : 0
+          if (b.base) inject(b.base, b.base.bias)
           inject(b, b.bias)
         }
         run(rhs, x)
         if (!x.every(Number.isFinite)) throw Error('precision')
         let changed = false
         for (const b of devices) {
-          const over = (b.type === 'M' ? voltage(b.gate) - voltage(b.b) : drop(b)) - b.value
-          if (b.type === 'M' ? b.on !== over > 0 : b.on ? over < -1e-10 : over > 1e-10) {
-            b.on = !b.on
+          const control = b.control == null ? 0 : voltage(b.control) - voltage(b.ref)
+          const region = nextRegion(b, drop(b), control)
+          if (region !== b.region) {
+            b.region = region
             changed = true
           }
+          b.current = b.g * drop(b) + b.gm * control + b.bias
         }
         if (changed) continue
         for (const b of storage) {
@@ -2631,7 +2805,7 @@ function makeTransient(el, factor) {
       if (j >= 12000) throw Error('precision')
       zero[j] = 0
       time[j] = t
-      for (const b of devices) states[b.id][j] = +b.on
+      for (const b of devices) states[b.id][j] = b.region
       for (let i = 0; i < n; i++) nodes[i][j] = x[i]
       for (const s of input) s.data[j] = s.k == null ? s.current : x[s.k]
       for (const b of branches) if (b.data) b.data[j] = b.current ?? b.g * drop(b) + (b.bias || 0)
@@ -2652,7 +2826,7 @@ function makeTransient(el, factor) {
     const length = rows.length
     for (const p of parts) {
       const [a, b] = el.pins(p)
-      differences[p.id] = volts[a].map((v, j) => v - (volts[b]?.[j] || 0))
+      differences[p.id] = p.type === 'O' ? volts[a] : volts[a].map((v, j) => v - (volts[b]?.[j] || 0))
     }
     function avg(fn) {
       let last = fn(0),
@@ -2695,7 +2869,8 @@ function makeTransient(el, factor) {
     }
     const peak = rows.reduce((max, row) => Math.max(max, Math.abs(row[1]), Math.abs(row[2])), 1e-12)
     const supplied = (id) => -avg((j) => differences[id][j] * currents[id][j])
-    result.transient = { rows, span, peak, measure, sample, supplied, states }
+    const deviceTypes = Object.fromEntries(devices.map((b) => [b.id, b.type]))
+    result.transient = { rows, span, peak, measure, sample, supplied, states, deviceTypes }
     return result
   }
 }
@@ -2892,11 +3067,14 @@ const Studies = ((el) => {
 
   // Use the same device columns in the exported CSV, cursor and report.
   function deviceColumns(z) {
-    return Object.keys(z?.transient?.states || {}).flatMap((id) => [
-      [id + '_V', z.differences[id]],
-      [id + '_A', z.currents[id]],
-      [id + '_on', z.transient.states[id]],
-    ])
+    return Object.keys(z?.transient?.states || {}).flatMap((id) => {
+      const region = ['Q', 'T', 'O', 'Z'].includes(z.transient.deviceTypes[id])
+      return [
+        [id + '_V', z.differences[id]],
+        [id + '_A', z.currents[id]],
+        [id + (region ? '_region' : '_on'), z.transient.states[id]],
+      ]
+    })
   }
   function csv(mode, rows, snapshot) {
     const header =
@@ -3504,10 +3682,37 @@ const words = {
   dimmer: 'PWM 调光|PWM dimmer',
   dimmerTip:
     '改变 F1 占空比，观察 E1 平均电流。CH1 测栅极，CH2 测漏极。|Vary F1 duty to change E1 mean current. CH1 measures gate voltage, CH2 drain voltage.',
+  emitter: '共射极放大器|Common-emitter amplifier',
+  emitterTip: 'Q1 的 β 为 100，输出围绕 6 V 反相摆动。试着把 β 调到 200，观察削顶。|With β = 100 the inverted output swings about 6 V. Try β = 200 to see clipping.',
+  highside: 'PNP 高端开关|PNP high-side switch',
+  highsideTip: 'F1 输出低电平时 T1 导通。把 R1 改成 100 kΩ，观察 T1 从饱和区进入放大区。|A low F1 turns T1 on. Set R1 to 100 kΩ to move from saturation to active operation.',
+  inverting: '反相放大器|Inverting amplifier',
+  invertingTip: '增益约为 −R2/R1。调低 O1 的限幅电压，观察波峰和波谷。|Gain ≈ −R2/R1. Lower the O1 limit to clip both peaks.',
+  noninverting: '同相放大器|Non-inverting amplifier',
+  noninvertingTip: '增益约为 1 + R2/R1。改变反馈电阻 R2，比较两个通道。|Gain ≈ 1 + R2/R1. Adjust the feedback resistor R2 and compare channels.',
+  zener: '稳压二极管稳压电路|Zener regulator',
+  zenerTip: '把 V1 从 9 V 调到 5 V，观察 Z1 退出反向击穿后输出如何变化。|Reduce V1 from 9 V to 5 V to see Z1 leave breakdown.',
+  inverter: '互补 MOS 反相器|CMOS inverter',
+  inverterTip: '移动瞬态游标，观察 H1 与 M1 如何交替导通。|Move the transient cursor to see H1 and M1 alternate.',
   devices: '半导体|Semiconductors',
   D: '二极管|Diode',
   E: '发光二极管|LED',
   M: 'N 沟道 MOS 管|N-MOSFET',
+  H: 'P 沟道 MOS 管|P-MOSFET',
+  Z: '稳压二极管|Zener diode',
+  Q: 'NPN 三极管|NPN transistor',
+  T: 'PNP 三极管|PNP transistor',
+  O: '运算放大器|Op amp',
+  Hval: '源栅阈值|Source–gate threshold',
+  Zval: '反向击穿电压|Breakdown voltage',
+  Qval: '电流增益 β|Current gain β',
+  Tval: '电流增益 β|Current gain β',
+  Oval: '对称限幅电压 ±|Symmetric limit ±',
+  HHelp: '0 漏极 D · 1 源极 S · 2 栅极 G。源极电压比栅极高出阈值时导通，导通电阻 0.1 Ω。|0 drain · 1 source · 2 gate. On at 0.1 Ω when VSG exceeds the threshold.',
+  ZHelp: '0 阳极 · 1 阴极。稳压时阴极接高电位，串联限流电阻。反向动态电阻 5 Ω，正向压降 0.7 V。|0 anode · 1 cathode. For regulation, bias the cathode positive and use a series resistor. 5 Ω in breakdown, 0.7 V forward.',
+  QHelp: '0 集电极 C · 1 发射极 E · 2 基极 B。基极比发射极高 0.65 V 后导通。读数为 VCE 和流入集电极的电流。|0 collector · 1 emitter · 2 base. Conducts above VBE = 0.65 V. Readings show VCE and current into C.',
+  THelp: '0 集电极 C · 1 发射极 E · 2 基极 B。发射极比基极高 0.65 V 后导通。读数为 VCE 和流入集电极的电流。|0 collector · 1 emitter · 2 base. Conducts above VEB = 0.65 V. Readings show VCE and current into C.',
+  OHelp: '0 输出 · 1 反相 − · 2 同相 +。内置对称电源，开环增益 10 万，输出电阻 1 Ω。测量输出对地电压和流入输出端的电流。|0 output · 1 inverting − · 2 non-inverting +. Internal rails, gain 100,000, 1 Ω output. Readings show output to ground and current into OUT.',
   Dval: '正向压降|Forward drop',
   Eval: '正向压降|Forward drop',
   Mval: '栅源阈值|Gate threshold',
@@ -3772,6 +3977,11 @@ function replace(x, reset = false) {
   groupIds = []
   if (!reset) origin = structuredClone(x)
   selected =
+    part('O1')?.id ||
+    part('Q1')?.id ||
+    part('T1')?.id ||
+    part('Z1')?.id ||
+    part('H1')?.id ||
     part('F1')?.id ||
     part('D1')?.id ||
     part('P1')?.id ||
@@ -3807,14 +4017,37 @@ const unitVal = (p, k) => (k === 'f' ? p.f : p.value)
 const colors = ['#2284ec', '#e68a18'],
   trace = ['#57caff', '#ffb856']
 const flip = (p) => p.rot % 2
+function deviceStatus(type, region) {
+  if (type === 'O')
+    return [tr('线性', 'Linear'), tr('正限幅', '+Limit'), tr('负限幅', '−Limit')][region]
+  if (type === 'Q' || type === 'T')
+    return [tr('截止', 'Off'), tr('放大', 'Active'), tr('饱和', 'Sat.'), tr('反偏', 'Reverse')][region]
+  if (type === 'Z' && region === 2) return tr('击穿', 'Breakdown')
+  return region ? tr('导通', 'On') : tr('截止', 'Off')
+}
+function pinTitle(pin) {
+  const type = part(pin.split(':')[0])?.type
+  const name = EL.pinNames[type]?.[Number(pin.at(-1))]
+  return name ? pin + ' · ' + name : pin
+}
 const compSymbol = (type, closed = true, tile = false, rot = 0, shape = 'pwm') => {
+  if (type === 'O') {
+    const scale = tile ? 'scale(1 .55)' : ''
+    return '<path transform="' + scale + '" d="M-48 -24H-26 M-48 24H-26 M-26 -38L34 0L-26 38Z M34 0H48 M-18 -15H-8 M-18 15H-8 M-13 10V20"/>'
+  }
+  if (type === 'Q' || type === 'T') {
+    const arrow = type === 'Q' ? 'M14 -3L22 0L18 8' : 'M14 3L9 10L18 11'
+    return '<path d="M-48 0H-22L-6 12 M6 12L22 0H48 M-20 12H20 M0 12V' +
+      (tile ? 25 : 48) + ' ' + arrow + '"/>'
+  }
   const shapes = {
+    Z: 'M-48 0H48 M-14 -17L14 0L-14 17Z M6 -22L14 -17V17L22 22',
     D: 'M-48 0H48 M-14 -17L14 0L-14 17Z M14 -17V17',
     E: 'M-48 0H48 M-13 -13L10 0L-13 13Z M10 -13V13 M6 -10L18 -22L12 -21M18 -22L17 -16 M16 -6L28 -18L22 -17M28 -18L27 -12',
     M:
       'M-48 0H-16V6 M48 0H16V6 M-23 6H-10 M-6 6H6 M10 6H23 M-19 13H19 M0 13V' +
       (tile ? 25 : 48) +
-      ' M16 0H0V5 M-4 -2L0 3L4 -2',
+      ' M16 0H0V5 ' + (type === 'H' ? 'M-4 3L0 -2L4 3' : 'M-4 -2L0 3L4 -2'),
     P: 'M-48 0H-26M26 0H48 M-26 -9H26V9H-26Z M0 -' + (tile ? 26 : 48) + 'V-10M-5 -17L0 -10L5 -17',
     R: 'M-48 0H-26M26 0H48 M-26 -10H26V10H-26Z',
     C: 'M-48 0H-6M6 0H48 M-6 -21V21M6 -21V21',
@@ -3865,7 +4098,7 @@ const compSymbol = (type, closed = true, tile = false, rot = 0, shape = 'pwm') =
   }
   return (
     '<path d="' +
-    shapes[type] +
+    shapes[type === 'H' ? 'M' : type] +
     '"/>' +
     (type === 'S' ? '<circle cx="-17" r="3" fill="white"/><circle cx="17" r="3" fill="white"/>' : '')
   )
@@ -3883,7 +4116,8 @@ function tileSvg(t) {
             [-48, 0],
             [48, 0],
           ]
-  if (t === 'M') ends.push([0, 25])
+  if (['M', 'H', 'Q', 'T'].includes(t)) ends.push([0, 25])
+  if (t === 'O') ends = [[48, 0], [-48, -13.2], [-48, 13.2]]
   return (
     '<svg viewBox="-56 -28 112 56"><g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="3.6" transform="translate(0 ' +
     (t === 'G' ? -16 : 0) +
@@ -3996,7 +4230,7 @@ const repo = 'https://github.com/baldwincdanielm-ui/ElectroLab'
 if (location.protocol === 'https:' && location.hostname !== 'electrolab.invalid') {
   $('desktop').hidden = false
   $('desktop').onclick = () => {
-    const version = '0.9.0'
+    const version = '0.10.0'
     const base = repo + '/releases/download/v' + version + '/'
     const win = base + 'ElectroLab-' + version
     showDialog(
@@ -4217,11 +4451,12 @@ function draw() {
       v = flip(p),
       sel = selection().includes(p.id),
       src = source(p)
-    const a = g ? 29 : v ? 33 : 54,
-      b = g ? 27 : v ? 54 : 32
+    const a = g ? 29 : v ? (p.type === 'O' ? 41 : 33) : 54,
+      b = g ? 27 : v ? 54 : (p.type === 'O' ? 41 : 32)
     let textX = v ? (p.x <= 0 ? -46 : 46) : 0,
       textY = v ? -5 : -35
-    if (p.type === 'M') {
+    if (p.type === 'O' && !v) textY = -46
+    if (['M', 'H', 'Q', 'T'].includes(p.type)) {
       if (v) textX = p.rot === 1 ? 46 : -46
       else textX = 45
     }
@@ -4265,7 +4500,10 @@ function draw() {
       const anchor = v ? (textX < 0 ? 'end' : 'start') : 'middle'
       let val = limits[p.type] ? fmt(p.value, unit[p.type]) : txt(p.closed ? 'closed' : 'opened')
       if (p.type === 'F') val = waveName(p.shape) + (p.shape === 'pwm' ? ' ' + p.duty + '%' : '')
-      if (p.type === 'M') val = 'Vₜ ' + val
+      if (p.type === 'M' || p.type === 'H') val = 'Vₜ ' + val
+      if (p.type === 'Q' || p.type === 'T') val = 'β ' + round(p.value)
+      if (p.type === 'O') val = '±' + val
+      if (p.type === 'Z') val = 'Vᴢ ' + val
       if (p.type === 'P') val += ' · ' + p.tap + '%'
       if (p.type === 'A' || p.type === 'U') {
         const z = EL.reading(result, p.type === 'A' ? 'currents' : 'differences', p.id)
@@ -4285,7 +4523,7 @@ function draw() {
         '</text><text x="' +
         textX +
         '" y="' +
-        (v ? textY + 23 : 33) +
+        (v ? textY + 23 : p.type === 'O' ? 56 : 33) +
         '" font-size="16" font-weight="500" fill="#3e5574">' +
         val +
         '</text>'
@@ -4310,6 +4548,10 @@ function draw() {
       p = part(pin.split(':')[0]) || { type: 'G', rot: 0 }
     let tagY = y + (y <= 0 ? -38 : 38),
       tagX = x + (flip(p) || p.type === 'G' ? 0 : pin.endsWith('0') ? -38 : 38)
+    if (flip(p) && (p.type === 'Q' || p.type === 'T') && !pin.endsWith('2')) {
+      tagX += 52
+      tagY = y + Math.sign(y - p.y * 24) * 38
+    }
     const corner = d.wires.find(
       (w) =>
         !w[2] &&
@@ -4324,6 +4566,7 @@ function draw() {
         tagY = y + (y <= 0 ? -32 : 32)
       }
     }
+    if (flip(p) && source(p)) tagY = y + Math.sign(terminal(pin)[1] - p.y * 24) * 38
     if (probes.some((t) => Math.hypot(t[0] - tagX, t[1] - tagY) < 46)) tagX += 68
     probes.push([tagX, tagY])
     s +=
@@ -4367,8 +4610,7 @@ function draw() {
       '<g data-pin="' +
       pin +
       '"><title>' +
-      pin +
-      (part(pin.split(':')[0])?.type === 'M' ? ' · ' + ['D', 'S', 'G'][+pin.at(-1)] : '') +
+      pinTitle(pin) +
       '</title><circle class="pin" cx="' +
       x +
       '" cy="' +
@@ -4454,13 +4696,18 @@ function place(t, xy) {
     type: t,
     x,
     y,
-    rot: ['M', 'F', 'AC', 'DC', 'C', 'I', 'J', 'P', 'U'].includes(t) ? 1 : 0,
+    rot: ['M', 'H', 'Q', 'T', 'F', 'AC', 'DC', 'C', 'I', 'J', 'P', 'U'].includes(t) ? 1 : 0,
   }
   if (limits[t])
     p.value = {
       D: 0.7,
       E: 2,
       M: 2.5,
+      H: 2.5,
+      Q: 100,
+      T: 100,
+      O: 12,
+      Z: 5.1,
       R: 1000,
       C: 1e-7,
       L: 0.01,
@@ -4848,6 +5095,11 @@ const preset = {
   D: [0.2, 0.3, 0.6, 0.7],
   E: [1.8, 2, 2.2, 3.2],
   M: [1, 1.8, 2.5, 4],
+  H: [1, 1.8, 2.5, 4],
+  Z: [3.3, 5.1, 9.1, 12],
+  Q: [50, 100, 150, 200],
+  T: [50, 100, 150, 200],
+  O: [3.3, 5, 12, 15],
   I: [0.001, 0.005, 0.01, 0.02],
   P: [1000, 5000, 10000, 50000],
   C: [1e-8, 4.7e-8, 1e-7, 1e-6],
@@ -4982,7 +5234,7 @@ function properties() {
     (t === 'P'
       ? `<label class="label" for="tap">${txt('tap')} <output id="tapValue">${p.tap}%</output></label><input id="tap" type="range" min="0" max="100" step="1" value="${p.tap}"><div class="small">${txt('tapHelp')}</div>`
       : '') +
-    (['D', 'M', 'E', 'A', 'U'].includes(t) ? '<p class="empty">' + txt(t + 'Help') + '</p>' : '') +
+    (EL.semiconductor(p) || ['A', 'U'].includes(t) ? '<p class="empty">' + txt(t + 'Help') + '</p>' : '') +
     (t === 'S'
       ? '<button id="toggle" class="primary">' +
         txt(p.closed ? 'closed' : 'opened') +
@@ -5550,7 +5802,7 @@ function renderLibrary() {
   const library = [
     ['sources', 'AC', 'DC', 'I', 'J', 'F'],
     ['components', 'R', 'C', 'L', 'S'],
-    ['devices', 'D', 'E', 'M'],
+    ['devices', ...EL.devices],
     ['tools', 'P', 'A', 'U', 'G'],
     ['links', 'W'],
   ]
@@ -5562,6 +5814,8 @@ function renderLibrary() {
           t +
           ' ' +
           words[t] +
+          (t === 'O' ? ' 运放 opamp op-amp operational amplifier' : '') +
+          (t === 'T' || t === 'Q' ? ' bjt 晶体管' : '') +
           (t === 'F'
             ? ' pwm sine square triangle pulse waveform signal 信号源 正弦 方波 三角波 脉冲'
             : '')
@@ -5728,7 +5982,7 @@ function report(title, body, key) {
   const fields = [tr('姓名', 'Name'), tr('学号', 'Student ID'), tr('班级', 'Class')]
   const html = `<!doctype html><html lang="${en ? 'en' : 'zh-CN'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>${heading}</title><style>${paperStyle}</style></head><body>
-  <header><b>ElectroLab　/　0.9.0</b><span>${date}</span></header><h1>${heading}</h1>
+  <header><b>ElectroLab　/　0.10.0</b><span>${date}</span></header><h1>${heading}</h1>
   <div class="identity">${fields.map((label) => `<label>${label} <span contenteditable="plaintext-only" aria-label="${label}"></span></label>`).join('')}</div>
   ${body}
   <h2>${tr('个人记录与误差分析', 'Observations and error analysis')}</h2>
@@ -5886,7 +6140,8 @@ function circuitReport(study = null) {
               tr('偏置 ', 'Offset ') +
               fmt(p.offset, 'V', 5) +
               (p.shape === 'pwm' ? ' · ' + p.duty + '%' : '')
-            : fmt(p.value, unit[t], 6)) +
+            : (t === 'O' ? '±' : t === 'Q' || t === 'T' ? 'β = ' : '') +
+              fmt(p.value, unit[t], 6)) +
           (EL.isAC(p) ? ' · ' + fmt(p.f, 'Hz', 6) + ' ∠' + (p.phase || 0) + '°' : '') +
           (t === 'P' ? ' · ' + p.tap + '%' : '')
         : t === 'S'
@@ -5896,7 +6151,8 @@ function circuitReport(study = null) {
         const value = EL.reading(z, field, p.id)
         return value == null ? '—' : fmt(value, u, 5)
       }
-      return [p.id, txt(t), val, read('differences', 'V'), read('currents', 'A')]
+      const reference = t === 'O' ? ' · Vout / Iin(OUT)' : t === 'Q' || t === 'T' ? ' · VCE / IC' : ''
+      return [p.id, txt(t) + reference, val, read('differences', 'V'), read('currents', 'A')]
     })
   const f = sources.find(EL.isAC)?.f || 0
   const base = z?.transient
@@ -5999,8 +6255,8 @@ function circuitReport(study = null) {
             ? tableHTML(
                 ['ID', 'U (V)', 'I (A)', tr('游标状态', 'Cursor state')],
                 Object.keys(study.snapshot.transient.states).map((id, j) => {
-                  const [u, i, on] = sample(index).slice(3 + j * 3, 6 + j * 3)
-                  return [id, u, i, on === '1' ? tr('导通', 'On') : tr('截止', 'Off')]
+                  const [u, i, region] = sample(index).slice(3 + j * 3, 6 + j * 3)
+                  return [id, u, i, deviceStatus(study.snapshot.transient.deviceTypes[id], Number(region))]
                 }),
               )
             : ''),
@@ -7254,14 +7510,15 @@ function openStudy(mode) {
     panel.hidden = !ids.length
     panel.innerHTML = ids
       .map((id) => {
-        const on = snapshot.transient.states[id][i]
+        const region = snapshot.transient.states[id][i]
+        const type = snapshot.transient.deviceTypes[id]
         return (
           '<div><b>' +
           id +
           '</b><span class="' +
-          (on ? 'conducting' : '') +
+          (region ? 'conducting' : '') +
           '">' +
-          (on ? tr('导通', 'On') : tr('截止', 'Off')) +
+          deviceStatus(type, region) +
           '</span><span>' +
           fmt(snapshot.differences[id][i], 'V', 4) +
           '</span><span>' +

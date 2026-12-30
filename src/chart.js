@@ -145,14 +145,15 @@ function openStudy(mode) {
     panel.hidden = !ids.length
     panel.innerHTML = ids
       .map((id) => {
-        const on = snapshot.transient.states[id][i]
+        const region = snapshot.transient.states[id][i]
+        const type = snapshot.transient.deviceTypes[id]
         return (
           '<div><b>' +
           id +
           '</b><span class="' +
-          (on ? 'conducting' : '') +
+          (region ? 'conducting' : '') +
           '">' +
-          (on ? tr('导通', 'On') : tr('截止', 'Off')) +
+          deviceStatus(type, region) +
           '</span><span>' +
           fmt(snapshot.differences[id][i], 'V', 4) +
           '</span><span>' +

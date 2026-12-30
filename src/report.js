@@ -212,7 +212,8 @@ function circuitReport(study = null) {
               tr('偏置 ', 'Offset ') +
               fmt(p.offset, 'V', 5) +
               (p.shape === 'pwm' ? ' · ' + p.duty + '%' : '')
-            : fmt(p.value, unit[t], 6)) +
+            : (t === 'O' ? '±' : t === 'Q' || t === 'T' ? 'β = ' : '') +
+              fmt(p.value, unit[t], 6)) +
           (EL.isAC(p) ? ' · ' + fmt(p.f, 'Hz', 6) + ' ∠' + (p.phase || 0) + '°' : '') +
           (t === 'P' ? ' · ' + p.tap + '%' : '')
         : t === 'S'
@@ -222,7 +223,8 @@ function circuitReport(study = null) {
         const value = EL.reading(z, field, p.id)
         return value == null ? '—' : fmt(value, u, 5)
       }
-      return [p.id, txt(t), val, read('differences', 'V'), read('currents', 'A')]
+      const reference = t === 'O' ? ' · Vout / Iin(OUT)' : t === 'Q' || t === 'T' ? ' · VCE / IC' : ''
+      return [p.id, txt(t) + reference, val, read('differences', 'V'), read('currents', 'A')]
     })
   const f = sources.find(EL.isAC)?.f || 0
   const base = z?.transient
@@ -325,8 +327,8 @@ function circuitReport(study = null) {
             ? tableHTML(
                 ['ID', 'U (V)', 'I (A)', tr('游标状态', 'Cursor state')],
                 Object.keys(study.snapshot.transient.states).map((id, j) => {
-                  const [u, i, on] = sample(index).slice(3 + j * 3, 6 + j * 3)
-                  return [id, u, i, on === '1' ? tr('导通', 'On') : tr('截止', 'Off')]
+                  const [u, i, region] = sample(index).slice(3 + j * 3, 6 + j * 3)
+                  return [id, u, i, deviceStatus(study.snapshot.transient.deviceTypes[id], Number(region))]
                 }),
               )
             : ''),

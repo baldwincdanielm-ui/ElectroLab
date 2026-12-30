@@ -158,10 +158,37 @@ const words = {
   dimmer: 'PWM 调光|PWM dimmer',
   dimmerTip:
     '改变 F1 占空比，观察 E1 平均电流。CH1 测栅极，CH2 测漏极。|Vary F1 duty to change E1 mean current. CH1 measures gate voltage, CH2 drain voltage.',
+  emitter: '共射极放大器|Common-emitter amplifier',
+  emitterTip: 'Q1 的 β 为 100，输出围绕 6 V 反相摆动。试着把 β 调到 200，观察削顶。|With β = 100 the inverted output swings about 6 V. Try β = 200 to see clipping.',
+  highside: 'PNP 高端开关|PNP high-side switch',
+  highsideTip: 'F1 输出低电平时 T1 导通。把 R1 改成 100 kΩ，观察 T1 从饱和区进入放大区。|A low F1 turns T1 on. Set R1 to 100 kΩ to move from saturation to active operation.',
+  inverting: '反相放大器|Inverting amplifier',
+  invertingTip: '增益约为 −R2/R1。调低 O1 的限幅电压，观察波峰和波谷。|Gain ≈ −R2/R1. Lower the O1 limit to clip both peaks.',
+  noninverting: '同相放大器|Non-inverting amplifier',
+  noninvertingTip: '增益约为 1 + R2/R1。改变反馈电阻 R2，比较两个通道。|Gain ≈ 1 + R2/R1. Adjust the feedback resistor R2 and compare channels.',
+  zener: '稳压二极管稳压电路|Zener regulator',
+  zenerTip: '把 V1 从 9 V 调到 5 V，观察 Z1 退出反向击穿后输出如何变化。|Reduce V1 from 9 V to 5 V to see Z1 leave breakdown.',
+  inverter: '互补 MOS 反相器|CMOS inverter',
+  inverterTip: '移动瞬态游标，观察 H1 与 M1 如何交替导通。|Move the transient cursor to see H1 and M1 alternate.',
   devices: '半导体|Semiconductors',
   D: '二极管|Diode',
   E: '发光二极管|LED',
   M: 'N 沟道 MOS 管|N-MOSFET',
+  H: 'P 沟道 MOS 管|P-MOSFET',
+  Z: '稳压二极管|Zener diode',
+  Q: 'NPN 三极管|NPN transistor',
+  T: 'PNP 三极管|PNP transistor',
+  O: '运算放大器|Op amp',
+  Hval: '源栅阈值|Source–gate threshold',
+  Zval: '反向击穿电压|Breakdown voltage',
+  Qval: '电流增益 β|Current gain β',
+  Tval: '电流增益 β|Current gain β',
+  Oval: '对称限幅电压 ±|Symmetric limit ±',
+  HHelp: '0 漏极 D · 1 源极 S · 2 栅极 G。源极电压比栅极高出阈值时导通，导通电阻 0.1 Ω。|0 drain · 1 source · 2 gate. On at 0.1 Ω when VSG exceeds the threshold.',
+  ZHelp: '0 阳极 · 1 阴极。稳压时阴极接高电位，串联限流电阻。反向动态电阻 5 Ω，正向压降 0.7 V。|0 anode · 1 cathode. For regulation, bias the cathode positive and use a series resistor. 5 Ω in breakdown, 0.7 V forward.',
+  QHelp: '0 集电极 C · 1 发射极 E · 2 基极 B。基极比发射极高 0.65 V 后导通。读数为 VCE 和流入集电极的电流。|0 collector · 1 emitter · 2 base. Conducts above VBE = 0.65 V. Readings show VCE and current into C.',
+  THelp: '0 集电极 C · 1 发射极 E · 2 基极 B。发射极比基极高 0.65 V 后导通。读数为 VCE 和流入集电极的电流。|0 collector · 1 emitter · 2 base. Conducts above VEB = 0.65 V. Readings show VCE and current into C.',
+  OHelp: '0 输出 · 1 反相 − · 2 同相 +。内置对称电源，开环增益 10 万，输出电阻 1 Ω。测量输出对地电压和流入输出端的电流。|0 output · 1 inverting − · 2 non-inverting +. Internal rails, gain 100,000, 1 Ω output. Readings show output to ground and current into OUT.',
   Dval: '正向压降|Forward drop',
   Eval: '正向压降|Forward drop',
   Mval: '栅源阈值|Gate threshold',
@@ -426,6 +453,11 @@ function replace(x, reset = false) {
   groupIds = []
   if (!reset) origin = structuredClone(x)
   selected =
+    part('O1')?.id ||
+    part('Q1')?.id ||
+    part('T1')?.id ||
+    part('Z1')?.id ||
+    part('H1')?.id ||
     part('F1')?.id ||
     part('D1')?.id ||
     part('P1')?.id ||
@@ -461,14 +493,37 @@ const unitVal = (p, k) => (k === 'f' ? p.f : p.value)
 const colors = ['#2284ec', '#e68a18'],
   trace = ['#57caff', '#ffb856']
 const flip = (p) => p.rot % 2
+function deviceStatus(type, region) {
+  if (type === 'O')
+    return [tr('线性', 'Linear'), tr('正限幅', '+Limit'), tr('负限幅', '−Limit')][region]
+  if (type === 'Q' || type === 'T')
+    return [tr('截止', 'Off'), tr('放大', 'Active'), tr('饱和', 'Sat.'), tr('反偏', 'Reverse')][region]
+  if (type === 'Z' && region === 2) return tr('击穿', 'Breakdown')
+  return region ? tr('导通', 'On') : tr('截止', 'Off')
+}
+function pinTitle(pin) {
+  const type = part(pin.split(':')[0])?.type
+  const name = EL.pinNames[type]?.[Number(pin.at(-1))]
+  return name ? pin + ' · ' + name : pin
+}
 const compSymbol = (type, closed = true, tile = false, rot = 0, shape = 'pwm') => {
+  if (type === 'O') {
+    const scale = tile ? 'scale(1 .55)' : ''
+    return '<path transform="' + scale + '" d="M-48 -24H-26 M-48 24H-26 M-26 -38L34 0L-26 38Z M34 0H48 M-18 -15H-8 M-18 15H-8 M-13 10V20"/>'
+  }
+  if (type === 'Q' || type === 'T') {
+    const arrow = type === 'Q' ? 'M14 -3L22 0L18 8' : 'M14 3L9 10L18 11'
+    return '<path d="M-48 0H-22L-6 12 M6 12L22 0H48 M-20 12H20 M0 12V' +
+      (tile ? 25 : 48) + ' ' + arrow + '"/>'
+  }
   const shapes = {
+    Z: 'M-48 0H48 M-14 -17L14 0L-14 17Z M6 -22L14 -17V17L22 22',
     D: 'M-48 0H48 M-14 -17L14 0L-14 17Z M14 -17V17',
     E: 'M-48 0H48 M-13 -13L10 0L-13 13Z M10 -13V13 M6 -10L18 -22L12 -21M18 -22L17 -16 M16 -6L28 -18L22 -17M28 -18L27 -12',
     M:
       'M-48 0H-16V6 M48 0H16V6 M-23 6H-10 M-6 6H6 M10 6H23 M-19 13H19 M0 13V' +
       (tile ? 25 : 48) +
-      ' M16 0H0V5 M-4 -2L0 3L4 -2',
+      ' M16 0H0V5 ' + (type === 'H' ? 'M-4 3L0 -2L4 3' : 'M-4 -2L0 3L4 -2'),
     P: 'M-48 0H-26M26 0H48 M-26 -9H26V9H-26Z M0 -' + (tile ? 26 : 48) + 'V-10M-5 -17L0 -10L5 -17',
     R: 'M-48 0H-26M26 0H48 M-26 -10H26V10H-26Z',
     C: 'M-48 0H-6M6 0H48 M-6 -21V21M6 -21V21',
@@ -519,7 +574,7 @@ const compSymbol = (type, closed = true, tile = false, rot = 0, shape = 'pwm') =
   }
   return (
     '<path d="' +
-    shapes[type] +
+    shapes[type === 'H' ? 'M' : type] +
     '"/>' +
     (type === 'S' ? '<circle cx="-17" r="3" fill="white"/><circle cx="17" r="3" fill="white"/>' : '')
   )
@@ -537,7 +592,8 @@ function tileSvg(t) {
             [-48, 0],
             [48, 0],
           ]
-  if (t === 'M') ends.push([0, 25])
+  if (['M', 'H', 'Q', 'T'].includes(t)) ends.push([0, 25])
+  if (t === 'O') ends = [[48, 0], [-48, -13.2], [-48, 13.2]]
   return (
     '<svg viewBox="-56 -28 112 56"><g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="3.6" transform="translate(0 ' +
     (t === 'G' ? -16 : 0) +
@@ -871,11 +927,12 @@ function draw() {
       v = flip(p),
       sel = selection().includes(p.id),
       src = source(p)
-    const a = g ? 29 : v ? 33 : 54,
-      b = g ? 27 : v ? 54 : 32
+    const a = g ? 29 : v ? (p.type === 'O' ? 41 : 33) : 54,
+      b = g ? 27 : v ? 54 : (p.type === 'O' ? 41 : 32)
     let textX = v ? (p.x <= 0 ? -46 : 46) : 0,
       textY = v ? -5 : -35
-    if (p.type === 'M') {
+    if (p.type === 'O' && !v) textY = -46
+    if (['M', 'H', 'Q', 'T'].includes(p.type)) {
       if (v) textX = p.rot === 1 ? 46 : -46
       else textX = 45
     }
@@ -919,7 +976,10 @@ function draw() {
       const anchor = v ? (textX < 0 ? 'end' : 'start') : 'middle'
       let val = limits[p.type] ? fmt(p.value, unit[p.type]) : txt(p.closed ? 'closed' : 'opened')
       if (p.type === 'F') val = waveName(p.shape) + (p.shape === 'pwm' ? ' ' + p.duty + '%' : '')
-      if (p.type === 'M') val = 'Vₜ ' + val
+      if (p.type === 'M' || p.type === 'H') val = 'Vₜ ' + val
+      if (p.type === 'Q' || p.type === 'T') val = 'β ' + round(p.value)
+      if (p.type === 'O') val = '±' + val
+      if (p.type === 'Z') val = 'Vᴢ ' + val
       if (p.type === 'P') val += ' · ' + p.tap + '%'
       if (p.type === 'A' || p.type === 'U') {
         const z = EL.reading(result, p.type === 'A' ? 'currents' : 'differences', p.id)
@@ -939,7 +999,7 @@ function draw() {
         '</text><text x="' +
         textX +
         '" y="' +
-        (v ? textY + 23 : 33) +
+        (v ? textY + 23 : p.type === 'O' ? 56 : 33) +
         '" font-size="16" font-weight="500" fill="#3e5574">' +
         val +
         '</text>'
@@ -964,6 +1024,10 @@ function draw() {
       p = part(pin.split(':')[0]) || { type: 'G', rot: 0 }
     let tagY = y + (y <= 0 ? -38 : 38),
       tagX = x + (flip(p) || p.type === 'G' ? 0 : pin.endsWith('0') ? -38 : 38)
+    if (flip(p) && (p.type === 'Q' || p.type === 'T') && !pin.endsWith('2')) {
+      tagX += 52
+      tagY = y + Math.sign(y - p.y * 24) * 38
+    }
     const corner = d.wires.find(
       (w) =>
         !w[2] &&
@@ -978,6 +1042,7 @@ function draw() {
         tagY = y + (y <= 0 ? -32 : 32)
       }
     }
+    if (flip(p) && source(p)) tagY = y + Math.sign(terminal(pin)[1] - p.y * 24) * 38
     if (probes.some((t) => Math.hypot(t[0] - tagX, t[1] - tagY) < 46)) tagX += 68
     probes.push([tagX, tagY])
     s +=
@@ -1021,8 +1086,7 @@ function draw() {
       '<g data-pin="' +
       pin +
       '"><title>' +
-      pin +
-      (part(pin.split(':')[0])?.type === 'M' ? ' · ' + ['D', 'S', 'G'][+pin.at(-1)] : '') +
+      pinTitle(pin) +
       '</title><circle class="pin" cx="' +
       x +
       '" cy="' +
@@ -1108,13 +1172,18 @@ function place(t, xy) {
     type: t,
     x,
     y,
-    rot: ['M', 'F', 'AC', 'DC', 'C', 'I', 'J', 'P', 'U'].includes(t) ? 1 : 0,
+    rot: ['M', 'H', 'Q', 'T', 'F', 'AC', 'DC', 'C', 'I', 'J', 'P', 'U'].includes(t) ? 1 : 0,
   }
   if (limits[t])
     p.value = {
       D: 0.7,
       E: 2,
       M: 2.5,
+      H: 2.5,
+      Q: 100,
+      T: 100,
+      O: 12,
+      Z: 5.1,
       R: 1000,
       C: 1e-7,
       L: 0.01,
@@ -1502,6 +1571,11 @@ const preset = {
   D: [0.2, 0.3, 0.6, 0.7],
   E: [1.8, 2, 2.2, 3.2],
   M: [1, 1.8, 2.5, 4],
+  H: [1, 1.8, 2.5, 4],
+  Z: [3.3, 5.1, 9.1, 12],
+  Q: [50, 100, 150, 200],
+  T: [50, 100, 150, 200],
+  O: [3.3, 5, 12, 15],
   I: [0.001, 0.005, 0.01, 0.02],
   P: [1000, 5000, 10000, 50000],
   C: [1e-8, 4.7e-8, 1e-7, 1e-6],
@@ -1636,7 +1710,7 @@ function properties() {
     (t === 'P'
       ? `<label class="label" for="tap">${txt('tap')} <output id="tapValue">${p.tap}%</output></label><input id="tap" type="range" min="0" max="100" step="1" value="${p.tap}"><div class="small">${txt('tapHelp')}</div>`
       : '') +
-    (['D', 'M', 'E', 'A', 'U'].includes(t) ? '<p class="empty">' + txt(t + 'Help') + '</p>' : '') +
+    (EL.semiconductor(p) || ['A', 'U'].includes(t) ? '<p class="empty">' + txt(t + 'Help') + '</p>' : '') +
     (t === 'S'
       ? '<button id="toggle" class="primary">' +
         txt(p.closed ? 'closed' : 'opened') +
@@ -2204,7 +2278,7 @@ function renderLibrary() {
   const library = [
     ['sources', 'AC', 'DC', 'I', 'J', 'F'],
     ['components', 'R', 'C', 'L', 'S'],
-    ['devices', 'D', 'E', 'M'],
+    ['devices', ...EL.devices],
     ['tools', 'P', 'A', 'U', 'G'],
     ['links', 'W'],
   ]
@@ -2216,6 +2290,8 @@ function renderLibrary() {
           t +
           ' ' +
           words[t] +
+          (t === 'O' ? ' 运放 opamp op-amp operational amplifier' : '') +
+          (t === 'T' || t === 'Q' ? ' bjt 晶体管' : '') +
           (t === 'F'
             ? ' pwm sine square triangle pulse waveform signal 信号源 正弦 方波 三角波 脉冲'
             : '')

@@ -15,7 +15,12 @@ const Editor = ((el) => {
     const p = items(d).find((p) => p.id === owner(pin))
     if (!p.type || p.type === 'G') return [p.x, p.y]
     const i = pin.split(':')[1]
-    const dir = (p.rot + (i === '2' ? (p.type === 'M' ? 1 : 3) : 0)) % 4
+    if (p.type === 'O') {
+      let [x, y] = [[2, 0], [-2, -1], [-2, 1]][i]
+      for (let turn = 0; turn < p.rot; turn++) [x, y] = [-y, x]
+      return [p.x + x, p.y + y]
+    }
+    const dir = (p.rot + (i === '2' ? (p.type === 'P' ? 3 : 1) : 0)) % 4
     const v = i === '0' ? -2 : 2
     return [p.x + v * [1, 0, -1, 0][dir], p.y + v * [0, 1, 0, -1][dir]]
   }
