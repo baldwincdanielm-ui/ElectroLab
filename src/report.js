@@ -25,6 +25,11 @@ p{margin:5px 0 9px}table{border-collapse:collapse;width:100%;font-size:12px;font
 th,td{padding:5px 6px;border-bottom:1px solid #d5deed;text-align:left;overflow-wrap:anywhere}th{background:#eef4ff;color:#1b457d}
 tr,figure,.pair,.notes{break-inside:avoid}figure{margin:8px 0;text-align:center;border:1px solid #dce5ef;border-radius:8px;padding:8px}
 svg{display:block;width:100%;height:auto;max-height:224px}figcaption{color:#435a77;font-size:12px}
+.scopePrint img{display:block;width:100%;height:auto}
+.scopePrint table{table-layout:fixed}
+.scopePrint td,.scopePrint th{padding:4px;font-size:11px}
+.scopePrint [contenteditable]{min-width:65%;max-width:100%}
+@media print{.scopePrint{break-before:page}}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}.identity{display:flex;gap:12px;flex-wrap:wrap}
 [contenteditable]{display:inline-block;border-bottom:1px solid #9aadc4;min-width:92px;min-height:1.5em;white-space:pre-wrap;overflow-wrap:anywhere;vertical-align:bottom}
 .notes{display:block;min-height:52px;padding:6px;border:1px solid #c3d2e7}
@@ -66,6 +71,16 @@ function report(title, body, key) {
   <button id="dismissReport" aria-label="${txt('close')}">${icon('close')}</button>`
   frame.onload = () => {
     if (!frame.contentDocument?.querySelector('.notes')) return
+    for (const field of frame.contentDocument.querySelectorAll('[data-theory]')) {
+      field.oninput = () => {
+        const raw = field.textContent.trim()
+        const theory = Number(raw)
+        const error = Math.abs((Number(field.dataset.theory) - theory) / theory) * 100
+        field.closest('tr').lastElementChild.textContent = !raw ? '—'
+          : !Number.isFinite(theory) ? tr('请输入数值', 'Enter a number')
+          : !theory || !Number.isFinite(error) ? tr('未定义', 'Undefined') : round(error,5) + '%'
+      }
+    }
     $('htmlDownload').disabled = $('printReport').disabled = false
   }
   frame.srcdoc = html
@@ -75,6 +90,8 @@ function report(title, body, key) {
     snapshot
       .querySelectorAll('[contenteditable]')
       .forEach((node) => (node.textContent = node.textContent))
+    // The saved document is script-free. Freeze theory and error together.
+    snapshot.querySelectorAll('[data-theory]').forEach(node => node.removeAttribute('contenteditable'))
     downloadText(
       'ElectroLab-' + key + '-report.html',
       '<!doctype html>' + snapshot.outerHTML,
@@ -188,6 +205,42 @@ function circuitFigure() {
   copy.querySelectorAll('#draftWire,#marquee').forEach((e) => e.remove())
   copy.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'))
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x - 14} ${y - 14} ${width + 28} ${height + 28}">${copy.outerHTML}</svg>`
+}
+function measurementReport(r) {
+  const {cfg} = boardScopeSettings(r)
+  let capture
+  try {
+    capture = scopeCapture(r)
+  } catch {
+    return '<p>' + tr('时基过大，请缩小主示波器时基后生成波形。','Reduce the scope time base to include a plot.') + '</p>'
+  }
+  const view = scopeView(scopeSignals(r,capture,cfg), cfg)
+  if (!view.traces.length) return ''
+  const image = scopeImage(view,cfg).toDataURL('image/png')
+  const refs = []
+  const addReference = (key,value,unit) => {
+    const name = key + ' (' + unit + ')'
+    refs.push([name, round(value,7),
+      `<span contenteditable="plaintext-only" data-theory="${value}" aria-label="${name}"></span>`, '—'])
+  }
+  for (const c of view.traces) {
+    addReference(c.name+' RMS',c.stats.rms,c.unit)
+    addReference(c.name+' pp',c.stats.pp,c.unit)
+    if (c.stats.hz != null) addReference(c.name+' f',c.stats.hz,'Hz')
+  }
+  if (view.power) addReference(cfg.branch+' P',view.power.p,'W')
+  return '<div class="scopePrint">' + section(txt('precisionScope'),
+    `<figure><img alt="${txt('scope')}" src="${image}"><figcaption>${cursorText(view)}</figcaption></figure>` +
+    '<p>' + tr('全窗采样','Full capture') + ' ' + fmt(view.times.at(-1),'s',5) +
+    ' · ' + triggerText(view,cfg) + '</p>' +
+    tableHTML(scopeColumns(),view.traces.map(scopeRow)) +
+    (view.power ? '<p>' + cfg.branch + ' · ' + powerMetrics(view.power).map(x => x.join(' = ')).join('　') +
+      '</p><small>' + powerNote(r,cfg.branch) + '</small>' : '')) +
+    section(tr('理论值与相对误差','Theory and relative error'),
+      '<p>' + tr('按表中单位填写理论值。相对误差 = |测量值 − 理论值| / |理论值| × 100%。',
+        'Use the listed units. Relative error = |measured − theoretical| / |theoretical| × 100%.') + '</p>' +
+      tableHTML([tr('测量项','Quantity'),tr('测量值','Measured'),tr('理论值','Theory'),tr('相对误差','Relative error')],refs)) +
+    '</div>'
 }
 function circuitReport(study = null) {
   // Reports use the current snapshot, even if the main scope is frozen.
@@ -391,6 +444,7 @@ function circuitReport(study = null) {
         '</p>',
     )
   }
+  if (!study) content += measurementReport(z)
   report(name + (study ? ' / ' + txt(study.mode) : ''), content, study?.mode || d.key)
 }
 $('report').onclick = () => circuitReport()

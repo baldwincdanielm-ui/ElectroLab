@@ -1,0 +1,156 @@
+#ribbon,.quickAccess,#circuitName,#simState{display:none}
+@media(min-width:931px){
+body.paper {font-family:"Segoe UI","Microsoft YaHei UI",sans-serif; --mono:Consolas,"Microsoft YaHei UI",monospace;--ui:#eef0f2;--rule:#c3c8ce;--text:#20282e}
+.paper header,.paper footer,.paper .measure,.paper .scopeNav,.paper .property,.paper .library,.paper .board{--ink:#212a31;--label:#273139;--muted:#58616b;--line:#c4c9cf;--border:#cbd0d5;--raised:#f7f8fa;--heading:#e5e8eb;--field:#fff;--panel:#f5f6f7;--over:#dce4ed;--accent:#125b9e;--sky:#e2edf8;color:var(--text);color-scheme:light}
+.paper header,.paper footer{background:var(--ui);border-color:var(--rule);padding-inline:10px}
+.paper :is(nav button,#fileMenu,#desktop,#toolState,.extras svg,footer svg,#theme,#help){color:#29343e}
+.paper :is(button,select,.control,.readout,.search,.channel){border-radius:2px}
+.paper nav button{font-weight:400;font-size:13px;gap:5px;padding-inline:7px}
+.paper :is(nav,.toolbar) svg {width:16px;height:16px}
+.paper main{background:#c6ced8}
+.paper main.leftPane.rightPane:not(.focusBoard){grid-template-columns:clamp(195px,14vw,232px) minmax(0,1fr) clamp(265px,19vw,306px)}
+.paper :is(.panel>h2,.scopeNav,.document) {font-size:13px;background:#e6e9ec;color:#212932;border-bottom:1px solid #c3c8ce;padding-inline:10px;gap:6px}
+.paper :is(.panel>h2 i,.scopeNav h2 i,.document i){display:none}
+.paper .document{padding-left:0}
+.paper .sheet{background:white;height:100%;padding:0 16px;border-top:0;border-right:1px solid #c1c9d0}
+.paper .sheet h2,.paper h2{font-size:13px;font-weight:600}
+.paper .library .search{margin:8px 9px 5px;min-height:27px;height:27px}
+.paper .library #tiles{padding:0 4px}
+.paper .library .group{font-size:12px;padding:0 5px;height:23px;min-height:23px;background:#e9edf0;color:#384551;margin:2px 0;border:none;gap:3px}
+.paper .library .group svg{margin:0 4px}
+.paper .library .tile,.paper .library .tile[data-type=W]{height:25px;min-height:25px;grid-template-columns:36px 1fr auto;font-size:12px;gap:6px;padding:0 8px}
+.paper .tile svg{width:33px;height:20px}
+.paper .tile svg g{stroke-width:3.6}
+.paper .tile svg>circle{stroke:#46596b}
+.paper .partCode{font:12px Consolas;color:#586571}
+.paper .hint{margin:5px 10px;padding:6px 0;font-size:12px}
+.paper .hint h3{display:none}
+.paper #fields{padding:12px}
+.paper .propHead{gap:9px; margin-bottom:13px;border-bottom:1px solid var(--border);padding-bottom:10px}
+.paper #fields .partIcon{width:40px;height:25px;background:none;color:#26333e}
+.paper .propHead strong{font-size:14px;font-weight:600}
+.paper #fields .label{margin:9px 0 5px}
+.paper #fields .control input{font:15px Consolas}
+.paper #fields input[type=range]{background-size:100% 2px;margin:5px 0;height:20px}
+.paper #fields input[type=range]::-webkit-slider-thumb{width:8px;height:16px;border-radius:1px;box-shadow:none}
+.paper #fields button{min-height:27px}
+.paper #fields .readout{display:block;padding:6px 0;margin-top:16px}
+.paper #fields .readout div{display:flex;align-items:center;justify-content:space-between;border:0;padding:4px 0}
+.paper .readout b{margin:0;font:15px Consolas}
+.paper #probeCurrent{background:white;color:#254969}
+.paper #fields .ops{margin:7px 0;padding:0;border:0;gap:7px}
+.paper #fields .ops button,.paper .presets button {background:white}
+.paper .board{--wire:#126a50;--pin:#126a50;--ink:#1f2933;--label:#39424b}
+.paper #board [data-id]>rect:not([fill=transparent]){fill:#edf5ff;stroke-dasharray:5 3;rx:0}
+.paper #board [data-id]>g[transform]{stroke-width:2.5}
+.paper #board [data-probe] rect{rx:1;fill:white;stroke:currentColor;stroke-width:1.25}
+.paper #board [data-probe] text{fill:currentColor}
+.paper #board [data-line] path:last-child{stroke-width:2}
+.paper .scope{background:#14181b}
+.paper .scopeNav button,.paper #time,.paper .measure h2 button{font-size:12px;background:#fafafa;border:1px solid #bbc2ca;min-height:24px;height:24px;color:#21313f;padding:2px 7px}
+.paper .scopeNav .channel:before{width:12px;height:3px}
+.paper .measure #meter{justify-content:flex-start;padding:6px 12px}
+.paper .measure #meter .row {padding:9px 1px;min-height:36px;color:#394754;border:0;border-bottom:1px solid #dce0e5;margin:0}
+.paper .measure #meter .row strong{font:15px Consolas;color:#202832}
+.paper .measure #meter .pill{font-size:13px;color:#095c92}
+.paper .measure #meter .amber{color:#904c06}
+.paper .pill:before{width:13px;height:2px}
+.paper #split:before{height:2px;background:#8b949d}
+.paper footer{font-size:12px;background:#e6e9ec}
+.paper #lang{background:white}
+
+
+body.paper header nav button,body.paper header nav button svg,body.paper #lang,body.paper #focusBoard{color:#243443}
+body.paper .scopeNav :is(#scopeTools,button),body.paper .measure h2 :is(#bench,#analyze){color:#243443;background:#fafbfc;border-color:#b9c3cc}
+body.paper .scopeNav #ch1.channel{color:#095c92}
+body.paper .scopeNav #ch2.channel{color:#904c06}
+body.paper .scopeNav #enlarge,body.paper .scopeNav #cursor:not([aria-pressed=true]){border:0;background:none}
+body.paper #board [data-probe] text{font-family:Consolas,sans-serif}
+
+body,body.paper{--top:40px;--strip:146px;--foot:24px;--head:35px;--rib:#212c36;--ribtext:#e2e7ed;--ribborder:#414c57;--ribaccent:#8ac6ff;--ribhover:#384a5e;--ribback:#18212b;--rtitle:#eef1f6}
+body.paper{--rib:#fff;--ribtext:#27313c;--ribborder:#d2d8e0;--ribaccent:#164f93;--ribhover:#e4edf9;--ribback:#eef2f7;--rtitle:#213146}
+body.ribbonFolded,body.paper.ribbonFolded{--strip:36px}
+.ribbonFolded .rgroups{display:none}
+body header,body.paper header {display:flex;align-items:center;gap:15px;padding:0 16px;color:var(--ribtext);border:0;background:var(--ribback)}
+body .brand,body.paper .brand{font:600 17px 'Segoe UI',sans-serif;gap:9px;letter-spacing:-.4px;color:var(--rtitle)}
+.brand svg,.paper .brand svg{width:25px;height:25px}
+.brand svg rect,.paper .brand svg rect{rx:5;fill:#205b9d}
+.brand svg path,.paper .brand svg path{stroke:white}
+.files,.labs,.toolbar{display:none}
+#ribbon {display:block;color:var(--ribtext);background:var(--ribback);height:var(--strip);padding:0 7px 6px}
+.quickAccess{display:flex;gap:2px;padding-inline:12px;border-inline:1px solid var(--ribborder)}
+.quickAccess button,.rtabs button,.rgroups button{border:none;color:inherit;border-radius:4px;background:transparent}
+.quickAccess button{padding:4px 7px}
+.quickAccess button svg{width:17px;height:17px}
+#circuitName{display:block;font-size:13px;white-space:pre;color:var(--rtitle);max-width:32vw;text-overflow:ellipsis;overflow:hidden}
+#simState{display:flex;margin-left:auto;margin-right:0;font-size:12px}
+.extras{margin-left:0}
+.paper header .extras button:hover:not(:disabled),.quickAccess button:hover:not(:disabled),.rtabs button:hover:not(:disabled),.rgroups button:hover:not(:disabled),.rgroups .ron{background:var(--ribhover);color:var(--ribtext)}
+.rtabs{height:34px;display:flex;align-items:stretch;padding:0 6px;gap:6px}
+.rtabs button{padding:0 14px;position:relative;font-size:14px;font-weight:400}
+.rtabs [aria-pressed=true]{font-weight:600;color:var(--ribaccent)}
+.rtabs [aria-pressed=true]:after{content:"";height:3px;background:var(--ribaccent);border-radius:2px;position:absolute;left:12px;right:12px;bottom:1px}
+#foldRibbon{margin-left:auto}
+body:not(.ribbonFolded) #foldRibbon svg{transform:rotate(180deg)}
+.rgroups{background:var(--rib);border:1px solid var(--ribborder);border-radius:6px;box-shadow:0 1px 2px #182a4110;display:flex;padding:6px 4px 5px;height:106px;overflow-x:auto;scrollbar-width:thin}
+.rgroup{display:flex;flex-direction:column;justify-content:space-between;padding:0 clamp(7px,1vw,20px);flex-shrink:0;align-items:center}
+.rgroup+.rgroup{border-left:1px solid var(--ribborder)}
+.rgroup small{font-size:12px;color:#afbecd;line-height:17px}
+.paper .rgroup small{color:#616c78}
+.rcommands{display:flex;align-items:stretch;height:72px;gap:2px}
+.rcommands button{display:flex;flex-direction:column;gap:6px;min-width:clamp(51px,4.45vw,78px);padding:3px 7px;font-size:13px;font-weight:400}
+.rcommands button svg{width:29px;height:29px;stroke-width:1.5}
+.rcommands button[data-command^="+"] svg{width:44px;height:29px}
+.rcommands button[data-command^="+"] svg g {stroke-width:4.5}
+.rcommands button[data-command^="+"] svg circle{fill:var(--rib)}
+.rstack{display:flex;flex-direction:column;align-items:stretch;justify-content:center;margin-left:4px}
+.rstack button{flex-direction:row;gap:6px;justify-content:start;padding:2px 6px;font-size:12px;min-height:24px}
+.rstack button svg,.rstack button[data-command^="+"] svg{width:16px;height:16px;stroke-width:1.8}
+.rstack button[data-command^="+"] svg{width:30px}
+.paper [data-command] svg{color:var(--color)}
+.paper .rgroups [data-command=pointer] svg{fill:#c8e1ff}
+.paper .rgroups [data-command=pasteParts] svg{fill:#ffe4ab}
+.paper .rgroups [data-command=bench] svg{fill:#fff0cb}
+.paper .rgroups [data-command=cases] svg{fill:#ffe5d8}
+.paper .rgroups [data-command=report] svg{fill:#e6f0ff}
+.rgroups .ron{outline:1px solid #a7bfdc;outline-offset:-1px}
+.paper .library .group{background:#e6eaee;color:#31445b}
+.paper :is(.panel>h2,.scopeNav,.document){background:#eff3f7;border-color:#d5dce3}
+.paper .property,.paper .library,.paper .measure{background:#fcfdfe}
+.paper .sheet{height:100%;background:white;border-bottom:2px solid #215f9e}
+.paper .library .search,.paper #fields .control,.paper #fields button,.paper .scopeNav button,.paper select{border-radius:4px}
+.paper #fields .control{height:33px}
+.paper .library .tile,.paper .library .tile[data-type=W]{height:clamp(24px,2.64vh,30px);font-size:13px}
+.paper .library .group{height:26px}
+.paper footer {background:#eef2f7}
+@media(max-width:1250px){.rgroup{padding-inline:6px}.rcommands button{min-width:45px;padding-inline:4px;font-size:12px}.rcommands button[data-command^="+"] svg{width:37px}.rstack{margin-left:0}.rcommands{gap:0}}
+@media(max-height:790px){body:not(.ribbonFolded){--strip:134px;--top:34px;--head:31px}.rgroups{height:95px;padding-block:3px}.rcommands{height:67px}.rstack button{min-height:22px}.rcommands button:not(.rstack button){gap:3px}.paper .library .tile{height:24px}}
+body.paper .scopeNav :is(#ch1,#ch2,#cursor)[aria-pressed=true],body.paper .scopeNav .channel.active,
+body.paper .scopeNav button:hover:not(:disabled),body.paper .measure h2 button:hover:not(:disabled){
+ background:#e1edf9;border-color:#82a7cc
+}
+body.paper #fields .presets button.chosen{background:#e2edf8}
+.rgroups button:focus-visible,.rtabs button:focus-visible,.quickAccess button:focus-visible{outline:2px solid var(--ribaccent);outline-offset:-2px}
+.rstack button span {white-space:nowrap}
+#simState.error{color:var(--danger)}
+.rgroups[data-tab=insert] .rgroup {padding-inline:7px}
+.rgroups[data-tab=insert] button {min-width:44px}
+.rgroups[data-tab=insert] .rstack button {padding-inline:3px}
+.rgroups[data-tab=insert] .rstack {margin-left:0}
+@media(max-width:1090px) {
+ .rgroups[data-tab=insert] .rgroup {padding-inline:3px}
+ .rgroups[data-tab=insert] .rcommands>button {min-width:36px;padding-inline:2px}
+ .rgroups[data-tab=insert] .rstack button {gap:2px;padding-inline:1px}
+ .rgroups[data-tab=insert] .rstack svg {width:24px}
+}
+.rgroups {overscroll-behavior-inline:contain}
+@media(max-width:1120px) {
+ #circuitName{max-width:23vw}
+ body header,body.paper header{gap:9px}
+ .rtabs button{padding-inline:10px}
+ .rgroups{padding-block:3px}
+ .rgroup{padding-inline:4px}
+ .rcommands button{padding-inline:3px;min-width:39px}
+ .rstack button{gap:3px}
+}
+}

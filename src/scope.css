@@ -1,0 +1,90 @@
+#scopeTools {border:1px solid #395466;background:#162c3c;color:#a8defb;font-size:12px;padding:4px 8px}
+#scopeTools svg {width:15px;height:15px}
+dialog.precisionDialog {
+  width:min(1200px,97vw);max-width:97vw;max-height:95dvh;padding:18px 22px;
+  background:#121e2c;color:#e4effa;--line:#33495e;--muted:#9fb4c8;
+  --field:#0b1520;--over:#263c50;--accent:#63dfc2;color-scheme:dark
+}
+.precisionDialog h2 {margin-bottom:10px}
+.precisionDialog :is(select,input[type=number]) {
+  background:#0b1520;color:#edf5ff;border:1px solid #394f66;border-radius:4px;
+  height:30px;padding:3px 6px;font:13px var(--mono);width:100%;display:block
+}
+.precisionDialog input::placeholder {color:#97b0c9}
+.precisionDialog label,.scopeRow span,#wattmeter span {font-size:12px;color:#a9bfd4;min-width:0}
+.captureTools,#diffInputs,#edgeInputs,.cursorSliders,.cursorInfo,#powerLine {
+  display:flex;gap:8px;align-items:end;flex-wrap:wrap
+}
+.captureTools {margin-bottom:12px}
+.captureTools label,.scopeRow label,#powerLine label {display:grid;gap:4px}
+.captureTools label {max-width:148px}
+.captureTools button:not(.primary) {border-color:#3d566c}
+.precisionDialog button.primary {background:#63dfc2;color:#082321}
+#trigLevel {width:92px}
+#precisionPlot {display:block;width:100%;height:346px;touch-action:none;cursor:crosshair}
+.captureScreen {background:#0b141f;border:1px solid #33465a;border-radius:6px;overflow:hidden}
+.cursorInfo {font:13px/1.4 var(--mono);justify-content:space-between;padding:8px 16px;border-top:1px solid #283748;white-space:pre-wrap}
+#edgeState {color:#63dfc2}
+#edgeState.missed {color:#ffb087}
+.cursorSliders {padding:7px 0;gap:16px}
+.cursorSliders label {display:flex;gap:8px;align-items:center;flex:1;font:14px var(--mono);color:#eaf3ff}
+.cursorSliders label:nth-child(2) {color:#c9aaff}
+.cursorSliders input[type=range] {flex:1;width:0;min-width:32px;background:#374e64;margin:10px 0}
+.cursorSliders label:nth-child(2) input::-webkit-slider-thumb {background:#c9aaff}
+.scopeRow {display:grid;grid-template-columns:1.45fr 0.92fr 0.92fr repeat(8,minmax(0,1fr));gap:8px;align-items:center;
+  padding:8px 4px;border-top:1px solid #33465a}
+.scopeRow strong {font:600 14px var(--mono);overflow-wrap:anywhere}
+.scopeRow output,#wattmeter b {font:14px var(--mono);display:block;color:#f0f7ff;margin-top:5px;overflow-wrap:anywhere}
+#powerLine {border-top:1px solid #33465a;padding-top:10px;align-items:center;gap:18px}
+#wattmeter {flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#wattmeter b {font-size:17px;color:#78e7cb}
+.precisionDialog p {font-size:12px;line-height:1.5;margin:6px 0 0;color:#adc3d9}
+.precisionDialog [hidden] {display:none!important}
+#probeCurrent {width:100%;border-color:var(--line);margin-top:9px;font-size:12px;color:var(--accent)}
+@media(min-width:1191px) and (max-height:960px) {
+ dialog.precisionDialog {padding:12px 18px}
+ .precisionDialog h2 {margin-bottom:4px}
+ .scopeRow {padding-block:5px}
+ #precisionPlot {height:clamp(210px,calc(95dvh - 496px),346px)}
+ .cursorSliders {padding-block:3px}
+ #powerLine {padding-top:7px}
+}
+@media(max-width:1190px) {
+ .scopeRow {grid-template-columns:repeat(8,1fr)}
+ .scopeRow strong {grid-column:span 4}
+ .scopeRow label {grid-column:span 2;display:flex;align-items:center}
+ .scopeRow input[type=number] {flex:1}
+ #divisions {display:none}
+}
+@media(max-width:1010px) {
+ .scopeNav h2 {display:none}
+ .scopeNav {gap:4px}
+}
+@media(max-width:760px) {
+ dialog.precisionDialog {padding:12px}
+ .scopeRow {grid-template-columns:repeat(4,minmax(0,1fr))}
+ .scopeRow strong {grid-column:span 2}
+ .scopeRow label {grid-column:span 1;display:grid}
+ .scopeRow output {font-size:12px}
+ #wattmeter {grid-template-columns:repeat(2,1fr)}
+ #wattmeter b {font-size:14px}
+ #powerLine {gap:10px}
+ .captureTools {gap:6px}
+ .captureTools .spacer {display:none}
+ .captureTools label {max-width:128px}
+ .cursorInfo {font-size:12px;padding:6px 10px}
+ .benchDialog .studyBar {flex-wrap:wrap}
+}
+@media(max-width:600px) {
+ #precisionPlot {height:320px}
+ #scopeTools {min-height:36px;padding:4px 5px}
+ #scopeTools svg {display:none}
+}
+@media(max-width:420px) {
+ .scopeNav #cursor,.scopeNav #enlarge {padding:4px;min-width:28px}
+ .scopeNav #time {width:74px}
+ #scopeTools {padding:2px 4px}
+ .scopeRow {gap:5px}
+ .scopeRow label {font-size:11px}
+ .captureTools button {padding-inline:6px}
+}

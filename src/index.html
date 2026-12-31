@@ -11,11 +11,16 @@
 <style>/*STYLE*/
 /*EXTRA*/
 /*BENCHSTYLE*/
-/*RECTSTYLE*/</style>
+/*SCOPESTYLE*/
+/*RECTSTYLE*/
+/*RIBBONSTYLE*/</style>
 </head>
 <body>
 <header>
   <div class="brand"><svg viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="10" fill="#41e2cd"/><path d="M5 20h7l4-11 6 20 4-11h7" stroke="#0c1822" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>ElectroLab</div>
+  <div class="quickAccess" id="quickAccess"></div>
+  <span id="circuitName"></span>
+  <span id="simState" role="status"></span>
   <button id="fileMenu" data-icon="folder" data-t="files" aria-controls="fileList" aria-expanded="false"></button>
   <nav class="files" id="fileList">
     <button id="fresh" data-icon="plus" data-t="fresh"></button><button id="load" data-icon="folder" data-t="open"></button><input type="file" hidden id="file" accept=".json"><button id="save" data-icon="save" data-t="save"></button><button id="share" data-icon="share" data-t="share"></button>
@@ -45,6 +50,10 @@
   <div class="layoutTools"><button id="leftPane" data-icon="leftPane" data-tip="leftPane"></button><button id="rightPane" data-icon="rightPane" data-tip="rightPane"></button><span class="bar"></span></div>
   <span class="live" id="live" role="status"></span><button id="run" class="primary"></button>
 </div>
+<section id="ribbon">
+  <div class="rtabs" id="ribbonTabs"></div>
+  <div class="rgroups" id="ribbonGroups"></div>
+</section>
 <main>
   <aside class="panel library">
     <h2><i data-i="grid"></i><span data-t="parts"></span><span class="spacer"></span><small id="total"></small></h2>
@@ -74,6 +83,7 @@
       <h2><i data-i="pulse"></i><span data-t="scope"></span></h2>
       <button class="channel one" id="ch1"></button><button class="channel two" id="ch2"></button>
       <div class="spacer"></div><span id="divisions"></span>
+      <button id="scopeTools" data-icon="sliders" data-tip="precisionScope" data-t="scopeTools"></button>
       <button id="cursor" data-icon="cross" data-tip="hold" aria-pressed="false"></button>
       <select aria-label="Time base" id="time"></select><button id="enlarge" data-icon="expand" data-tip="large"></button>
     </div>
@@ -100,7 +110,10 @@
 <script>/*APP*/</script>
 <script>/*REPORT*/</script>
 <script>/*PHASEUI*/</script>
+<script>/*MEASURE*/</script>
+<script>/*SCOPE*/</script>
 <script>/*RECT*/</script>
 <script>/*RECTUI*/</script>
 <script>/*CHART*/</script>
+<script>/*RIBBON*/</script>
 </body></html>

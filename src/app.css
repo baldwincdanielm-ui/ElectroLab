@@ -154,19 +154,16 @@ h2 i { color:var(--muted) }
 #title { color:var(--ink); display:block; overflow:hidden; text-overflow:ellipsis }
 #counts { font-size:12px; white-space:pre }
 .surface { position:relative; flex:1; background:var(--sheet); overflow:hidden }
-.gridToggle .surface {
-  background-image:radial-gradient(circle at center,var(--dot) .9px,transparent 1.3px),
-    linear-gradient(90deg,var(--grid) 1px,transparent 1px),linear-gradient(var(--grid) 1px,transparent 1px);
-  background-size:var(--step) var(--step),calc(var(--step)*5) calc(var(--step)*5),calc(var(--step)*5) calc(var(--step)*5);
-  background-position:calc(var(--gx) - var(--step)/2) calc(var(--gy) - var(--step)/2),var(--gx) var(--gy),var(--gx) var(--gy);
-}
+#draftGrid { display:none; pointer-events:none }
+.gridToggle #draftGrid { display:block }
+#board { --minor:#202d39; --major:#374b5b; --snap:#657987 }
+.paper #board { --minor:#e1e8ee; --major:#b7c8d7; --snap:#91a8bb }
 #board { width:100%; height:100%; position:absolute; touch-action:none; user-select:none; cursor:grab }
 #board:active { cursor:grabbing }
 #board text { font-family:var(--mono); paint-order:stroke; stroke:var(--sheet); stroke-width:4px }
 #board [data-id] { cursor:grab }
 #board.compact [data-id] text { font-size:21px }
 #board.compact [data-id] text + text { font-size:19px }
-#board.compact [data-probe] text { font-size:18px }
 #board [data-pin], #board.drawing, #board.drawing * { cursor:crosshair }
 #board [data-line] { cursor:pointer }
 #board [data-line] path:last-child { stroke:var(--wire); stroke-width:2.4 }
@@ -187,7 +184,7 @@ h2 i { color:var(--muted) }
 #board [data-probe="1"], #board g:has(> [data-corner="1"]) { color:var(--ch2) }
 #board [data-probe] rect, #board [data-corner] { fill:currentColor }
 #board g:has(> [data-corner]) { stroke:currentColor }
-#board [data-probe] text { fill:#07121b; stroke:none; font-size:15px }
+#board [data-probe] text { fill:#07121b; stroke:none; font-size:12px }
 #mode,#status {
   position:absolute; left:50%; transform:translateX(-50%); top:10px; padding:6px 12px;
   background:#194344; color:#a3fff0; text-align:center; pointer-events:none;

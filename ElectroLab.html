@@ -186,19 +186,16 @@ h2 i { color:var(--muted) }
 #title { color:var(--ink); display:block; overflow:hidden; text-overflow:ellipsis }
 #counts { font-size:12px; white-space:pre }
 .surface { position:relative; flex:1; background:var(--sheet); overflow:hidden }
-.gridToggle .surface {
-  background-image:radial-gradient(circle at center,var(--dot) .9px,transparent 1.3px),
-    linear-gradient(90deg,var(--grid) 1px,transparent 1px),linear-gradient(var(--grid) 1px,transparent 1px);
-  background-size:var(--step) var(--step),calc(var(--step)*5) calc(var(--step)*5),calc(var(--step)*5) calc(var(--step)*5);
-  background-position:calc(var(--gx) - var(--step)/2) calc(var(--gy) - var(--step)/2),var(--gx) var(--gy),var(--gx) var(--gy);
-}
+#draftGrid { display:none; pointer-events:none }
+.gridToggle #draftGrid { display:block }
+#board { --minor:#202d39; --major:#374b5b; --snap:#657987 }
+.paper #board { --minor:#e1e8ee; --major:#b7c8d7; --snap:#91a8bb }
 #board { width:100%; height:100%; position:absolute; touch-action:none; user-select:none; cursor:grab }
 #board:active { cursor:grabbing }
 #board text { font-family:var(--mono); paint-order:stroke; stroke:var(--sheet); stroke-width:4px }
 #board [data-id] { cursor:grab }
 #board.compact [data-id] text { font-size:21px }
 #board.compact [data-id] text + text { font-size:19px }
-#board.compact [data-probe] text { font-size:18px }
 #board [data-pin], #board.drawing, #board.drawing * { cursor:crosshair }
 #board [data-line] { cursor:pointer }
 #board [data-line] path:last-child { stroke:var(--wire); stroke-width:2.4 }
@@ -219,7 +216,7 @@ h2 i { color:var(--muted) }
 #board [data-probe="1"], #board g:has(> [data-corner="1"]) { color:var(--ch2) }
 #board [data-probe] rect, #board [data-corner] { fill:currentColor }
 #board g:has(> [data-corner]) { stroke:currentColor }
-#board [data-probe] text { fill:#07121b; stroke:none; font-size:15px }
+#board [data-probe] text { fill:#07121b; stroke:none; font-size:12px }
 #mode,#status {
   position:absolute; left:50%; transform:translateX(-50%); top:10px; padding:6px 12px;
   background:#194344; color:#a3fff0; text-align:center; pointer-events:none;
@@ -1132,6 +1129,97 @@ dialog.benchDialog {width:min(646px,96vw);max-width:96vw}
  .library .tile,.library .tile[data-type=W]{height:clamp(24px,calc(4.5vh - 14px),40px)}
 }
 
+#scopeTools {border:1px solid #395466;background:#162c3c;color:#a8defb;font-size:12px;padding:4px 8px}
+#scopeTools svg {width:15px;height:15px}
+dialog.precisionDialog {
+  width:min(1200px,97vw);max-width:97vw;max-height:95dvh;padding:18px 22px;
+  background:#121e2c;color:#e4effa;--line:#33495e;--muted:#9fb4c8;
+  --field:#0b1520;--over:#263c50;--accent:#63dfc2;color-scheme:dark
+}
+.precisionDialog h2 {margin-bottom:10px}
+.precisionDialog :is(select,input[type=number]) {
+  background:#0b1520;color:#edf5ff;border:1px solid #394f66;border-radius:4px;
+  height:30px;padding:3px 6px;font:13px var(--mono);width:100%;display:block
+}
+.precisionDialog input::placeholder {color:#97b0c9}
+.precisionDialog label,.scopeRow span,#wattmeter span {font-size:12px;color:#a9bfd4;min-width:0}
+.captureTools,#diffInputs,#edgeInputs,.cursorSliders,.cursorInfo,#powerLine {
+  display:flex;gap:8px;align-items:end;flex-wrap:wrap
+}
+.captureTools {margin-bottom:12px}
+.captureTools label,.scopeRow label,#powerLine label {display:grid;gap:4px}
+.captureTools label {max-width:148px}
+.captureTools button:not(.primary) {border-color:#3d566c}
+.precisionDialog button.primary {background:#63dfc2;color:#082321}
+#trigLevel {width:92px}
+#precisionPlot {display:block;width:100%;height:346px;touch-action:none;cursor:crosshair}
+.captureScreen {background:#0b141f;border:1px solid #33465a;border-radius:6px;overflow:hidden}
+.cursorInfo {font:13px/1.4 var(--mono);justify-content:space-between;padding:8px 16px;border-top:1px solid #283748;white-space:pre-wrap}
+#edgeState {color:#63dfc2}
+#edgeState.missed {color:#ffb087}
+.cursorSliders {padding:7px 0;gap:16px}
+.cursorSliders label {display:flex;gap:8px;align-items:center;flex:1;font:14px var(--mono);color:#eaf3ff}
+.cursorSliders label:nth-child(2) {color:#c9aaff}
+.cursorSliders input[type=range] {flex:1;width:0;min-width:32px;background:#374e64;margin:10px 0}
+.cursorSliders label:nth-child(2) input::-webkit-slider-thumb {background:#c9aaff}
+.scopeRow {display:grid;grid-template-columns:1.45fr 0.92fr 0.92fr repeat(8,minmax(0,1fr));gap:8px;align-items:center;
+  padding:8px 4px;border-top:1px solid #33465a}
+.scopeRow strong {font:600 14px var(--mono);overflow-wrap:anywhere}
+.scopeRow output,#wattmeter b {font:14px var(--mono);display:block;color:#f0f7ff;margin-top:5px;overflow-wrap:anywhere}
+#powerLine {border-top:1px solid #33465a;padding-top:10px;align-items:center;gap:18px}
+#wattmeter {flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#wattmeter b {font-size:17px;color:#78e7cb}
+.precisionDialog p {font-size:12px;line-height:1.5;margin:6px 0 0;color:#adc3d9}
+.precisionDialog [hidden] {display:none!important}
+#probeCurrent {width:100%;border-color:var(--line);margin-top:9px;font-size:12px;color:var(--accent)}
+@media(min-width:1191px) and (max-height:960px) {
+ dialog.precisionDialog {padding:12px 18px}
+ .precisionDialog h2 {margin-bottom:4px}
+ .scopeRow {padding-block:5px}
+ #precisionPlot {height:clamp(210px,calc(95dvh - 496px),346px)}
+ .cursorSliders {padding-block:3px}
+ #powerLine {padding-top:7px}
+}
+@media(max-width:1190px) {
+ .scopeRow {grid-template-columns:repeat(8,1fr)}
+ .scopeRow strong {grid-column:span 4}
+ .scopeRow label {grid-column:span 2;display:flex;align-items:center}
+ .scopeRow input[type=number] {flex:1}
+ #divisions {display:none}
+}
+@media(max-width:1010px) {
+ .scopeNav h2 {display:none}
+ .scopeNav {gap:4px}
+}
+@media(max-width:760px) {
+ dialog.precisionDialog {padding:12px}
+ .scopeRow {grid-template-columns:repeat(4,minmax(0,1fr))}
+ .scopeRow strong {grid-column:span 2}
+ .scopeRow label {grid-column:span 1;display:grid}
+ .scopeRow output {font-size:12px}
+ #wattmeter {grid-template-columns:repeat(2,1fr)}
+ #wattmeter b {font-size:14px}
+ #powerLine {gap:10px}
+ .captureTools {gap:6px}
+ .captureTools .spacer {display:none}
+ .captureTools label {max-width:128px}
+ .cursorInfo {font-size:12px;padding:6px 10px}
+ .benchDialog .studyBar {flex-wrap:wrap}
+}
+@media(max-width:600px) {
+ #precisionPlot {height:320px}
+ #scopeTools {min-height:36px;padding:4px 5px}
+ #scopeTools svg {display:none}
+}
+@media(max-width:420px) {
+ .scopeNav #cursor,.scopeNav #enlarge {padding:4px;min-width:28px}
+ .scopeNav #time {width:74px}
+ #scopeTools {padding:2px 4px}
+ .scopeRow {gap:5px}
+ .scopeRow label {font-size:11px}
+ .captureTools button {padding-inline:6px}
+}
+
 dialog.rectDialog {
   width: min(1110px, 96vw);
   max-width: 96vw;
@@ -1498,11 +1586,171 @@ dialog.rectDialog {
     padding: 8px;
   }
 }
+
+#ribbon,.quickAccess,#circuitName,#simState{display:none}
+@media(min-width:931px){
+body.paper {font-family:"Segoe UI","Microsoft YaHei UI",sans-serif; --mono:Consolas,"Microsoft YaHei UI",monospace;--ui:#eef0f2;--rule:#c3c8ce;--text:#20282e}
+.paper header,.paper footer,.paper .measure,.paper .scopeNav,.paper .property,.paper .library,.paper .board{--ink:#212a31;--label:#273139;--muted:#58616b;--line:#c4c9cf;--border:#cbd0d5;--raised:#f7f8fa;--heading:#e5e8eb;--field:#fff;--panel:#f5f6f7;--over:#dce4ed;--accent:#125b9e;--sky:#e2edf8;color:var(--text);color-scheme:light}
+.paper header,.paper footer{background:var(--ui);border-color:var(--rule);padding-inline:10px}
+.paper :is(nav button,#fileMenu,#desktop,#toolState,.extras svg,footer svg,#theme,#help){color:#29343e}
+.paper :is(button,select,.control,.readout,.search,.channel){border-radius:2px}
+.paper nav button{font-weight:400;font-size:13px;gap:5px;padding-inline:7px}
+.paper :is(nav,.toolbar) svg {width:16px;height:16px}
+.paper main{background:#c6ced8}
+.paper main.leftPane.rightPane:not(.focusBoard){grid-template-columns:clamp(195px,14vw,232px) minmax(0,1fr) clamp(265px,19vw,306px)}
+.paper :is(.panel>h2,.scopeNav,.document) {font-size:13px;background:#e6e9ec;color:#212932;border-bottom:1px solid #c3c8ce;padding-inline:10px;gap:6px}
+.paper :is(.panel>h2 i,.scopeNav h2 i,.document i){display:none}
+.paper .document{padding-left:0}
+.paper .sheet{background:white;height:100%;padding:0 16px;border-top:0;border-right:1px solid #c1c9d0}
+.paper .sheet h2,.paper h2{font-size:13px;font-weight:600}
+.paper .library .search{margin:8px 9px 5px;min-height:27px;height:27px}
+.paper .library #tiles{padding:0 4px}
+.paper .library .group{font-size:12px;padding:0 5px;height:23px;min-height:23px;background:#e9edf0;color:#384551;margin:2px 0;border:none;gap:3px}
+.paper .library .group svg{margin:0 4px}
+.paper .library .tile,.paper .library .tile[data-type=W]{height:25px;min-height:25px;grid-template-columns:36px 1fr auto;font-size:12px;gap:6px;padding:0 8px}
+.paper .tile svg{width:33px;height:20px}
+.paper .tile svg g{stroke-width:3.6}
+.paper .tile svg>circle{stroke:#46596b}
+.paper .partCode{font:12px Consolas;color:#586571}
+.paper .hint{margin:5px 10px;padding:6px 0;font-size:12px}
+.paper .hint h3{display:none}
+.paper #fields{padding:12px}
+.paper .propHead{gap:9px; margin-bottom:13px;border-bottom:1px solid var(--border);padding-bottom:10px}
+.paper #fields .partIcon{width:40px;height:25px;background:none;color:#26333e}
+.paper .propHead strong{font-size:14px;font-weight:600}
+.paper #fields .label{margin:9px 0 5px}
+.paper #fields .control input{font:15px Consolas}
+.paper #fields input[type=range]{background-size:100% 2px;margin:5px 0;height:20px}
+.paper #fields input[type=range]::-webkit-slider-thumb{width:8px;height:16px;border-radius:1px;box-shadow:none}
+.paper #fields button{min-height:27px}
+.paper #fields .readout{display:block;padding:6px 0;margin-top:16px}
+.paper #fields .readout div{display:flex;align-items:center;justify-content:space-between;border:0;padding:4px 0}
+.paper .readout b{margin:0;font:15px Consolas}
+.paper #probeCurrent{background:white;color:#254969}
+.paper #fields .ops{margin:7px 0;padding:0;border:0;gap:7px}
+.paper #fields .ops button,.paper .presets button {background:white}
+.paper .board{--wire:#126a50;--pin:#126a50;--ink:#1f2933;--label:#39424b}
+.paper #board [data-id]>rect:not([fill=transparent]){fill:#edf5ff;stroke-dasharray:5 3;rx:0}
+.paper #board [data-id]>g[transform]{stroke-width:2.5}
+.paper #board [data-probe] rect{rx:1;fill:white;stroke:currentColor;stroke-width:1.25}
+.paper #board [data-probe] text{fill:currentColor}
+.paper #board [data-line] path:last-child{stroke-width:2}
+.paper .scope{background:#14181b}
+.paper .scopeNav button,.paper #time,.paper .measure h2 button{font-size:12px;background:#fafafa;border:1px solid #bbc2ca;min-height:24px;height:24px;color:#21313f;padding:2px 7px}
+.paper .scopeNav .channel:before{width:12px;height:3px}
+.paper .measure #meter{justify-content:flex-start;padding:6px 12px}
+.paper .measure #meter .row {padding:9px 1px;min-height:36px;color:#394754;border:0;border-bottom:1px solid #dce0e5;margin:0}
+.paper .measure #meter .row strong{font:15px Consolas;color:#202832}
+.paper .measure #meter .pill{font-size:13px;color:#095c92}
+.paper .measure #meter .amber{color:#904c06}
+.paper .pill:before{width:13px;height:2px}
+.paper #split:before{height:2px;background:#8b949d}
+.paper footer{font-size:12px;background:#e6e9ec}
+.paper #lang{background:white}
+
+
+body.paper header nav button,body.paper header nav button svg,body.paper #lang,body.paper #focusBoard{color:#243443}
+body.paper .scopeNav :is(#scopeTools,button),body.paper .measure h2 :is(#bench,#analyze){color:#243443;background:#fafbfc;border-color:#b9c3cc}
+body.paper .scopeNav #ch1.channel{color:#095c92}
+body.paper .scopeNav #ch2.channel{color:#904c06}
+body.paper .scopeNav #enlarge,body.paper .scopeNav #cursor:not([aria-pressed=true]){border:0;background:none}
+body.paper #board [data-probe] text{font-family:Consolas,sans-serif}
+
+body,body.paper{--top:40px;--strip:146px;--foot:24px;--head:35px;--rib:#212c36;--ribtext:#e2e7ed;--ribborder:#414c57;--ribaccent:#8ac6ff;--ribhover:#384a5e;--ribback:#18212b;--rtitle:#eef1f6}
+body.paper{--rib:#fff;--ribtext:#27313c;--ribborder:#d2d8e0;--ribaccent:#164f93;--ribhover:#e4edf9;--ribback:#eef2f7;--rtitle:#213146}
+body.ribbonFolded,body.paper.ribbonFolded{--strip:36px}
+.ribbonFolded .rgroups{display:none}
+body header,body.paper header {display:flex;align-items:center;gap:15px;padding:0 16px;color:var(--ribtext);border:0;background:var(--ribback)}
+body .brand,body.paper .brand{font:600 17px 'Segoe UI',sans-serif;gap:9px;letter-spacing:-.4px;color:var(--rtitle)}
+.brand svg,.paper .brand svg{width:25px;height:25px}
+.brand svg rect,.paper .brand svg rect{rx:5;fill:#205b9d}
+.brand svg path,.paper .brand svg path{stroke:white}
+.files,.labs,.toolbar{display:none}
+#ribbon {display:block;color:var(--ribtext);background:var(--ribback);height:var(--strip);padding:0 7px 6px}
+.quickAccess{display:flex;gap:2px;padding-inline:12px;border-inline:1px solid var(--ribborder)}
+.quickAccess button,.rtabs button,.rgroups button{border:none;color:inherit;border-radius:4px;background:transparent}
+.quickAccess button{padding:4px 7px}
+.quickAccess button svg{width:17px;height:17px}
+#circuitName{display:block;font-size:13px;white-space:pre;color:var(--rtitle);max-width:32vw;text-overflow:ellipsis;overflow:hidden}
+#simState{display:flex;margin-left:auto;margin-right:0;font-size:12px}
+.extras{margin-left:0}
+.paper header .extras button:hover:not(:disabled),.quickAccess button:hover:not(:disabled),.rtabs button:hover:not(:disabled),.rgroups button:hover:not(:disabled),.rgroups .ron{background:var(--ribhover);color:var(--ribtext)}
+.rtabs{height:34px;display:flex;align-items:stretch;padding:0 6px;gap:6px}
+.rtabs button{padding:0 14px;position:relative;font-size:14px;font-weight:400}
+.rtabs [aria-pressed=true]{font-weight:600;color:var(--ribaccent)}
+.rtabs [aria-pressed=true]:after{content:"";height:3px;background:var(--ribaccent);border-radius:2px;position:absolute;left:12px;right:12px;bottom:1px}
+#foldRibbon{margin-left:auto}
+body:not(.ribbonFolded) #foldRibbon svg{transform:rotate(180deg)}
+.rgroups{background:var(--rib);border:1px solid var(--ribborder);border-radius:6px;box-shadow:0 1px 2px #182a4110;display:flex;padding:6px 4px 5px;height:106px;overflow-x:auto;scrollbar-width:thin}
+.rgroup{display:flex;flex-direction:column;justify-content:space-between;padding:0 clamp(7px,1vw,20px);flex-shrink:0;align-items:center}
+.rgroup+.rgroup{border-left:1px solid var(--ribborder)}
+.rgroup small{font-size:12px;color:#afbecd;line-height:17px}
+.paper .rgroup small{color:#616c78}
+.rcommands{display:flex;align-items:stretch;height:72px;gap:2px}
+.rcommands button{display:flex;flex-direction:column;gap:6px;min-width:clamp(51px,4.45vw,78px);padding:3px 7px;font-size:13px;font-weight:400}
+.rcommands button svg{width:29px;height:29px;stroke-width:1.5}
+.rcommands button[data-command^="+"] svg{width:44px;height:29px}
+.rcommands button[data-command^="+"] svg g {stroke-width:4.5}
+.rcommands button[data-command^="+"] svg circle{fill:var(--rib)}
+.rstack{display:flex;flex-direction:column;align-items:stretch;justify-content:center;margin-left:4px}
+.rstack button{flex-direction:row;gap:6px;justify-content:start;padding:2px 6px;font-size:12px;min-height:24px}
+.rstack button svg,.rstack button[data-command^="+"] svg{width:16px;height:16px;stroke-width:1.8}
+.rstack button[data-command^="+"] svg{width:30px}
+.paper [data-command] svg{color:var(--color)}
+.paper .rgroups [data-command=pointer] svg{fill:#c8e1ff}
+.paper .rgroups [data-command=pasteParts] svg{fill:#ffe4ab}
+.paper .rgroups [data-command=bench] svg{fill:#fff0cb}
+.paper .rgroups [data-command=cases] svg{fill:#ffe5d8}
+.paper .rgroups [data-command=report] svg{fill:#e6f0ff}
+.rgroups .ron{outline:1px solid #a7bfdc;outline-offset:-1px}
+.paper .library .group{background:#e6eaee;color:#31445b}
+.paper :is(.panel>h2,.scopeNav,.document){background:#eff3f7;border-color:#d5dce3}
+.paper .property,.paper .library,.paper .measure{background:#fcfdfe}
+.paper .sheet{height:100%;background:white;border-bottom:2px solid #215f9e}
+.paper .library .search,.paper #fields .control,.paper #fields button,.paper .scopeNav button,.paper select{border-radius:4px}
+.paper #fields .control{height:33px}
+.paper .library .tile,.paper .library .tile[data-type=W]{height:clamp(24px,2.64vh,30px);font-size:13px}
+.paper .library .group{height:26px}
+.paper footer {background:#eef2f7}
+@media(max-width:1250px){.rgroup{padding-inline:6px}.rcommands button{min-width:45px;padding-inline:4px;font-size:12px}.rcommands button[data-command^="+"] svg{width:37px}.rstack{margin-left:0}.rcommands{gap:0}}
+@media(max-height:790px){body:not(.ribbonFolded){--strip:134px;--top:34px;--head:31px}.rgroups{height:95px;padding-block:3px}.rcommands{height:67px}.rstack button{min-height:22px}.rcommands button:not(.rstack button){gap:3px}.paper .library .tile{height:24px}}
+body.paper .scopeNav :is(#ch1,#ch2,#cursor)[aria-pressed=true],body.paper .scopeNav .channel.active,
+body.paper .scopeNav button:hover:not(:disabled),body.paper .measure h2 button:hover:not(:disabled){
+ background:#e1edf9;border-color:#82a7cc
+}
+body.paper #fields .presets button.chosen{background:#e2edf8}
+.rgroups button:focus-visible,.rtabs button:focus-visible,.quickAccess button:focus-visible{outline:2px solid var(--ribaccent);outline-offset:-2px}
+.rstack button span {white-space:nowrap}
+#simState.error{color:var(--danger)}
+.rgroups[data-tab=insert] .rgroup {padding-inline:7px}
+.rgroups[data-tab=insert] button {min-width:44px}
+.rgroups[data-tab=insert] .rstack button {padding-inline:3px}
+.rgroups[data-tab=insert] .rstack {margin-left:0}
+@media(max-width:1090px) {
+ .rgroups[data-tab=insert] .rgroup {padding-inline:3px}
+ .rgroups[data-tab=insert] .rcommands>button {min-width:36px;padding-inline:2px}
+ .rgroups[data-tab=insert] .rstack button {gap:2px;padding-inline:1px}
+ .rgroups[data-tab=insert] .rstack svg {width:24px}
+}
+.rgroups {overscroll-behavior-inline:contain}
+@media(max-width:1120px) {
+ #circuitName{max-width:23vw}
+ body header,body.paper header{gap:9px}
+ .rtabs button{padding-inline:10px}
+ .rgroups{padding-block:3px}
+ .rgroup{padding-inline:4px}
+ .rcommands button{padding-inline:3px;min-width:39px}
+ .rstack button{gap:3px}
+}
+}
 </style>
 </head>
 <body>
 <header>
   <div class="brand"><svg viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="10" fill="#41e2cd"/><path d="M5 20h7l4-11 6 20 4-11h7" stroke="#0c1822" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>ElectroLab</div>
+  <div class="quickAccess" id="quickAccess"></div>
+  <span id="circuitName"></span>
+  <span id="simState" role="status"></span>
   <button id="fileMenu" data-icon="folder" data-t="files" aria-controls="fileList" aria-expanded="false"></button>
   <nav class="files" id="fileList">
     <button id="fresh" data-icon="plus" data-t="fresh"></button><button id="load" data-icon="folder" data-t="open"></button><input type="file" hidden id="file" accept=".json"><button id="save" data-icon="save" data-t="save"></button><button id="share" data-icon="share" data-t="share"></button>
@@ -1532,6 +1780,10 @@ dialog.rectDialog {
   <div class="layoutTools"><button id="leftPane" data-icon="leftPane" data-tip="leftPane"></button><button id="rightPane" data-icon="rightPane" data-tip="rightPane"></button><span class="bar"></span></div>
   <span class="live" id="live" role="status"></span><button id="run" class="primary"></button>
 </div>
+<section id="ribbon">
+  <div class="rtabs" id="ribbonTabs"></div>
+  <div class="rgroups" id="ribbonGroups"></div>
+</section>
 <main>
   <aside class="panel library">
     <h2><i data-i="grid"></i><span data-t="parts"></span><span class="spacer"></span><small id="total"></small></h2>
@@ -1561,6 +1813,7 @@ dialog.rectDialog {
       <h2><i data-i="pulse"></i><span data-t="scope"></span></h2>
       <button class="channel one" id="ch1"></button><button class="channel two" id="ch2"></button>
       <div class="spacer"></div><span id="divisions"></span>
+      <button id="scopeTools" data-icon="sliders" data-tip="precisionScope" data-t="scopeTools"></button>
       <button id="cursor" data-icon="cross" data-tip="hold" aria-pressed="false"></button>
       <select aria-label="Time base" id="time"></select><button id="enlarge" data-icon="expand" data-tip="large"></button>
     </div>
@@ -1573,7 +1826,7 @@ dialog.rectDialog {
 </main>
 <footer>
   <span id="toolState"></span><span class="bar"></span><span id="coords"></span>
-  <div class="spacer"></div><span id="storageStatus"></span><span class="bar"></span><span class="version">ElectroLab&nbsp; v0.10.0</span>
+  <div class="spacer"></div><span id="storageStatus"></span><span class="bar"></span><span class="version">ElectroLab&nbsp; v0.11.0</span>
 </footer>
 <dialog id="dialog"><div id="dialogBody"></div></dialog>
 <dialog id="reportViewer"><div id="reportActions"></div><iframe id="paper" title="ElectroLab"></iframe></dialog>
@@ -1995,6 +2248,7 @@ const EL = (() => {
       result.periodic = {
         g: { ...g },
         path,
+        basis,
         tailPower,
         gains,
         residuals,
@@ -3325,7 +3579,8 @@ function openBench() {
     'bench',
     `<div class="studyBar"><div class="studyTabs">
     <button id="dmmTab" aria-pressed="true">${tr('数字万用表', 'Multimeter')}</button>
-    <button id="spectrumTab" aria-pressed="false">${tr('频谱仪', 'Spectrum')}</button></div>
+    <button id="spectrumTab" aria-pressed="false">${tr('频谱仪', 'Spectrum')}</button>
+    <button id="powerTab">${tr('功率计', 'Power')}</button></div>
     <button id="saveSpectrum" hidden>${icon('download')}${txt('exportCsv')}</button></div>
     <div id="dmmBody">
       <div id="dmmScreen" class="instrumentScreen" aria-live="polite"></div>
@@ -3520,6 +3775,7 @@ function openBench() {
   }
   $('dmmTab').onclick = () => tab(false)
   $('spectrumTab').onclick = () => tab(true)
+  $('powerTab').onclick = () => openPrecisionScope('power')
 }
 </script>
 <script>'use strict'
@@ -3580,6 +3836,8 @@ const icon = (k) =>
   paths[k] +
   '"/></svg>'
 const words = {
+  scopeTools: '测量|Measure',
+  precisionScope: '示波器与功率计|Oscilloscope & power meter',
   light: '切换浅色工作台|Use light workbench',
   dark: '切换深色工作台|Use dark workbench',
   viewTools: '缩放、网格与重置|Zoom, grid and reset',
@@ -4175,6 +4433,7 @@ function labels() {
 words.components = '基础元件|Basic parts'
 words.links = '连接|Connections'
 function showDialog(title, body) {
+  $('dialog').classList.toggle('precisionDialog', title === 'precisionScope')
   $('dialog').classList.toggle('benchDialog', title === 'bench')
   $('dialog').classList.toggle('rectDialog', title === 'rect')
   $('dialog').classList.toggle('phaseDialog', title === 'three')
@@ -4230,7 +4489,7 @@ const repo = 'https://github.com/baldwincdanielm-ui/ElectroLab'
 if (location.protocol === 'https:' && location.hostname !== 'electrolab.invalid') {
   $('desktop').hidden = false
   $('desktop').onclick = () => {
-    const version = '0.10.0'
+    const version = '0.11.0'
     const base = repo + '/releases/download/v' + version + '/'
     const win = base + 'ElectroLab-' + version
     showDialog(
@@ -4408,14 +4667,28 @@ const pathFor = (w) =>
 const draftPath = () =>
   pathFor([startPin.pin || startPin.point, movePoint, bends.length ? bends : undefined])
 const gridPoint = (pt) => pt.map((v) => Math.max(-100, Math.min(100, Math.round(v / 24))))
+// The grid and components share the same origin, including fractional zoom.
+// Keep the pattern outside the circuit group so reports only copy the drawing.
+function draftingGrid(cx, cy, spacing) {
+  const step = spacing < 9 ? spacing * 5 : spacing
+  const pitch = 5 * step
+  const marks = [0, 1, 2, 3, 4].map((i) => (i + 0.5) * step)
+  const lines = marks.map((p, i) =>
+    `<path stroke="var(--${i ? 'minor' : 'major'})" stroke-width="${i ? 0.85 : 1.2}"
+      d="M${p} 0V${pitch}M0 ${p}H${pitch}"/>`,
+  )
+  const dots = marks.flatMap((x) =>
+    marks.map((y) => `<circle cx="${x}" cy="${y}" r="${step < 15 ? 0.7 : 1.12}" fill="var(--snap)"/>`),
+  )
+  return `<defs><pattern id="draftPitch" patternUnits="userSpaceOnUse"
+    x="${cx - step / 2}" y="${cy - step / 2}" width="${pitch}" height="${pitch}">
+    ${lines.join('')}${dots.join('')}</pattern></defs>
+    <rect id="draftGrid" width="100%" height="100%" fill="url(#draftPitch)"/>`
+}
 function draw() {
-  const { cx, cy } = dimensions(),
-    k = factor * 24
+  const { cx, cy } = dimensions()
   board.classList.toggle('compact', factor < 0.77)
-  const step = k < 9 ? k * 5 : k
-  surface.style.setProperty('--step', step + 'px')
-  surface.style.setProperty('--gx', cx + 'px')
-  surface.style.setProperty('--gy', cy + 'px')
+  const grid = draftingGrid(cx, cy, factor * 24)
   $('pct').textContent = Math.round(view.z * 100) + '%'
   let s =
     '<g transform="translate(' +
@@ -4569,6 +4842,9 @@ function draw() {
     if (flip(p) && source(p)) tagY = y + Math.sign(terminal(pin)[1] - p.y * 24) * 38
     if (probes.some((t) => Math.hypot(t[0] - tagX, t[1] - tagY) < 46)) tagX += 68
     probes.push([tagX, tagY])
+    const reading = dirty ? null : EL.reading(result, 'signals', i)
+    const probeInk = i ? '#ab5806' : '#0965c8'
+    const probeBg = i ? '#ffecd0' : '#e0efff'
     s +=
       '<g stroke="' +
       colors[i] +
@@ -4594,13 +4870,10 @@ function draw() {
       tagX +
       ' ' +
       tagY +
-      ')" stroke="none"><rect x="-25" y="-12" width="50" height="24" rx="7" fill="' +
-      (i ? '#ffecd0' : '#e0efff') +
-      '"/><text font-size="14" font-weight="700" text-anchor="middle" y="5" fill="' +
-      (i ? '#ab5806' : '#0965c8') +
-      '">CH' +
-      (i + 1) +
-      '</text></g>'
+      `)" stroke="none" fill="${probeInk}" text-anchor="middle">
+      <rect x="-31" y="-17" width="62" height="34" rx="6" fill="${probeBg}"/>
+      <text font-size="12" font-weight="700" y="-3">CH${i+1} ${result?.transient || result?.f ? 'RMS' : 'DC'}</text>
+      <text font-size="12" y="11">${fmt(reading,'V')}</text></g>`
   }
   for (const pin of [...d.parts.flatMap(pins), ...(d.junctions || []).map((p) => p.id + ':0')]) {
     const [x, y] = terminal(pin),
@@ -4632,7 +4905,7 @@ function draw() {
       [u, v] = drag.end
     s += `<rect id="marquee" pointer-events="none" x="${Math.min(x, u)}" y="${Math.min(y, v)}" width="${Math.abs(x - u)}" height="${Math.abs(y - v)}" fill="#4285ff22" stroke="#347bfa" stroke-width="1.5" stroke-dasharray="6 4"/>`
   }
-  board.innerHTML = s + '</g>'
+  board.innerHTML = grid + s + '</g>'
   board.classList.toggle('drawing', !!mode)
   $('mode').textContent =
     mode === 'B'
@@ -5246,12 +5519,15 @@ function properties() {
       : '') +
     (t === 'G' ? '<div class="empty">' + txt('gref') + '</div>' : '') +
     (!source(p) && t !== 'G' ? '<div class="readout" id="readout"></div>' : '') +
+    (!['G','U'].includes(t) ? '<button id="probeCurrent">' + icon('pulse') +
+      (en ? 'Current trace' : '测量电流波形') + '</button>' : '') +
     '<div class="ops">' +
     (t === 'G' ? '' : '<button id="rotate">' + icon('rotate') + txt('rot') + '</button>') +
     '<button id="del">' +
     icon('trash') +
     txt('del') +
     '</button></div>'
+  if ($('probeCurrent')) $('probeCurrent').onclick = () => openPrecisionScope('current', p.id)
   if (t === 'F') bindGenerator(p)
   else if (EL.isAC(p)) {
     const field = $('numPhase')
@@ -5436,6 +5712,11 @@ const scopeLeft = 52,
   scopeRight = 22
 const wave = $('wave'),
   ctx = wave.getContext('2d')
+function scopeDuration(r) {
+  const fastest = r?.periodic?.fastest || r?.tones?.at(-1).f || r?.f
+  return r?.transient?.span || Number($('time').value) * 10 ||
+    (r?.f ? Math.min(3 / r.f, 12 / fastest) : 0.01)
+}
 function plot() {
   const w = wave.clientWidth,
     h = wave.clientHeight,
@@ -5452,8 +5733,7 @@ function plot() {
     W = w - x0 - scopeRight,
     H = h - y0 - 32,
     mid = y0 + H / 2
-  const signals = result?.signals || [],
-    f = result?.f || 0
+  const signals = result?.signals || []
   const tones = result?.tones || (result ? [result] : [])
   const fastest = result?.periodic?.fastest || tones.at(-1)?.f || 0
   const max = result?.transient
@@ -5465,10 +5745,7 @@ function plot() {
             ...signals.map((z, i) => (!z ? 0 : tones.reduce((sum, t) => sum + mag(t.signals[i]), 0))),
           ),
     limit = max === 1e-12 ? 1 : +round(max * 1.2, 3)
-  const duration =
-    result?.transient?.span ||
-    Number($('time').value) * 10 ||
-    (f ? Math.min(2.5 / f, 12 / fastest) : 0.01)
+  const duration = scopeDuration(result)
   $('divisions').textContent = result && signals.some(Boolean) ? fmt(duration / 10, 's') + '/div' : ''
   const timeScale = scaleFor(duration / 2),
     timeUnit = prefix.find((p) => p[0] === timeScale)[1] + 's'
@@ -5590,6 +5867,12 @@ wave.onpointerleave = () => {
 // Keep the same horizontal division when the instrument resizes.
 function holdAt(value) {
   held = value == null ? null : Math.min(1, Math.max(0, value))
+  if (held != null && scopeSettings?.board === d) {
+    const cfg = scopeSettings.cfg
+    cfg.cursors[0] = held
+    cfg.zoom = 1
+    cfg.edge = 'off'
+  }
   hover = null
   plot()
 }
@@ -5953,6 +6236,11 @@ p{margin:5px 0 9px}table{border-collapse:collapse;width:100%;font-size:12px;font
 th,td{padding:5px 6px;border-bottom:1px solid #d5deed;text-align:left;overflow-wrap:anywhere}th{background:#eef4ff;color:#1b457d}
 tr,figure,.pair,.notes{break-inside:avoid}figure{margin:8px 0;text-align:center;border:1px solid #dce5ef;border-radius:8px;padding:8px}
 svg{display:block;width:100%;height:auto;max-height:224px}figcaption{color:#435a77;font-size:12px}
+.scopePrint img{display:block;width:100%;height:auto}
+.scopePrint table{table-layout:fixed}
+.scopePrint td,.scopePrint th{padding:4px;font-size:11px}
+.scopePrint [contenteditable]{min-width:65%;max-width:100%}
+@media print{.scopePrint{break-before:page}}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}.identity{display:flex;gap:12px;flex-wrap:wrap}
 [contenteditable]{display:inline-block;border-bottom:1px solid #9aadc4;min-width:92px;min-height:1.5em;white-space:pre-wrap;overflow-wrap:anywhere;vertical-align:bottom}
 .notes{display:block;min-height:52px;padding:6px;border:1px solid #c3d2e7}
@@ -5982,7 +6270,7 @@ function report(title, body, key) {
   const fields = [tr('姓名', 'Name'), tr('学号', 'Student ID'), tr('班级', 'Class')]
   const html = `<!doctype html><html lang="${en ? 'en' : 'zh-CN'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>${heading}</title><style>${paperStyle}</style></head><body>
-  <header><b>ElectroLab　/　0.10.0</b><span>${date}</span></header><h1>${heading}</h1>
+  <header><b>ElectroLab　/　0.11.0</b><span>${date}</span></header><h1>${heading}</h1>
   <div class="identity">${fields.map((label) => `<label>${label} <span contenteditable="plaintext-only" aria-label="${label}"></span></label>`).join('')}</div>
   ${body}
   <h2>${tr('个人记录与误差分析', 'Observations and error analysis')}</h2>
@@ -5994,6 +6282,16 @@ function report(title, body, key) {
   <button id="dismissReport" aria-label="${txt('close')}">${icon('close')}</button>`
   frame.onload = () => {
     if (!frame.contentDocument?.querySelector('.notes')) return
+    for (const field of frame.contentDocument.querySelectorAll('[data-theory]')) {
+      field.oninput = () => {
+        const raw = field.textContent.trim()
+        const theory = Number(raw)
+        const error = Math.abs((Number(field.dataset.theory) - theory) / theory) * 100
+        field.closest('tr').lastElementChild.textContent = !raw ? '—'
+          : !Number.isFinite(theory) ? tr('请输入数值', 'Enter a number')
+          : !theory || !Number.isFinite(error) ? tr('未定义', 'Undefined') : round(error,5) + '%'
+      }
+    }
     $('htmlDownload').disabled = $('printReport').disabled = false
   }
   frame.srcdoc = html
@@ -6003,6 +6301,8 @@ function report(title, body, key) {
     snapshot
       .querySelectorAll('[contenteditable]')
       .forEach((node) => (node.textContent = node.textContent))
+    // The saved document is script-free. Freeze theory and error together.
+    snapshot.querySelectorAll('[data-theory]').forEach(node => node.removeAttribute('contenteditable'))
     downloadText(
       'ElectroLab-' + key + '-report.html',
       '<!doctype html>' + snapshot.outerHTML,
@@ -6116,6 +6416,42 @@ function circuitFigure() {
   copy.querySelectorAll('#draftWire,#marquee').forEach((e) => e.remove())
   copy.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'))
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x - 14} ${y - 14} ${width + 28} ${height + 28}">${copy.outerHTML}</svg>`
+}
+function measurementReport(r) {
+  const {cfg} = boardScopeSettings(r)
+  let capture
+  try {
+    capture = scopeCapture(r)
+  } catch {
+    return '<p>' + tr('时基过大，请缩小主示波器时基后生成波形。','Reduce the scope time base to include a plot.') + '</p>'
+  }
+  const view = scopeView(scopeSignals(r,capture,cfg), cfg)
+  if (!view.traces.length) return ''
+  const image = scopeImage(view,cfg).toDataURL('image/png')
+  const refs = []
+  const addReference = (key,value,unit) => {
+    const name = key + ' (' + unit + ')'
+    refs.push([name, round(value,7),
+      `<span contenteditable="plaintext-only" data-theory="${value}" aria-label="${name}"></span>`, '—'])
+  }
+  for (const c of view.traces) {
+    addReference(c.name+' RMS',c.stats.rms,c.unit)
+    addReference(c.name+' pp',c.stats.pp,c.unit)
+    if (c.stats.hz != null) addReference(c.name+' f',c.stats.hz,'Hz')
+  }
+  if (view.power) addReference(cfg.branch+' P',view.power.p,'W')
+  return '<div class="scopePrint">' + section(txt('precisionScope'),
+    `<figure><img alt="${txt('scope')}" src="${image}"><figcaption>${cursorText(view)}</figcaption></figure>` +
+    '<p>' + tr('全窗采样','Full capture') + ' ' + fmt(view.times.at(-1),'s',5) +
+    ' · ' + triggerText(view,cfg) + '</p>' +
+    tableHTML(scopeColumns(),view.traces.map(scopeRow)) +
+    (view.power ? '<p>' + cfg.branch + ' · ' + powerMetrics(view.power).map(x => x.join(' = ')).join('　') +
+      '</p><small>' + powerNote(r,cfg.branch) + '</small>' : '')) +
+    section(tr('理论值与相对误差','Theory and relative error'),
+      '<p>' + tr('按表中单位填写理论值。相对误差 = |测量值 − 理论值| / |理论值| × 100%。',
+        'Use the listed units. Relative error = |measured − theoretical| / |theoretical| × 100%.') + '</p>' +
+      tableHTML([tr('测量项','Quantity'),tr('测量值','Measured'),tr('理论值','Theory'),tr('相对误差','Relative error')],refs)) +
+    '</div>'
 }
 function circuitReport(study = null) {
   // Reports use the current snapshot, even if the main scope is frozen.
@@ -6319,6 +6655,7 @@ function circuitReport(study = null) {
         '</p>',
     )
   }
+  if (!study) content += measurementReport(z)
   report(name + (study ? ' / ' + txt(study.mode) : ''), content, study?.mode || d.key)
 }
 $('report').onclick = () => circuitReport()
@@ -6642,6 +6979,789 @@ function openThree(args) {
   fill()
 }
 $('three').onclick = () => openThree()
+</script>
+<script>'use strict'
+
+// All traces share a time vector. Equal adjacent times represent the two
+// sides of a switching edge and contribute zero area to integrals.
+function makeMeasurements(el) {
+  function samplingGrid(r, duration) {
+    if (r.transient) return r.transient.rows.map((row) => row[0])
+    const fastest = r.periodic?.fastest || r.tones?.at(-1).f || r.f
+    if (!(duration > 0) || fastest * duration > 100 + 1e-9) throw Error('tooLong')
+    const n = Math.max(2400, Math.ceil(fastest * duration * 128))
+    const times = Array.from({ length: n + 1 }, (_, i) => duration * (i / n))
+    const g = r.periodic?.g
+    if (g) {
+      const shift = (g.phase || 0) / 360
+      const offsets =
+        g.shape === 'triangle' ? [0.25, 0.75] : [0, g.shape === 'pwm' ? g.duty / 100 : 0.5]
+      for (let k = Math.floor(shift); k <= duration * g.f + shift; k++) {
+        for (const offset of offsets) {
+          const t = (k + offset - shift) / g.f
+          if (t > 0 && t <= duration) times.push(Math.max(0, t - 1e-10 / g.f), t)
+        }
+      }
+      times.sort((a, b) => a - b)
+    }
+    return times
+  }
+
+  function capture(r, duration) {
+    const times = samplingGrid(r, duration)
+    const cache = new Map()
+    function series(field, key) {
+      if (!r[field][key]) return null
+      if (r.transient) return r[field][key]
+      const id = field + '/' + key
+      if (cache.has(id)) return cache.get(id)
+      const wave = r.periodic
+      const gain = wave?.path[field][key]?.[0] || 0
+      const terms = []
+      for (const [i, tone] of (r.tones || [r]).entries()) {
+        if (!tone[field][key]) return null
+        const [a, b] = tone[field][key]
+        // Restore the ideal feed-through path exactly as in EL.sample.
+        terms.push([
+          2 * Math.PI * tone.f,
+          a - gain * (wave?.basis[i][0] || 0),
+          b - gain * (wave?.basis[i][1] || 0),
+        ])
+      }
+      const values = times.map((t) => {
+        let v = gain ? gain * el.generator(wave.g, t) : 0
+        for (const [w, a, b] of terms) v += w ? a * Math.sin(w * t) + b * Math.cos(w * t) : a
+        return v
+      })
+      cache.set(id, values)
+      return values
+    }
+    return { times, series }
+  }
+
+  function average(times, fn) {
+    let sum = 0,
+      prev = fn(0)
+    for (let i = 1; i < times.length; i++) {
+      const cur = fn(i)
+      sum += ((prev + cur) * (times[i] - times[i - 1])) / 2
+      prev = cur
+    }
+    return sum / (times.at(-1) - times[0])
+  }
+
+  function at(times, values, t) {
+    let lo = 0,
+      hi = times.length
+    while (hi - lo > 1) {
+      const mid = (hi + lo) >> 1
+      if (times[mid] <= t) lo = mid
+      else hi = mid
+    }
+    if (hi === times.length || t <= times[lo]) return values[lo]
+    const k = (t - times[lo]) / (times[hi] - times[lo])
+    return values[lo] * (1 - k) + values[hi] * k
+  }
+
+  function edges(times, values, level, rising) {
+    const found = []
+    for (let i = 1; i < times.length; i++) {
+      const a = values[i - 1],
+        b = values[i]
+      if (rising ? a < level && b >= level : a > level && b <= level) {
+        found.push(times[i - 1] + ((level - a) / (b - a)) * (times[i] - times[i - 1]))
+      }
+    }
+    return found
+  }
+
+  function stats(times, values) {
+    const low = Math.min(...values),
+      high = Math.max(...values)
+    const pp = high - low
+    const rms = Math.sqrt(average(times, (i) => values[i] ** 2))
+    const out = { pp, rms, period: null, hz: null, duty: null }
+    if (pp < Math.max(1e-12, rms * 1e-9)) return out
+    const level = (low + high) / 2
+    const up = edges(times, values, level, true)
+    const down = edges(times, values, level, false)
+    const starts = up.length >= down.length ? up : down
+    const ends = starts === up ? down : up
+    if (starts.length < 2) return out
+    const period = (starts.at(-1) - starts[0]) / (starts.length - 1)
+    if (!(period > 0)) return out
+    let highTime = 0,
+      j = 0
+    for (let i = 1; i < starts.length; i++) {
+      const a = starts[i - 1],
+        b = starts[i]
+      // Suppress a frequency reading for irregular or unresolved waveforms.
+      if (Math.abs(b - a - period) > 0.05 * period) return out
+      while (ends[j] <= a) j++
+      if (!(ends[j] < b)) return out
+      highTime += starts === up ? ends[j] - a : b - ends[j]
+    }
+    return { pp, rms, period, hz: 1 / period, duty: (100 * highTime) / (starts.at(-1) - starts[0]) }
+  }
+
+  function power(r, id, part) {
+    const current = el.measure(r, 'currents', id)
+    // The wiper can supply a load, so only U(0,wiper) belongs to I(0).
+    if (part?.type === 'P' && current) {
+      const p = (current.rms ** 2 * part.value * (100 - part.tap)) / 100
+      return { p, s: p, q: r.transient ? null : 0, pf: p ? 1 : null }
+    }
+    const voltage = el.measure(r, 'differences', id)
+    if (!voltage || !current) return null
+    const p = -el.supplied(r, id)
+    const s = voltage.rms * current.rms
+    // Sum of same-frequency reactive powers (Budeanu). The real high-
+    // frequency tail in the PWM approximation adds no quadrature component.
+    let q = null
+    if (!r.transient) {
+      q = 0
+      for (const tone of r.tones || [r]) {
+        if (!tone.f) continue
+        const [u, v] = tone.differences[id],
+          [i, j] = tone.currents[id]
+        q += (v * i - u * j) / 2
+      }
+    }
+    return { p, s, q, pf: s > 0 ? Math.max(-1, Math.min(1, p / s)) : null }
+  }
+  return { capture, at, edges, stats, power }
+}
+if (typeof module !== 'undefined') module.exports = makeMeasurements
+</script>
+<script>'use strict'
+
+const instruments = makeMeasurements(EL)
+let scopeSettings = null
+
+function scopeDefaults(r) {
+  const nodes = Object.keys(r.volts).filter((k) => r.volts[k])
+  const branches = d.parts.filter((p) => EL.measure(r, 'currents', p.id))
+  const branch =
+    branches.find((p) => p.id === selected && !source(p)) ||
+    branches.find((p) => p.type === 'R') ||
+    branches[0]
+  const a = d.probes[0] || nodes[0]
+  const b = d.probes[1] || nodes.find((k) => k !== a) || a
+  return {
+    nodes,
+    branches,
+    settings: {
+      aux: 'none',
+      branch: branch?.id,
+      a,
+      b,
+      zoom: 1,
+      pan: 0,
+      edge: 'off',
+      level: 0,
+      trigger: d.probes[0] ? 0 : 1,
+      scale: [0, 0, 0],
+      offset: [0, 0, 0],
+      cursors: [held ?? 0.25, 0.75],
+    },
+  }
+}
+
+function scopeCapture(r) {
+  return instruments.capture(r, scopeDuration(r))
+}
+
+function scopeSignals(r, capture, cfg) {
+  const { times, series } = capture
+  const channels = []
+  function add(index, name, unit, values) {
+    if (!values) return
+    channels.push({
+      index,
+      name,
+      unit,
+      values,
+      color: [...trace, '#62e2b0'][index],
+      stats: instruments.stats(times, values),
+    })
+  }
+  for (const [i, pin] of d.probes.entries()) {
+    if (pin) add(i, 'CH' + (i + 1) + ' · ' + pin, 'V', series('volts', pin))
+  }
+  const { aux, branch, a, b } = cfg
+  const power = branch && instruments.power(r, branch, part(branch))
+  if (aux === 'diff' || aux === 'sum' || aux === 'sub') {
+    const diff = aux === 'diff'
+    const x = series('volts', diff ? a : d.probes[0])
+    const y = series('volts', diff ? b : d.probes[1])
+    const label = diff ? a + ' − ' + b : aux === 'sum' ? 'CH1 + CH2' : 'CH1 − CH2'
+    if (x && y)
+      add(
+        2,
+        label,
+        'V',
+        x.map((v, i) => v + (aux === 'sum' ? y[i] : -y[i])),
+      )
+  } else if (power && (aux === 'current' || aux === 'power')) {
+    const current = series('currents', branch)
+    if (aux === 'current') add(2, 'I(' + branch + ')', 'A', current)
+    else {
+      let voltage = series('differences', branch)
+      if (part(branch)?.type === 'P') {
+        const wiper = series('volts', branch + ':2')
+        voltage = series('volts', branch + ':0').map((v, i) => v - wiper[i])
+      }
+      add(
+        2,
+        'p(' + branch + ')',
+        'W',
+        current.map((v, i) => v * voltage[i]),
+      )
+    }
+  }
+  return { times, channels, power }
+}
+
+function scopeView(data, cfg) {
+  const { times, channels } = data
+  const span = times.at(-1)
+  const trigger = channels.find((c) => c.index === cfg.trigger)
+  const width = span / cfg.zoom
+  let start = (span - width) * cfg.pan,
+    hit = null
+  if (cfg.edge !== 'off' && trigger) {
+    const edges = instruments.edges(times, trigger.values, cfg.level, cfg.edge === 'up')
+    hit = edges.find((t) => t >= width / 4 && t <= span - width * 0.75) ?? edges[0] ?? null
+    if (hit != null) start = Math.max(0, Math.min(span - width, hit - width / 4))
+  }
+  const cursors = cfg.cursors.map((x) => start + x * width)
+  const delta = cursors[1] - cursors[0]
+  const traces = channels.map((c) => {
+    const peak = Math.max(Math.abs(Math.min(...c.values)), Math.abs(Math.max(...c.values)))
+    const div = cfg.scale[c.index] || (peak > 1e-12 ? Number(round(peak / 3.4, 3)) : 1)
+    const [a, b] = cursors.map((t) => instruments.at(times, c.values, t))
+    return { ...c, div, offset: cfg.offset[c.index], a, b }
+  })
+  return { ...data, traces, start, width, hit, trigger, cursors, delta }
+}
+
+function triggerText(view, cfg) {
+  if (cfg.edge === 'off') return tr('自由运行', 'Free run')
+  const label = view.trigger?.name || '—'
+  const level = fmt(cfg.level, view.trigger?.unit || 'V', 4)
+  return (
+    label +
+    (cfg.edge === 'up' ? ' ↑ ' : ' ↓ ') +
+    level +
+    ' · ' +
+    (view.hit == null ? tr('未触发', 'No trigger') : fmt(view.hit, 's', 5))
+  )
+}
+
+// One renderer for the interactive display, standalone PNG and printed figure.
+function renderScope(canvas, view, cfg, width = 1060) {
+  const w = Math.round(width),
+    h = canvas.clientHeight || 346
+  canvas.width = w * 2
+  canvas.height = h * 2
+  const g = canvas.getContext('2d')
+  g.scale(2, 2)
+  g.fillStyle = '#0b141f'
+  g.fillRect(0, 0, w, h)
+  const x0 = 24,
+    W = w - 48,
+    top = w < 540 ? 78 : 42,
+    H = h - top - 38
+  const x = (t) => x0 + ((t - view.start) / view.width) * W
+  const y = (c, v) => top + H / 2 - ((v / c.div + c.offset) * H) / 8
+  function line(x1, y1, x2, y2, color) {
+    g.strokeStyle = color
+    g.beginPath()
+    g.moveTo(x1, y1)
+    g.lineTo(x2, y2)
+    g.stroke()
+  }
+  function label(text, x, y, color, align = 'left', max = W) {
+    g.textAlign = align
+    g.fillStyle = color
+    g.fillText(text, x, y, max)
+  }
+  g.font = '12px Consolas, monospace'
+  for (let i = 0; i <= 10; i++) {
+    const px = x0 + (W * i) / 10
+    line(px, top, px, top + H, '#24374a')
+    if (i % (w < 540 ? 5 : 2) === 0)
+      label(
+        fmt(view.start + (view.width * i) / 10, 's', 4),
+        px,
+        top + H + 23,
+        '#b1c9df',
+        i === 0 ? 'left' : i === 10 ? 'right' : 'center',
+      )
+  }
+  for (let i = 0; i <= 8; i++) {
+    const py = top + (H * i) / 8
+    line(x0, py, x0 + W, py, i === 4 ? '#50677e' : '#24374a')
+  }
+  view.traces.forEach((c, i) => {
+    const offset = c.offset ? '  ' + (c.offset > 0 ? '+' : '') + c.offset + ' div' : ''
+    const title = c.name + '  ' + fmt(c.div, c.unit) + '/div' + offset
+    label(
+      title,
+      x0 + (w < 540 ? 0 : (i * W) / 3),
+      w < 540 ? 17 + i * 18 : 21,
+      c.color,
+      'left',
+      w < 540 ? W : W / 3 - 6,
+    )
+    g.save()
+    g.beginPath()
+    g.rect(x0, top, W, H)
+    g.clip()
+    g.beginPath()
+    g.moveTo(x0, y(c, instruments.at(view.times, c.values, view.start)))
+    for (let j = 0; j < view.times.length; j++) {
+      const t = view.times[j]
+      if (t > view.start && t <= view.start + view.width) g.lineTo(x(t), y(c, c.values[j]))
+    }
+    g.lineTo(x0 + W, y(c, instruments.at(view.times, c.values, view.start + view.width)))
+    g.lineWidth = 1.8
+    g.strokeStyle = c.color
+    g.stroke()
+    g.restore()
+    const zero = y(c, 0)
+    if (zero >= top && zero <= top + H) label('▶', x0 - 12, zero + 4, c.color)
+  })
+  if (view.hit != null) {
+    const t = view.traces.find((c) => c.index === cfg.trigger)
+    const level = y(t, cfg.level)
+    if (level >= top && level <= top + H) {
+      g.setLineDash([3, 5])
+      line(x0, level, x0 + W, level, '#ff9784')
+      g.setLineDash([])
+    }
+    label('▼', x(view.hit), top + 10, '#ff9784', 'center')
+  }
+  view.cursors.forEach((t, i) => {
+    const px = x(t),
+      color = i ? '#c9aaff' : '#eaf3ff'
+    g.setLineDash([4, 4])
+    line(px, top, px, top + H, color)
+    g.setLineDash([])
+    label(i ? 'B' : 'A', px, top - 4, color, 'center')
+    for (const c of view.traces) {
+      const py = y(c, i ? c.b : c.a)
+      if (py < top || py > top + H) continue
+      g.fillStyle = c.color
+      g.beginPath()
+      g.arc(px, py, 3, 0, Math.PI * 2)
+      g.fill()
+    }
+  })
+  return { x0, W, w }
+}
+
+function cursorText(view) {
+  const [a, b] = view.cursors
+  return (
+    'A ' +
+    fmt(a, 's', 5) +
+    '   B ' +
+    fmt(b, 's', 5) +
+    '   Δt ' +
+    fmt(view.delta, 's', 5) +
+    '   1/|Δt| ' +
+    (view.delta ? fmt(1 / Math.abs(view.delta), 'Hz', 5) : '—')
+  )
+}
+
+function scopeImage(view, cfg) {
+  const plot = document.createElement('canvas')
+  renderScope(plot, view, cfg)
+  const image = document.createElement('canvas')
+  image.width = plot.width
+  image.height = plot.height + 152
+  const g = image.getContext('2d')
+  g.fillStyle = '#0b141f'
+  g.fillRect(0, 0, image.width, image.height)
+  g.drawImage(plot, 0, 0)
+  g.font = '26px Consolas, monospace'
+  g.fillStyle = '#d7e7ff'
+  g.fillText(
+    'ElectroLab   ' +
+      fmt(view.width / 10, 's') +
+      '/div   ' +
+      triggerText(view, cfg) +
+      '      ' +
+      cursorText(view),
+    48,
+    plot.height + 45,
+    image.width - 96,
+  )
+  view.traces.forEach((c, i) => {
+    g.fillStyle = c.color
+    g.fillText(
+      c.name + '   Δ ' + fmt(c.b - c.a, c.unit, 5) + '   RMS ' + fmt(c.stats.rms, c.unit, 5),
+      48 + i * 676,
+      plot.height + 105,
+      650,
+    )
+  })
+  return image
+}
+
+// The instrument remembers its controls while the user tunes this board.
+// Revalidate every terminal after component removal or undo.
+function boardScopeSettings(r) {
+  const defaults = scopeDefaults(r)
+  if (scopeSettings?.board !== d) scopeSettings = { board: d, cfg: structuredClone(defaults.settings) }
+  const cfg = scopeSettings.cfg
+  if (!defaults.branches.some((p) => p.id === cfg.branch)) cfg.branch = defaults.settings.branch
+  for (const key of ['a', 'b'])
+    if (!defaults.nodes.includes(cfg[key])) cfg[key] = defaults.settings[key]
+  if (['sum', 'sub'].includes(cfg.aux) && !d.probes.every(Boolean)) cfg.aux = 'diff'
+  if (!cfg.branch && ['power', 'current'].includes(cfg.aux)) cfg.aux = 'none'
+  if (!d.probes.some(Boolean) && cfg.aux === 'none') cfg.aux = cfg.branch ? 'current' : 'diff'
+  return { ...defaults, cfg }
+}
+
+function powerNote(r, branch) {
+  const type = part(branch)?.type
+  const ref =
+    type === 'P'
+      ? 'U₀₂ × I₀'
+      : type === 'O'
+        ? 'Vout × Iout (→ OUT)'
+        : ['Q', 'T'].includes(type)
+          ? 'VCE × IC'
+          : ['M', 'H'].includes(type)
+            ? 'VDS × ID'
+            : 'U₀₁ × I₀'
+  return (
+    ref +
+    ' · ' +
+    tr('正值为吸收功率，负值为供电。', 'Positive for absorption, negative for delivery. ') +
+    (r.transient
+      ? tr('瞬态按全窗积分，Q 不适用。', 'Startup window integration. Q unavailable.')
+      : r.tones
+        ? tr('Q 为各频率无功之和，PF = P/S。', 'Q sums reactive power across frequencies. PF = P/S.')
+        : tr(
+            'Q 感性为正、容性为负。',
+            'Q is positive for inductive loads and negative for capacitive loads.',
+          ))
+  )
+}
+
+function powerMetrics(power) {
+  return [
+    ['P', fmt(power.p, 'W', 5)],
+    ['Q', fmt(power.q, 'var', 5)],
+    ['S', fmt(power.s, 'VA', 5)],
+    ['PF', power.pf == null ? '—' : round(power.pf, 5)],
+  ]
+}
+
+function scopeColumns() {
+  return [
+    tr('信号', 'Signal'),
+    tr('峰峰值', 'Pk-pk'),
+    'RMS',
+    tr('频率', 'Frequency'),
+    tr('周期', 'Period'),
+    tr('占空比', 'Duty'),
+    'A',
+    'B',
+    'Δ (B−A)',
+  ]
+}
+
+function scopeRow(c) {
+  const val = (v) => fmt(v, c.unit, 5)
+  const s = c.stats
+  return [
+    c.name,
+    val(s.pp),
+    val(s.rms),
+    fmt(s.hz, 'Hz', 5),
+    fmt(s.period, 's', 5),
+    s.duty == null ? '—' : round(s.duty, 4) + '%',
+    val(c.a),
+    val(c.b),
+    val(c.b - c.a),
+  ]
+}
+
+function openPrecisionScope(mode, branchId) {
+  if (!result || dirty) return toast(txt(dirty ? 'waiting' : err || 'noresult'))
+  const r = result
+  let capture
+  try {
+    capture = scopeCapture(r)
+  } catch {
+    return toast(tr('采样周期过多，请减小主示波器时基。', 'Reduce the main scope time base.'))
+  }
+  const { cfg, nodes, branches } = boardScopeSettings(r)
+  if (branchId && !branches.some((p) => p.id === branchId))
+    return toast(tr('此支路电流不可用', 'Branch current unavailable'))
+  if (branchId) cfg.branch = branchId
+  if (mode && cfg.branch) cfg.aux = mode
+  const span = capture.times.at(-1)
+  const opts = (pairs, value) =>
+    pairs
+      .map(
+        ([key, name, disabled]) =>
+          `<option value="${key}" ${key === value ? 'selected' : ''} ${disabled ? 'disabled' : ''}>${name}</option>`,
+      )
+      .join('')
+  const list = (items, value) =>
+    opts(
+      items.map((item) => [item, item]),
+      value,
+    )
+  const mathOff = !d.probes.every(Boolean)
+  const auxOptions = [
+    ['none', tr('关闭', 'Off'), !d.probes.some(Boolean)],
+    ['current', tr('支路电流', 'Current'), !branches.length],
+    ['diff', tr('差分电压', 'Differential')],
+    ['sum', 'CH1 + CH2', mathOff],
+    ['sub', 'CH1 − CH2', mathOff],
+    ['power', tr('瞬时功率', 'Power'), !branches.length],
+  ]
+  const bound = (key, label, values) => `<label>${label}<select id="${key}">${values}</select></label>`
+  showDialog(
+    'precisionScope',
+    `
+    <div class="captureTools">
+      ${bound('auxTrace', tr('附加波形', 'Auxiliary'), opts(auxOptions, cfg.aux))}
+      ${bound(
+        'powerBranch',
+        tr('测量支路', 'Branch'),
+        list(
+          branches.map((p) => p.id),
+          cfg.branch,
+        ),
+      )}
+      <div id="diffInputs">
+        ${bound('diffPlus', 'V+', list(nodes, cfg.a))}
+        ${bound('diffMinus', 'V−', list(nodes, cfg.b))}
+      </div>
+      ${bound(
+        'horizontal',
+        tr('时基', 'Time base'),
+        opts(
+          [1, 2, 4, 8, 16].map((z) => [z, fmt(span / z / 10, 's', 4) + '/div']),
+          cfg.zoom,
+        ),
+      )}
+      ${bound(
+        'edgeMode',
+        tr('触发', 'Trigger'),
+        opts(
+          [
+            ['off', tr('自由', 'Free')],
+            ['up', tr('上升沿', 'Rising')],
+            ['down', tr('下降沿', 'Falling')],
+          ],
+          cfg.edge,
+        ),
+      )}
+      <div id="edgeInputs">
+        ${bound('trigSource', tr('触发源', 'Source'), '')}
+        <label><span id="levelLabel"></span><input id="trigLevel" type="number" step="any" value="${cfg.level}"></label>
+      </div>
+      <div class="spacer"></div>
+      <button id="resetScope">${tr('复位仪器', 'Reset scope')}</button>
+      <button id="savePng">${icon('download')}PNG</button>
+      <button id="scopeReport" class="primary">${txt('report')}</button>
+    </div>
+    <div class="captureScreen">
+      <canvas id="precisionPlot" aria-label="${txt('precisionScope')}"></canvas>
+      <div class="cursorInfo"><output id="cursorPair"></output><output id="edgeState"></output></div>
+    </div>
+    <div class="cursorSliders">
+      ${['A', 'B'].map((s, i) => `<label>${s}<input id="cursor${s}" type="range" min="0" max="10000" value="${Math.round(cfg.cursors[i] * 10000)}"></label>`).join('')}
+      <label id="panLabel">${tr('平移', 'Pan')}<input type="range" id="scopePan" min="0" max="1000" value="${cfg.pan * 1000}"></label>
+    </div>
+    <div id="scopeTable"></div>
+    <div id="powerLine">
+      <strong id="powerName"></strong>
+      <div id="wattmeter"></div>
+    </div>
+    <p id="powerNote"></p>
+    <p>${tr('自动测量取完整采样窗', 'Auto measurements use the full capture')} ${fmt(span, 's', 5)} · ${tr('占空比以半幅为阈值。点击或拖动波形移动最近的游标。', 'Duty uses the midpoint threshold. Click or drag to move the nearest cursor.')}</p>`,
+  )
+  let data, view, layout
+  const canvas = $('precisionPlot')
+  function paint() {
+    view = scopeView(data, cfg)
+    layout = renderScope(canvas, view, cfg, Math.max(230, canvas.clientWidth))
+    $('cursorPair').textContent = cursorText(view)
+    $('edgeState').textContent = triggerText(view, cfg)
+    $('edgeState').classList.toggle('missed', cfg.edge !== 'off' && view.hit == null)
+    $('panLabel').hidden = cfg.zoom === 1 || view.hit != null
+    view.traces.forEach((c) => {
+      const row = $('trace' + c.index)
+      row.querySelector('.scaleValue').placeholder = round(c.div, 4)
+      scopeRow(c)
+        .slice(1)
+        .forEach((v, i) => (row.querySelectorAll('output')[i].textContent = v))
+    })
+  }
+
+  function rebuild() {
+    data = scopeSignals(r, capture, cfg)
+    const channels = data.channels
+    if (!channels.some((c) => c.index === cfg.trigger)) cfg.trigger = channels[0]?.index
+    const trigger = channels.find((c) => c.index === cfg.trigger)
+    $('trigSource').innerHTML = opts(
+      channels.map((c) => [c.index, c.name]),
+      cfg.trigger,
+    )
+    $('levelLabel').textContent = tr('电平', 'Level') + ' (' + (trigger?.unit || 'V') + ')'
+    $('edgeInputs').hidden = cfg.edge === 'off'
+    $('diffInputs').hidden = cfg.aux !== 'diff'
+    $('powerLine').hidden = !data.power
+    $('powerBranch').disabled = !branches.length
+    $('powerName').textContent = tr('功率计 · ', 'Power · ') + cfg.branch
+    $('powerNote').textContent = data.power
+      ? powerNote(r, cfg.branch)
+      : tr('支路功率不可用', 'Branch power unavailable')
+    $('wattmeter').innerHTML = data.power
+      ? powerMetrics(data.power)
+          .map(([k, v]) => `<span>${k}<b>${v}</b></span>`)
+          .join('')
+      : ''
+    const columns = scopeColumns()
+    $('scopeTable').innerHTML = channels
+      .map(
+        (c) => `<div class="scopeRow" id="trace${c.index}">
+      <strong style="color:${c.color}">${c.name}</strong>
+      <label>${c.unit}/div<input type="number" class="scaleValue" step="any" min="0" title="${tr('留空自动量程', 'Clear for auto scale')}" value="${cfg.scale[c.index] || ''}"></label>
+      <label>${tr('偏移', 'Offset')} (div)<input class="shiftValue" type="number" min="-100" max="100" step="0.25" value="${cfg.offset[c.index]}"></label>
+      ${columns
+        .slice(1)
+        .map((k) => `<span>${k}<output></output></span>`)
+        .join('')}
+    </div>`,
+      )
+      .join('')
+    for (const c of channels) {
+      const row = $('trace' + c.index)
+      const scale = row.querySelector('.scaleValue'),
+        shift = row.querySelector('.shiftValue')
+      scale.onchange = () => {
+        cfg.scale[c.index] =
+          scale.valueAsNumber >= 1e-15 && scale.valueAsNumber <= 1e15 ? scale.valueAsNumber : 0
+        scale.value = cfg.scale[c.index] || ''
+        paint()
+      }
+      shift.onchange = () => {
+        cfg.offset[c.index] = Math.max(-100, Math.min(100, +shift.value || 0))
+        shift.value = cfg.offset[c.index]
+        paint()
+      }
+    }
+    paint()
+  }
+  $('resetScope').onclick = () => {
+    scopeSettings = null
+    observer.disconnect()
+    openPrecisionScope()
+  }
+  $('auxTrace').onchange = (e) => {
+    cfg.aux = e.target.value
+    cfg.scale[2] = cfg.offset[2] = 0
+    rebuild()
+  }
+  for (const [id, key] of [
+    ['powerBranch', 'branch'],
+    ['diffPlus', 'a'],
+    ['diffMinus', 'b'],
+  ]) {
+    $(id).onchange = (e) => {
+      cfg[key] = e.target.value
+      rebuild()
+    }
+  }
+  $('horizontal').onchange = (e) => {
+    cfg.zoom = +e.target.value
+    paint()
+  }
+  $('scopePan').oninput = (e) => {
+    cfg.pan = +e.target.value / 1000
+    paint()
+  }
+  $('edgeMode').onchange = (e) => {
+    cfg.edge = e.target.value
+    if (cfg.edge !== 'off' && cfg.zoom === 1) {
+      cfg.zoom = 2
+      $('horizontal').value = '2'
+    }
+    rebuild()
+  }
+  $('trigSource').onchange = (e) => {
+    cfg.trigger = +e.target.value
+    rebuild()
+  }
+  $('trigLevel').oninput = (e) => {
+    if (!Number.isFinite(e.target.valueAsNumber)) return
+    cfg.level = e.target.valueAsNumber
+    paint()
+  }
+  $('trigLevel').onchange = (e) => {
+    e.target.value = cfg.level
+  }
+  for (const [i, id] of ['cursorA', 'cursorB'].entries()) {
+    $(id).oninput = (e) => {
+      cfg.cursors[i] = +e.target.value / 10000
+      paint()
+    }
+  }
+  let moving = null
+  function moveCursor(e) {
+    const box = canvas.getBoundingClientRect()
+    const x = Math.max(
+      0,
+      Math.min(1, (((e.clientX - box.left) * layout.w) / box.width - layout.x0) / layout.W),
+    )
+    if (moving == null) moving = Math.abs(x - cfg.cursors[0]) <= Math.abs(x - cfg.cursors[1]) ? 0 : 1
+    cfg.cursors[moving] = x
+    $(moving ? 'cursorB' : 'cursorA').value = Math.round(x * 10000)
+    paint()
+  }
+  canvas.onpointerdown = (e) => {
+    canvas.setPointerCapture(e.pointerId)
+    moveCursor(e)
+  }
+  canvas.onpointermove = (e) => {
+    if (canvas.hasPointerCapture(e.pointerId)) moveCursor(e)
+  }
+  canvas.onlostpointercapture = () => {
+    moving = null
+  }
+  $('savePng').onclick = () =>
+    scopeImage(view, cfg).toBlob((blob) => {
+      if (!blob) return
+      const link = document.createElement('a')
+      link.download = 'ElectroLab-scope.png'
+      link.href = URL.createObjectURL(blob)
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(link.href), 3000)
+    })
+  $('scopeReport').onclick = () => circuitReport()
+  rebuild()
+  const observer = new ResizeObserver(() => {
+    if (
+      canvas.isConnected &&
+      canvas.clientWidth &&
+      (canvas.clientWidth !== layout.w || canvas.clientHeight * 2 !== canvas.height)
+    )
+      paint()
+  })
+  observer.observe(canvas)
+  $('dialog').addEventListener('close', () => observer.disconnect(), { once: true })
+}
+$('scopeTools').onclick = () => openPrecisionScope()
 </script>
 <script>// Periodic steady state of a resistive-source rectifier with an optional shunt capacitor.
 // Phase x is measured in radians. Current is positive from the diode path into R || C.
@@ -7680,5 +8800,313 @@ $('analyze').onclick = () =>
   openStudy(EL.needsTransient(d) ? 'transient' : d.parts.some(EL.isAC) ? 'sweep' : 'step')
 openSnapshot()
 window.addEventListener('hashchange', openSnapshot)
+</script>
+<script>'use strict'
+// Keep the compact toolbar as the source of shared commands, including
+// their disabled states, shortcuts and file-picker actions.
+;(() => {
+  const band = $('ribbon')
+  const tabs = $('ribbonTabs')
+  const panel = $('ribbonGroups')
+  const quickBar = $('quickAccess')
+  const fileTitle = $('circuitName')
+  const status = $('simState')
+  const groups = {
+    home: [
+      ['剪贴板|Clipboard', 'pasteParts', ['copyParts', 'duplicate', 'del']],
+      ['编辑|Edit', 'pointer', 'wire', ['box', 'rotate', 'reset']],
+      ['常用元件|Components', '+R', '+C', '+L', '+G'],
+      ['仿真|Simulate', 'run', 'cases'],
+      ['测量|Measure', 'scopeTools', 'bench', 'analyze'],
+      ['输出|Output', 'report', 'share'],
+    ],
+    file: [
+      ['电路文件|Circuit', 'fresh', 'load', 'save'],
+      ['输出|Export', 'share', 'report'],
+      ['示例|Samples', 'cases'],
+    ],
+    insert: [
+      ['电源|Sources', '+AC', '+DC', ['+I', '+J'], '+F'],
+      ['无源元件|Passive', '+R', '+C', '+L', '+P'],
+      ['控制|Controls', '+S', '+G', 'wire'],
+      ['半导体|Devices', ['+D', '+E', '+Z'], ['+Q', '+T', '+O'], ['+M', '+H']],
+      ['仪表|Meters', ['+U', '+A']],
+    ],
+    design: [
+      ['布线|Wiring', 'pointer', 'wire', '+G', 'box'],
+      ['编辑|Edit', 'rotate', 'duplicate', 'del'],
+      ['原理图|Schematic', 'gridToggle', 'fit', 'focusBoard'],
+      ['实验|Labs', 'cases', 'three', 'rect'],
+    ],
+    sim: [
+      ['运行控制|Simulation', 'run', 'reset'],
+      ['信号源|Sources', '+F', '+AC', '+DC'],
+      ['分析工具|Analysis', 'analyze', 'scopeTools', 'bench'],
+      ['专用实验|Labs', 'three', 'rect', 'cases'],
+    ],
+    measure: [
+      ['示波器|Oscilloscope', 'scopeTools', 'cursor', 'enlarge'],
+      ['放置探头|Probes', 'ch1', 'ch2'],
+      ['仪器|Instruments', 'bench', 'power', 'analyze'],
+      ['表头|Meters', '+U', '+A'],
+      ['记录|Record', 'report'],
+    ],
+    view: [
+      ['缩放|Zoom', 'bigger', 'smaller', 'fit'],
+      ['面板|Panes', 'leftPane', 'rightPane', 'focusBoard', 'enlarge'],
+      ['显示|Display', 'gridToggle', 'theme'],
+    ],
+    help: [
+      ['入门|Learn', 'help', 'cases'],
+      ['界面|Interface', 'lang', 'theme'],
+    ],
+  }
+  const names = {
+    home: '开始|Home',
+    file: '文件|File',
+    insert: '插入|Insert',
+    design: '电路设计|Circuit',
+    sim: '仿真|Simulation',
+    measure: '测量|Measure',
+    view: '视图|View',
+    help: '帮助|Help',
+  }
+  const commands = {
+    pasteParts: 'paste 粘贴|Paste',
+    copyParts: 'duplicate 复制|Copy',
+    duplicate: 'duplicate 创建副本|Duplicate',
+    del: 'trash 删除|Delete',
+    rotate: 'rotate 旋转|Rotate',
+    pointer: 'pointer 选择|Select',
+    wire: 'wire 导线|Wire',
+    box: 'box 框选|Marquee',
+    reset: 'reset 复位|Reset',
+    run: 'play 运行|Run',
+    cases: 'book 实验案例|Examples',
+    scopeTools: 'pulse 示波器|Scope',
+    bench: 'meter 万用表|Meter',
+    analyze: 'chart 分析|Analyze',
+    report: 'report 实验报告|Report',
+    share: 'share 分享电路|Share',
+    fresh: 'plus 新建|New',
+    load: 'folder 打开|Open',
+    save: 'save 保存|Save',
+    gridToggle: 'dots 网格|Grid',
+    fit: 'fit 适应窗口|Fit',
+    focusBoard: 'expand 专注模式|Focus',
+    three: 'three 三相电路|3-phase',
+    rect: 'rect 整流实验|Rectifier',
+    cursor: 'cross 固定游标|Cursor',
+    enlarge: 'expand 放大波形|Expand',
+    ch1: 'cross 通道 1|CH1',
+    ch2: 'cross 通道 2|CH2',
+    power: 'meter 功率计|Power',
+    bigger: 'plus 放大|Zoom in',
+    smaller: 'minus 缩小|Zoom out',
+    leftPane: 'leftPane 元件库|Library',
+    rightPane: 'rightPane 属性栏|Properties',
+    theme: 'moon 明暗主题|Theme',
+    help: 'help 使用帮助|Help',
+    lang: 'more 切换语言|Language',
+    undo: 'undo 撤销|Undo',
+    redo: 'redo 重做|Redo',
+  }
+  const colors = {
+    pasteParts: '#996112',
+    del: '#ad3a2c',
+    wire: '#13705d',
+    run: '#177042',
+    cases: '#a04c22',
+    scopeTools: '#196783',
+    bench: '#9a6212',
+    analyze: '#6b519f',
+    report: '#255794',
+    share: '#15796b',
+    pointer: '#2359a6',
+    ch1: '#0c74a9',
+    ch2: '#a65f0b',
+    power: '#18795b',
+    rotate: '#367350',
+    save: '#6b4a94',
+  }
+  const partNames = {
+    R: '电阻|Resistor',
+    L: '电感|Inductor',
+    C: '电容|Capacitor',
+    G: '接地|Ground',
+    AC: '交流源|AC',
+    DC: '直流源|DC',
+    I: '直流电流|DC current',
+    J: '交流电流|AC current',
+    F: '信号源|Generator',
+    M: 'N-MOS|N-MOS',
+    H: 'P-MOS|P-MOS',
+    T: 'PNP|PNP',
+    Q: 'NPN|NPN',
+  }
+  const local = (s) => s.split('|')[+en]
+  let tab = 'home'
+
+  function command(key, quick = false) {
+    const part = key.startsWith('+') ? key.slice(1) : null
+    const [glyph, ...label] = part ? [] : commands[key].split(' ')
+    const name = part ? (partNames[part] ? local(partNames[part]) : txt(part)) : local(label.join(' '))
+    const graphic = part ? tileSvg(part) : icon(glyph)
+    return (
+      '<button type="button" title="' +
+      name +
+      '" aria-label="' +
+      name +
+      '" data-command="' +
+      key +
+      '" style="--color:' +
+      (colors[key] || '#3d596e') +
+      '">' +
+      graphic +
+      (quick ? '' : '<span>' + name + '</span>') +
+      '</button>'
+    )
+  }
+
+  function setFolded(folded) {
+    document.body.classList.toggle('ribbonFolded', folded)
+    const button = $('foldRibbon')
+    button.setAttribute('aria-expanded', !folded)
+    button.title = button.ariaLabel = folded
+      ? tr('展开功能区', 'Expand ribbon')
+      : tr('折叠功能区', 'Collapse ribbon')
+  }
+  function showGroup() {
+    panel.dataset.tab = tab
+    for (const item of tabs.querySelectorAll('[data-section]')) {
+      item.setAttribute('aria-pressed', item.dataset.section === tab)
+    }
+    panel.innerHTML = groups[tab]
+      .map(([label, ...keys]) => {
+        const items = keys
+          .map((k) =>
+            Array.isArray(k)
+              ? '<div class="rstack">' + k.map((t) => command(t)).join('') + '</div>'
+              : command(k),
+          )
+          .join('')
+        return `<div class="rgroup" role="group" aria-label="${local(label)}"><div class="rcommands">${items}</div><small>${local(label)}</small></div>`
+      })
+      .join('')
+    panel.scrollLeft = 0
+    sync()
+  }
+  function showBand() {
+    band.ariaLabel = tr('功能区', 'Ribbon')
+    quickBar.innerHTML = ['save', 'undo', 'redo'].map((key) => command(key, true)).join('')
+    quickBar.querySelector('[data-command="save"]').id = 'quickSave'
+    tabs.innerHTML =
+      ['file', 'home', 'insert', 'design', 'sim', 'measure', 'view', 'help']
+        .map(
+          (k) => `<button data-section="${k}" aria-controls="ribbonGroups">${local(names[k])}</button>`,
+        )
+        .join('') + `<button id="foldRibbon" aria-controls="ribbonGroups">${icon('chevron')}</button>`
+    setFolded(document.body.classList.contains('ribbonFolded'))
+    showGroup()
+  }
+
+  function sync() {
+    if (compactLayout.matches) return
+    const stamp = $('title').textContent + '   ·   ' + tr('原理图', 'Schematic')
+    if (fileTitle.textContent !== stamp) fileTitle.textContent = stamp
+    if (status.textContent !== $('live').textContent) status.textContent = $('live').textContent
+    status.className = $('live').className
+    for (const b of document.querySelectorAll('[data-command]')) {
+      const key = b.dataset.command
+      const orig = $(key)
+      const isPart = key.startsWith('+')
+      if (key === 'power') b.disabled = !result || dirty
+      else if (key === 'duplicate') b.disabled = $('copyParts').disabled
+      else b.disabled = !isPart && (!orig || orig.disabled)
+      if (isPart || orig?.hasAttribute('aria-pressed')) {
+        const on = isPart ? mode === key.slice(1) : orig.getAttribute('aria-pressed') === 'true'
+        b.setAttribute('aria-pressed', on)
+        b.classList.toggle('ron', on)
+      }
+      if (key === 'run') {
+        const label = running ? tr('暂停仿真', 'Pause') : tr('运行仿真', 'Run')
+        if (b.title !== label) {
+          b.innerHTML = icon(running ? 'pause' : 'play') + '<span>' + label + '</span>'
+          b.title = b.ariaLabel = label
+          b.style.setProperty('--color', running ? '#ac5e18' : '#107953')
+        }
+      }
+    }
+  }
+  function act(e) {
+    const b = e.target.closest('button')
+    if (!b) return
+    if (b.id === 'foldRibbon') {
+      setFolded(!document.body.classList.contains('ribbonFolded'))
+      return
+    }
+    if (b.dataset.section) {
+      tab = b.dataset.section
+      setFolded(false)
+      showGroup()
+      return
+    }
+    const key = b.dataset.command
+    if (!key) return
+    if (key.startsWith('+')) tool(key.slice(1))
+    else if (key === 'power') openPrecisionScope('power')
+    else if (key === 'duplicate') {
+      if (copyParts(true)) pasteParts()
+    } else $(key)?.click()
+  }
+  band.onclick = quickBar.onclick = act
+  tabs.onkeydown = (e) => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return
+    const items = Array.from(tabs.querySelectorAll('[data-section]'))
+    const current = items.indexOf(e.target)
+    if (current < 0) return
+    e.preventDefault()
+    const i =
+      e.key === 'Home'
+        ? 0
+        : e.key === 'End'
+          ? items.length - 1
+          : (current + items.length + (e.key === 'ArrowLeft' ? -1 : 1)) % items.length
+    items[i].focus()
+    items[i].click()
+  }
+  $('lang').addEventListener('click', showBand)
+  compactLayout.addEventListener('change', sync)
+  // Changes can also come from the canvas, keyboard, undo or a shared link.
+  const obs = new MutationObserver(sync)
+  for (const id of [
+    'live',
+    'fields',
+    'title',
+    'toolState',
+    'undo',
+    'redo',
+    'copyParts',
+    'pasteParts',
+    'cursor',
+    'leftPane',
+    'rightPane',
+    'focusBoard',
+    'gridToggle',
+    'pointer',
+    'wire',
+    'box',
+    'ch1',
+    'ch2',
+    'enlarge',
+  ]) {
+    obs.observe($(id), {
+      attributes: true,
+      childList: true,
+      attributeFilter: ['disabled', 'aria-pressed'],
+    })
+  }
+  showBand()
+})()
 </script>
 </body></html>

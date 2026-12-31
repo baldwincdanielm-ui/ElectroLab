@@ -11,7 +11,7 @@ const path = require('node:path')
     p.on('pageerror', (e) => errors.push(e.message))
     p.setDefaultTimeout(5000)
     const url = pathToFileURL(path.resolve(__dirname, '../ElectroLab.html')).href
-    const click = (s) => p.locator(s).click()
+    const click = require('./workbench.cjs')(p)
     const read = (s) =>
       s.startsWith('[data-id') ? p.locator(s).textContent() : p.locator(s).innerText()
     const download = async (s) => {

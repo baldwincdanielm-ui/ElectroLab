@@ -12,7 +12,7 @@ const path = require('node:path')
     const errors = []
     p.on('pageerror', (e) => errors.push(e.message))
     p.setDefaultTimeout(4000)
-    const click = (s) => p.locator(s).click()
+    const click = require('./workbench.cjs')(p)
     const text = (s) => p.locator(s).innerText()
     const save = async (s) => {
       const [dl] = await Promise.all([p.waitForEvent('download'), click(s)])

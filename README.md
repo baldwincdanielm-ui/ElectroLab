@@ -1,12 +1,12 @@
 # ElectroLab · 电路实验室
 
-[**下载 Windows 安装包（v0.10.0）**](https://github.com/baldwincdanielm-ui/ElectroLab/releases/download/v0.10.0/ElectroLab-0.10.0-Setup-x64.exe) · [免安装 ZIP](https://github.com/baldwincdanielm-ui/ElectroLab/releases/download/v0.10.0/ElectroLab-0.10.0-Portable-x64.zip) · [发布说明与 SHA-256](https://github.com/baldwincdanielm-ui/ElectroLab/releases/tag/v0.10.0)
+[**下载最新发布版（Windows 安装包、免安装 ZIP 和 SHA-256）**](https://github.com/baldwincdanielm-ui/ElectroLab/releases/latest)
 
 [**在线做实验**](https://baldwincdanielm-ui.github.io/ElectroLab/) · [下载离线版](https://github.com/baldwincdanielm-ui/ElectroLab/raw/refs/heads/main/ElectroLab.html) · [反馈问题](https://github.com/baldwincdanielm-ui/ElectroLab/issues/new/choose) · [English](#english-quick-start)
 
 搭一个电路，观察充电曲线，测出时间常数，再用波特图验证截止频率。ElectroLab 提供直流、正弦与非正弦周期稳态、半导体瞬态、扫频、零状态阶跃、三相交流与单相整流实验。可以拖动探头、导出 CSV，也可以把同一份电路分享给同学。
 
-**v0.10.0** · 中文 / English · [MIT](LICENSE) · [参与开发](CONTRIBUTING.md)
+**v0.11.0** · 中文 / English · [MIT](LICENSE) · [参与开发](CONTRIBUTING.md)
 
 [**二极管半波整流**](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=diode) · [**PWM 调光**](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=dimmer) · [PWM 低通滤波](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=pwm) · [交直流叠加](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=mix) · [三相四线](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=three) · [星点位移](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=three&example=unequal&wiring=y) · [三角形](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=three&wiring=delta) · [电位器分压](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=pot) · [伏安法](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=meters) · [恒流源与并联 RC](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=parallel)
 
@@ -14,7 +14,9 @@
 
 在线版无需登录。离线使用请下载并双击 **ElectroLab.html**，用新版 Edge 或 Chrome 打开。右上角 EN 可切换英文。
 
-![ElectroLab 主画布二极管半波整流与上电波形](preview.png)
+![ElectroLab v0.11.0 功能区、RC 低通滤波器与双通道波形](preview.png)
+
+桌面功能区有八个选项卡。在「开始」中挑选实验案例和常用元件，在「插入」中查找全部元件，在「仿真」中打开三相和整流实验，在「测量」中使用示波器和功率计。点选项卡行最右侧的箭头可折叠功能区。窗口宽度不超过 930 像素时自动使用紧凑工具栏。
 
 右上角的月亮或太阳按钮可切换明暗工作台，选择会保存在当前设备。示波器和测量面板始终保持深色。[查看深色模式](preview-dark.png)
 
@@ -26,6 +28,18 @@
 - 安装包及程序未签名，请核对本仓库 Releases 的 SHA256SUMS.txt。应用不需要管理员权限。通过 Windows「设置 → 应用」卸载。
 - 浏览器与桌面版使用不同的进度存储。用 Ctrl+S 保存电路为 JSON，Ctrl+O 导入。安装版与免安装版共用当前 Windows 用户的 %LOCALAPPDATA%\ElectroLab\WebView2，卸载保留进度。填写的报告请另行保存。
 - macOS、Linux 等系统可下载独立 HTML 文件，在现代浏览器中运行。
+
+## 双游标示波器与支路功率计
+
+![RC 低通滤波器的输入输出电压、R1 电流以及下降沿触发读数](preview-scope.png)
+
+在主画布点击示波器的「测量」，或选中元件后点击「测量电流波形」。画布上的 CH1、CH2 标注对地电压，直流保留正负号，交流和瞬态显示 RMS。第三条波形可选支路电流、两点差分电压、CH1 ± CH2 或瞬时功率。选择「仪器 → 功率计」可直接查看 p(t)。
+
+- **读数**　拖动 A、B 游标或用下方滑块微调。Δt 和各通道差值按 B − A 计算。两个游标相隔一个完整周期时，1/|Δt| 才对应波形频率。电压、电流和功率各有独立的每格量程和垂直偏移，清空量程恢复自动缩放。
+- **触发**　选择上升沿或下降沿、信号和电平。仪器在已采样数据中查找过阈值时刻，尽量将它放在屏幕左侧四分之一处。首次开启触发时从全窗放大两倍。需要更长的记录时调整主示波器时基。稳态测量最多覆盖最高激励频率的 100 个周期，瞬态最多 24 个。
+- **自动测量**　峰峰值、时间加权 RMS、周期、频率和占空比使用完整采样窗。频率取相邻同向半幅交点的平均间隔的倒数，占空比取完整周期内高于半幅的时间比例。周期不足或相邻周期相对平均值偏差超过 5% 时留空。非整周期采样时，窗口 RMS 可能与稳态万用表读数不同。
+- **功率**　P 为吸收有功功率，S = Uᵣₘₛ Iᵣₘₛ，PF = P/S，S 为零时 PF 留空。稳态 Q 取各频率无功代数和（感性为正）。瞬态用完整窗口积分，Q 留空。电位器只计 0 端至滑片的支路，三极管取 VCE × IC，运放取输出端对地电压乘流入 OUT 的电流。
+- **报告**　点「PNG」导出带刻度、游标和量程的波形。主画布实验报告附原理图、波形、自动读数和支路功率。在预览中按标注的单位填入理论值，理论值为零时相对误差未定义。下载 HTML 后理论值和误差一起固定。仪器控制项只在编辑当前电路期间保留，电路 JSON 和链接继续使用原格式。
 
 ## 瞬态分析与半导体
 
@@ -83,7 +97,7 @@ D 和 E 均为分段线性模型，截止电阻为 10 GΩ。M 和 H 使用理想
 1. 比较半波和桥式。图中蓝线是输入，橙线是输出，绿线是通过整流器流入负载和电容的总电流。拖动游标检查导通路径。桥式在正、负半周交替使用 D1 + D2 和 D3 + D4。
 2. 点「放大纹波」查看输出减去直流分量后的波形。默认桥式输出约 15.198 V DC，峰峰值 281.9 mV，纹波频率 100 Hz。下表首行跟随当前参数，另列另一种接法和当前接法移除电容后的读数。
 3. 点「按纹波选电容」，指定允许的峰峰值。工具依次试算无滤波和 1 至 10 000 µF 的 E6 标称值，找到满足上限的第一项。默认 0.5 V 上限对应 330 µF。点「应用」重新计算。详见[滤波实验单](LABS.md#rectifier)。
-4. 「分享电路」可复制参数，离线版仅生成以 `#lab=rect` 开头的参数串，网页版提供完整链接。在另一份 v0.10.0 中打开整流实验，点「分享电路」，粘贴后点「载入」。分享只含接法和六项电路参数。实验独立于画布 JSON，本次会话内保留最后有效设置。
+4. 「分享电路」可复制参数，离线版仅生成以 `#lab=rect` 开头的参数串，网页版提供完整链接。在另一个 ElectroLab 窗口中打开整流实验，点「分享电路」，粘贴后点「载入」。分享只含接法和六项电路参数。实验独立于画布 JSON，本次会话内保留最后有效设置。
 5. CSV 导出两个完整电源周期。时间列为秒，波形列为伏、安，电阻和电容分别为 Ω 和 µF。除等相位采样外还插入了开关时刻和极值点，积分应按实际时间间隔加权。实验报告保存当前波形模式、游标、对照表和已展开的有效选型目标。
 
 模型采用单管恒压降。以 e 表示扣除通路压降后的电源电压，半波为 uᵢ − Vf，桥式为 |uᵢ| − 2Vf。导通时 C·duₒ/dt = (e − uₒ)/Rₛ − uₒ/R，截止时 C·duₒ/dt = −uₒ/R。求解器分段使用解析解，按周期边界二分求导通与关断时刻，并用高斯积分计算均值和有效值。C = 0 时直接分压。纹波系数为交流分量有效值与直流分量之比。输入范围为 1–240 V RMS、10–400 Hz、Rₛ 0.1–100 Ω、单管 0–2 V、负载 10–100 000 Ω，C 为 0 或 0.001–10 000 µF。
@@ -123,7 +137,7 @@ D 和 E 均为分段线性模型，截止电阻为 10 GΩ。M 和 H 使用理想
 1. 选择「实验案例 → RC 低通滤波器」。初始电源是峰值 5 V、频率 1 kHz 的正弦电压源，电阻 1 kΩ，电容 100 nF。
 2. CH1 蓝线表示输入，CH2 橙线表示输出。鼠标移到波形上可查看指定时刻的电压。输出峰值约 4.234 V，电容两端有效值约 2.99 V。
 3. 点击「测量结果 → 分析」。游标默认停在截止频率 1/(2πRC) ≈ 1.592 kHz。点击「将此频率应用到电源」，观察输出峰值约 3.536 V，增益约 −3.01 dB，相位差约 −45°。可撤销此次调频。
-4. 选中 C1，试试 10 nF 和 1 µF，比较同一频率下输出幅值的变化。点击画布工具栏的重置按钮回到该案例的初始状态。
+4. 选中 C1，试试 10 nF 和 1 µF，比较同一频率下输出幅值的变化。点击「开始 → 复位」回到该案例的初始状态。
 
 ## 比较时域和频域
 
@@ -147,7 +161,7 @@ D 和 E 均为分段线性模型，截止电阻为 10 GΩ。M 和 H 使用理想
 - 手机端用「文件」新建、打开、保存或分享电路，点工具栏的「⋯」缩放、切换网格或重置实验。
 
 - 桌面工作台支持按 `/` 搜索中英文元件名，回车选择首个匹配项。元件库按组折叠，窄屏可横向滑动元件栏。在右侧属性栏按编号选择元件，画布会将其居中。
-- 用工具栏右侧的两个面板按钮收起或展开侧栏。按 `G` 切换网格显示，按 `F` 专注原理图，按 Esc 返回。拖动示波器上边缘调节高度，双击分隔线还原。
+- 在「视图」中收起或展开「元件库」和「属性栏」。原理图网格每五格有一条较深的主线，交点标出对齐位置。按 `G` 切换网格显示，按 `F` 专注原理图，按 Esc 返回。拖动示波器上边缘调节高度，双击分隔线还原。
 
 - 新建电路后，从元件库拖入元件，或点击元件再点击画布放置。拖动元件可调整位置。拖动画布空白处平移，滚轮以鼠标位置为中心缩放。
 - 点击两个端点直接接线，或按 W 在端点、导线、空白网格上起线。单击空白处添加折点，Backspace 退回一步，点击目标导线生成分支。双击空白处或单击后按 Enter 留下自由端。可拖动节点调整位置。导线交叉不自动连通，所有地共用 0 V 参考点。
@@ -155,7 +169,7 @@ D 和 E 均为分段线性模型，截止电阻为 10 GΩ。M 和 H 使用理想
 - [打开交直流叠加实验](https://baldwincdanielm-ui.github.io/ElectroLab/#lab=mix)，调节 V2 观察 CH2 波形上下平移。交流电压源和电流源均可设置初相角（−360° 至 360°）。旧版 JSON 和链接可导入。含节点、折点或初相角的电路请使用 v0.7.0 或更高版本打开。
 - 选择元件后可输入数值、改变单位或拖动对数滑块。切换单位会保留输入框里的数字，改变物理量。双击开关切换通断。
 - 选择 CH1 或 CH2，再点击导线或元件端点。两通道都测量对地电压。增益为 20 log₁₀(|CH2| / |CH1|)，相位差为 CH2 相对 CH1 的相角，折算到 [−180°, 180°)。没有参考信号时对应位置显示破折号。
-- 自动时基最多显示最低交流频率的 2.5 个周期，同时限制在最高频率的 12 个周期内。也可以指定每大格时间，过密时请缩短时基。点击右上角按钮放大波形。暂停后编辑会使旧读数失效，继续运行即可刷新。
+- 自动时基最多显示最低交流频率的 3 个周期，同时限制在最高频率的 12 个周期内。也可以指定每大格时间，过密时请缩短时基。点击右上角按钮放大波形。暂停后编辑会使旧读数失效，继续运行即可刷新。
 - 「保存」下载 JSON，「打开」导入 JSON。当前电路也会尝试自动保存到浏览器本地存储。私密浏览、移动 HTML 或清理缓存可能丢失本地进度，重要电路请导出。
 - 支持 Ctrl+Z 撤销、Ctrl+Y 重做、Ctrl+S 保存、R 旋转、W 接线、Delete 删除和 Esc 取消。切换案例或新建后也可以撤销。
 
@@ -196,11 +210,14 @@ npm run test:browser
 - src/analysis.js 计算频率响应与阶跃响应，src/chart.js 绘制交互曲线。tests/analysis.test.js 对照 RC、RL 和 RLC 解析解验证计算结果。
 - src/editor.js 处理正交布线、导线分支、选区和复制。tests/multi.test.js 与 tests/editor.cjs 覆盖多源求解和画布操作。
 - src/app.js 包含画布、示波器、参数操作、文件导入导出和界面文本。
+- src/measure.js 负责波形采样、边沿识别、统计与支路功率，src/scope.js 负责双游标、触发、显示与 PNG 导出。
 - src/index.html 和 src/app.css 定义布局与样式。
 - tests/solver.test.js 对照解析解验证幅值、相位、电流及错误处理。
 - tests/browser.cjs 从空白画布完成电路搭建，并检查参数、历史、探头、保存和导入。
 
 ## English quick start
+
+In v0.11.0, select **Measure** on the scope or **Instruments → Power**. Add current, differential voltage, channel math or instantaneous power to the two voltage traces. Set a trigger, drag the two cursors, and export a PNG. Automatic measurements use the full capture, including samples outside the zoomed view. For steady state, Q sums reactive powers over resolved frequencies. For transient runs, P is a window average and Q is left blank. Enter theoretical values in the circuit report preview before saving the self-contained HTML or printing.
 
 In v0.10.0, try **Common-emitter amplifier**, **PNP high-side switch**, **Inverting amplifier**, **Non-inverting amplifier**, **Zener regulator** or **CMOS inverter**. Under **Analyze → Transient**, move the cursor to inspect device regions. CSV `_region` codes start at zero for each type. Q/T use off, active, saturated and reverse biased. O uses linear, positive limit and negative limit. Z uses off, forward and breakdown. Q/T report VCE and collector current. O reports output voltage to ground and current into OUT. The op amp uses internal symmetric limits and a 1 Ω output, with no bandwidth or slew-rate model.
 
@@ -208,7 +225,7 @@ Switch between light and dark workbenches at the top right. Click a trace to pin
 
 Press `/` to search for parts and Enter to pick the first match. Locate a component by ID in Properties. Use `G` for the grid and `F` to focus on the schematic. Drag the scope divider to resize or double-click it to reset.
 
-[Windows x64 downloads](https://github.com/baldwincdanielm-ui/ElectroLab/releases/tag/v0.10.0) include a per-user installer and a portable ZIP. Extract the whole ZIP before launching ElectroLab.exe. Both require the Microsoft Edge WebView2 Runtime. Verify the unsigned downloads against SHA256SUMS.txt. Use Ctrl+S and Ctrl+O to transfer circuits between your browser and desktop.
+[Windows x64 downloads](https://github.com/baldwincdanielm-ui/ElectroLab/releases/latest) include a per-user installer and a portable ZIP. Extract the whole ZIP before launching ElectroLab.exe. Both require the Microsoft Edge WebView2 Runtime. Verify the unsigned downloads against SHA256SUMS.txt. Use Ctrl+S and Ctrl+O to transfer circuits between your browser and desktop.
 
 Open **Rectifier** for a half-wave or full-bridge supply. Drag the cursor to inspect the conducting diodes. Zoom ripple subtracts the mean output. **Size capacitor** tests no filter and E6 values from 1 to 10,000 µF against a peak-to-peak target. With the defaults, 330 µF meets 0.5 V. This constant-drop model only covers periodic steady state. It excludes inrush and capacitor ratings. Share the parameters by pasting the fragment or link into **Share circuit → Load** on another copy. CSV includes switching events and extrema, so sample intervals vary.
 

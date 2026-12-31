@@ -56,6 +56,8 @@ const icon = (k) =>
   paths[k] +
   '"/></svg>'
 const words = {
+  scopeTools: '测量|Measure',
+  precisionScope: '示波器与功率计|Oscilloscope & power meter',
   light: '切换浅色工作台|Use light workbench',
   dark: '切换深色工作台|Use dark workbench',
   viewTools: '缩放、网格与重置|Zoom, grid and reset',
@@ -651,6 +653,7 @@ function labels() {
 words.components = '基础元件|Basic parts'
 words.links = '连接|Connections'
 function showDialog(title, body) {
+  $('dialog').classList.toggle('precisionDialog', title === 'precisionScope')
   $('dialog').classList.toggle('benchDialog', title === 'bench')
   $('dialog').classList.toggle('rectDialog', title === 'rect')
   $('dialog').classList.toggle('phaseDialog', title === 'three')
@@ -884,14 +887,28 @@ const pathFor = (w) =>
 const draftPath = () =>
   pathFor([startPin.pin || startPin.point, movePoint, bends.length ? bends : undefined])
 const gridPoint = (pt) => pt.map((v) => Math.max(-100, Math.min(100, Math.round(v / 24))))
+// The grid and components share the same origin, including fractional zoom.
+// Keep the pattern outside the circuit group so reports only copy the drawing.
+function draftingGrid(cx, cy, spacing) {
+  const step = spacing < 9 ? spacing * 5 : spacing
+  const pitch = 5 * step
+  const marks = [0, 1, 2, 3, 4].map((i) => (i + 0.5) * step)
+  const lines = marks.map((p, i) =>
+    `<path stroke="var(--${i ? 'minor' : 'major'})" stroke-width="${i ? 0.85 : 1.2}"
+      d="M${p} 0V${pitch}M0 ${p}H${pitch}"/>`,
+  )
+  const dots = marks.flatMap((x) =>
+    marks.map((y) => `<circle cx="${x}" cy="${y}" r="${step < 15 ? 0.7 : 1.12}" fill="var(--snap)"/>`),
+  )
+  return `<defs><pattern id="draftPitch" patternUnits="userSpaceOnUse"
+    x="${cx - step / 2}" y="${cy - step / 2}" width="${pitch}" height="${pitch}">
+    ${lines.join('')}${dots.join('')}</pattern></defs>
+    <rect id="draftGrid" width="100%" height="100%" fill="url(#draftPitch)"/>`
+}
 function draw() {
-  const { cx, cy } = dimensions(),
-    k = factor * 24
+  const { cx, cy } = dimensions()
   board.classList.toggle('compact', factor < 0.77)
-  const step = k < 9 ? k * 5 : k
-  surface.style.setProperty('--step', step + 'px')
-  surface.style.setProperty('--gx', cx + 'px')
-  surface.style.setProperty('--gy', cy + 'px')
+  const grid = draftingGrid(cx, cy, factor * 24)
   $('pct').textContent = Math.round(view.z * 100) + '%'
   let s =
     '<g transform="translate(' +
@@ -1045,6 +1062,9 @@ function draw() {
     if (flip(p) && source(p)) tagY = y + Math.sign(terminal(pin)[1] - p.y * 24) * 38
     if (probes.some((t) => Math.hypot(t[0] - tagX, t[1] - tagY) < 46)) tagX += 68
     probes.push([tagX, tagY])
+    const reading = dirty ? null : EL.reading(result, 'signals', i)
+    const probeInk = i ? '#ab5806' : '#0965c8'
+    const probeBg = i ? '#ffecd0' : '#e0efff'
     s +=
       '<g stroke="' +
       colors[i] +
@@ -1070,13 +1090,10 @@ function draw() {
       tagX +
       ' ' +
       tagY +
-      ')" stroke="none"><rect x="-25" y="-12" width="50" height="24" rx="7" fill="' +
-      (i ? '#ffecd0' : '#e0efff') +
-      '"/><text font-size="14" font-weight="700" text-anchor="middle" y="5" fill="' +
-      (i ? '#ab5806' : '#0965c8') +
-      '">CH' +
-      (i + 1) +
-      '</text></g>'
+      `)" stroke="none" fill="${probeInk}" text-anchor="middle">
+      <rect x="-31" y="-17" width="62" height="34" rx="6" fill="${probeBg}"/>
+      <text font-size="12" font-weight="700" y="-3">CH${i+1} ${result?.transient || result?.f ? 'RMS' : 'DC'}</text>
+      <text font-size="12" y="11">${fmt(reading,'V')}</text></g>`
   }
   for (const pin of [...d.parts.flatMap(pins), ...(d.junctions || []).map((p) => p.id + ':0')]) {
     const [x, y] = terminal(pin),
@@ -1108,7 +1125,7 @@ function draw() {
       [u, v] = drag.end
     s += `<rect id="marquee" pointer-events="none" x="${Math.min(x, u)}" y="${Math.min(y, v)}" width="${Math.abs(x - u)}" height="${Math.abs(y - v)}" fill="#4285ff22" stroke="#347bfa" stroke-width="1.5" stroke-dasharray="6 4"/>`
   }
-  board.innerHTML = s + '</g>'
+  board.innerHTML = grid + s + '</g>'
   board.classList.toggle('drawing', !!mode)
   $('mode').textContent =
     mode === 'B'
@@ -1722,12 +1739,15 @@ function properties() {
       : '') +
     (t === 'G' ? '<div class="empty">' + txt('gref') + '</div>' : '') +
     (!source(p) && t !== 'G' ? '<div class="readout" id="readout"></div>' : '') +
+    (!['G','U'].includes(t) ? '<button id="probeCurrent">' + icon('pulse') +
+      (en ? 'Current trace' : '测量电流波形') + '</button>' : '') +
     '<div class="ops">' +
     (t === 'G' ? '' : '<button id="rotate">' + icon('rotate') + txt('rot') + '</button>') +
     '<button id="del">' +
     icon('trash') +
     txt('del') +
     '</button></div>'
+  if ($('probeCurrent')) $('probeCurrent').onclick = () => openPrecisionScope('current', p.id)
   if (t === 'F') bindGenerator(p)
   else if (EL.isAC(p)) {
     const field = $('numPhase')
@@ -1912,6 +1932,11 @@ const scopeLeft = 52,
   scopeRight = 22
 const wave = $('wave'),
   ctx = wave.getContext('2d')
+function scopeDuration(r) {
+  const fastest = r?.periodic?.fastest || r?.tones?.at(-1).f || r?.f
+  return r?.transient?.span || Number($('time').value) * 10 ||
+    (r?.f ? Math.min(3 / r.f, 12 / fastest) : 0.01)
+}
 function plot() {
   const w = wave.clientWidth,
     h = wave.clientHeight,
@@ -1928,8 +1953,7 @@ function plot() {
     W = w - x0 - scopeRight,
     H = h - y0 - 32,
     mid = y0 + H / 2
-  const signals = result?.signals || [],
-    f = result?.f || 0
+  const signals = result?.signals || []
   const tones = result?.tones || (result ? [result] : [])
   const fastest = result?.periodic?.fastest || tones.at(-1)?.f || 0
   const max = result?.transient
@@ -1941,10 +1965,7 @@ function plot() {
             ...signals.map((z, i) => (!z ? 0 : tones.reduce((sum, t) => sum + mag(t.signals[i]), 0))),
           ),
     limit = max === 1e-12 ? 1 : +round(max * 1.2, 3)
-  const duration =
-    result?.transient?.span ||
-    Number($('time').value) * 10 ||
-    (f ? Math.min(2.5 / f, 12 / fastest) : 0.01)
+  const duration = scopeDuration(result)
   $('divisions').textContent = result && signals.some(Boolean) ? fmt(duration / 10, 's') + '/div' : ''
   const timeScale = scaleFor(duration / 2),
     timeUnit = prefix.find((p) => p[0] === timeScale)[1] + 's'
@@ -2066,6 +2087,12 @@ wave.onpointerleave = () => {
 // Keep the same horizontal division when the instrument resizes.
 function holdAt(value) {
   held = value == null ? null : Math.min(1, Math.max(0, value))
+  if (held != null && scopeSettings?.board === d) {
+    const cfg = scopeSettings.cfg
+    cfg.cursors[0] = held
+    cfg.zoom = 1
+    cfg.edge = 'off'
+  }
   hover = null
   plot()
 }

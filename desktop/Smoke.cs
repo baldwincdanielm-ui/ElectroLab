@@ -41,7 +41,8 @@ sealed class Smoke : LabWindow {
     async Task Check() {
         await StartAsync(Path.Combine(folder, "profile"));
         await Until("!!document.querySelector('#meter') && document.querySelector('#meter').innerText.includes('4.234')");
-        await PressButton("save");
+        await Until("$('ribbon').clientWidth > 0 && $('draftGrid').getBoundingClientRect().width > 0");
+        await PressButton("quickSave");
         await FileCheck(".json", "\"lp\"");
         await JS("$('rect').click(); $('rcShare').click()");
         await Until("$('rcUrl').value.startsWith('#lab=rect') && $('rcMetrics').innerText.includes('281.9')");
@@ -81,6 +82,12 @@ sealed class Smoke : LabWindow {
         await FileCheck(".csv", "Q1_V,Q1_A,Q1_region");
         await JS("$('close').click(); $('cases').click(); document.querySelector('[data-key=inverting]').click()");
         await Until("$('meter').innerText.includes('9.3995')");
+        await JS("$('scopeTools').click()");
+        await Until("$('trace0').innerText.includes('1 kHz') && $('wattmeter').innerText.includes('PF')");
+        await PressButton("savePng");
+        await FileCheck(".png", "IHDR");
+        await JS("$('scopeReport').click()");
+        await Until("!$('htmlDownload').disabled && !!$('paper').contentDocument.querySelector('img')");
         Console.WriteLine("PASS: WinForms, WebView2, storage, board, rectifier, three-phase, PWM, meter, spectrum, transients, diodes, LED, MOSFET, BJT, op amp, JSON/CSV/report exports");
     }
 

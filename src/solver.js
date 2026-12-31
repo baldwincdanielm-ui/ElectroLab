@@ -415,6 +415,7 @@ const EL = (() => {
       result.periodic = {
         g: { ...g },
         path,
+        basis,
         tailPower,
         gains,
         residuals,

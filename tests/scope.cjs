@@ -1,0 +1,117 @@
+const assert = require('node:assert/strict')
+const path = require('node:path')
+const fs = require('node:fs/promises')
+const { pathToFileURL } = require('node:url')
+const { chromium } = require('playwright-core')
+
+;(async () => {
+  const browser = await chromium.launch({ channel: 'msedge', headless: true })
+  try {
+    const p = await browser.newPage({ viewport: { width: 1366, height: 850 } })
+    p.setDefaultTimeout(4000)
+    const errors = []
+    p.on('pageerror', (e) => errors.push(e.message))
+    const click = require('./workbench.cjs')(p)
+    const choose = (s, key) => p.selectOption(s, key)
+    const read = (s) => p.innerText(s)
+    const download = async (s) => {
+      const [file] = await Promise.all([p.waitForEvent('download'), click(s)])
+      return fs.readFile(await file.path())
+    }
+    await p.goto(pathToFileURL(path.resolve(__dirname, '../ElectroLab.html')).href)
+    const state = await p.evaluate(() => snap())
+    assert.match(await p.textContent('[data-probe="0"]'), /3.54 V/)
+    await click('#scopeTools')
+    assert.match(await read('#trace0'), /3.5355 V/)
+    assert.match(await read('#trace0'), /1 kHz/)
+    await choose('#auxTrace', 'diff')
+    await choose('#diffPlus', 'R1:0')
+    await choose('#diffMinus', 'R1:1')
+    const diff = await p.locator('#trace2 output').allTextContents()
+    await choose('#auxTrace', 'sub')
+    assert.deepEqual(await p.locator('#trace2 output').allTextContents(), diff)
+    await choose('#auxTrace', 'sum')
+    assert.notDeepEqual(await p.locator('#trace2 output').allTextContents(), diff)
+    await choose('#powerBranch', 'R1')
+    await choose('#auxTrace', 'current')
+    assert.match(await read('#trace2'), /1.881 mA/)
+    assert.match(await read('#wattmeter'), /3.538 mW/)
+    await choose('#edgeMode', 'down')
+    assert.match(await read('#edgeState'), /500 µs/)
+    await p.fill('#trigLevel', '9')
+    assert.match(await read('#edgeState'), /未触发/)
+    await p.fill('#trigLevel', '0')
+    await choose('#edgeMode', 'up')
+    assert.match(await read('#edgeState'), /1 ms/)
+    await p.fill('#trace0 .scaleValue', '2')
+    await p.fill('#trace1 .shiftValue', '1')
+    await p.press('#trace1 .shiftValue', 'Tab')
+    await p.press('#cursorB', 'Home')
+    assert.match(await read('#cursorPair'), /Δt -375 µs/)
+    await p.press('#cursorA', 'Home')
+    assert.match(await read('#cursorPair'), /1\/\|Δt\| —/)
+    await p.click('#precisionPlot')
+    assert.match(await read('#cursorPair'), /750 µs/)
+    assert.equal((await download('#savePng')).subarray(1, 4).toString(), 'PNG')
+    await click('#scopeReport')
+    await p.waitForSelector('#htmlDownload:enabled')
+    const frame = p.frameLocator('#paper')
+    const field = frame.locator('[data-theory]').first()
+    const error = field.locator('xpath=../../td[last()]')
+    await field.fill('0')
+    assert.equal(await error.innerText(), '未定义')
+    await field.fill('4')
+    assert.equal(await error.innerText(), '11.612%')
+    const html = (await download('#htmlDownload')).toString()
+    assert(html.includes('data:image/png;base64,') && html.includes('11.612%'))
+    assert(!html.includes('<script'))
+    await click('#dismissReport')
+    await click('#resetScope')
+    assert.equal(await p.inputValue('#edgeMode'), 'off')
+    await click('#close')
+    assert.equal(await p.evaluate(() => snap()), state)
+    await click('#bench')
+    await click('#powerTab')
+    assert.match(await read('#trace2'), /p\(C1\)/)
+    await click('#close')
+    await click('#cases')
+    await click('[data-key=emitter]')
+    await click('#probeCurrent')
+    assert.match(await read('#trace2'), /I\(Q1\)/)
+    assert.match(await read('#powerNote'), /VCE × IC/)
+    await choose('#auxTrace', 'diff')
+    await choose('#edgeMode', 'up')
+    for (const lang of ['zh', 'en']) {
+      if (lang === 'en') {
+        await click('#close')
+        await click('#lang')
+        await click('#scopeTools')
+      }
+      for (const width of [320, 390, 691, 931, 1024, 1280]) {
+        await p.setViewportSize({ width, height: 820 })
+        for (const s of ['#dialog', '.scopeNav', '.scopeRow', '#wattmeter'])
+          assert(
+            await p
+              .locator(s)
+              .first()
+              .evaluate((e) => e.scrollWidth <= e.clientWidth + 1),
+            lang + ' ' + width + ' ' + s,
+          )
+      }
+    }
+    await click('#close')
+    await click('#run')
+    await click('#del')
+    await click('#scopeTools')
+    assert(!(await p.isVisible('#dialog')))
+    assert.deepEqual(errors, [])
+    console.log(
+      'PASS: differential and current probes, math, trigger, cursors, power, PNG, theory, report, bilingual layouts',
+    )
+  } finally {
+    await browser.close()
+  }
+})().catch((e) => {
+  console.error(e)
+  process.exitCode = 1
+})

@@ -134,7 +134,8 @@ function openBench() {
     'bench',
     `<div class="studyBar"><div class="studyTabs">
     <button id="dmmTab" aria-pressed="true">${tr('数字万用表', 'Multimeter')}</button>
-    <button id="spectrumTab" aria-pressed="false">${tr('频谱仪', 'Spectrum')}</button></div>
+    <button id="spectrumTab" aria-pressed="false">${tr('频谱仪', 'Spectrum')}</button>
+    <button id="powerTab">${tr('功率计', 'Power')}</button></div>
     <button id="saveSpectrum" hidden>${icon('download')}${txt('exportCsv')}</button></div>
     <div id="dmmBody">
       <div id="dmmScreen" class="instrumentScreen" aria-live="polite"></div>
@@ -329,4 +330,5 @@ function openBench() {
   }
   $('dmmTab').onclick = () => tab(false)
   $('spectrumTab').onclick = () => tab(true)
+  $('powerTab').onclick = () => openPrecisionScope('power')
 }

@@ -12,7 +12,7 @@ const path = require('node:path')
     p.setDefaultTimeout(5500)
     p.setDefaultNavigationTimeout(15000)
     const url = pathToFileURL(path.resolve(__dirname, '../ElectroLab.html')).href
-    const c = (s) => p.click(s),
+    const c = require('./workbench.cjs')(p),
       read = (s) => p.innerText(s)
     const set = async (s, x) => {
       await p.fill(s, String(x))
